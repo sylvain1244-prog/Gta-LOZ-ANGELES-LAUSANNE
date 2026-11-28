@@ -1,11 +1,7 @@
-# LOZ'ANGELES V3 — Immersion
+# Publication de LOZ’ANGELES V3 Immersion
 
-Déploiement prévu : GitHub Pages, branche main, racine.
+Le jeu démarre depuis `index.html` à la racine. Le moteur Three.js r160 et ses deux modules complémentaires sont fournis dans `vendor/three/` avec leur licence. Les chemins relatifs permettent un hébergement dans un sous-dossier GitHub Pages.
 
-Importer le contenu extrait de LOZANGELES_V3_IMMERSION.zip à la racine, en conservant index.html, js/, assets/ et data/. Ne pas publier le ZIP seul.
+En local, lancer `python -m http.server 8000` à la racine puis ouvrir `http://localhost:8000/`. Les contrôles du projet se lancent avec `npm run check` et `node scripts/immersion.test.mjs`.
 
-Alternative : importer LOZANGELES_V3_ANDROID.html sous le nom index.html. Three.js nécessite une connexion Internet.
-
-Activer Settings > Pages > Deploy from a branch > main > / (root). Vérifier le démarrage WebGL sur Android et PC.
-
-État : documentation initiale ; jeu non encore importé.
+Vérification de cette version en Chromium avec rendu WebGL 2 logiciel : ouverture de Nouvelle partie, validation du personnage et affichage de la ville sur ordinateur et en émulation tactile Android Pixel 7 en paysage. Les performances sur téléphone physique restent à mesurer.

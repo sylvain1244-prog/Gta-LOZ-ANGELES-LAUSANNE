@@ -1,0 +1,101 @@
+// NPCManager + TrafficManager : piétons à destination, routines simples, circulation sur le graphe routier réel,
+// niveaux de simulation selon la distance (proche : animé ; moyen : déplacé sans animation ; loin : caché)
+import { THREE, scene, Q, pick, rand, clamp, lerp } from './core.js';
+import { W, edgePoint, groundAt } from './world.js';
+import { makeHuman, animate, OUTFITS } from './human.js';
+import { spawnCar, driveCar, CARS } from './vehicle.js';
+
+export const PEDS = [];
+const ROLES = [
+  { id: 'passant', w: 5, outfit: [2, 3, 4] }, { id: 'touriste', w: 2, outfit: [4, 3], cam: true },
+  { id: 'employe', w: 2, outfit: [0, 1] }, { id: 'commercant', w: 1, outfit: [3], stand: true },
+];
+function roleRoll() { const t = ROLES.reduce((a, r) => a + r.w, 0); let x = Math.random() * t; for (const r of ROLES) if ((x -= r.w) < 0) return r; return ROLES[0]; }
+
+function randomLook(role) {
+  return { skin: Math.random() * 6 | 0, hair: Math.random() * 4 | 0, hairCol: Math.random() * 5 | 0, beard: Math.random() < .3 ? 1 : 0, build: Math.random() * 3 | 0, outfit: pick(role.outfit), shoes: Math.random() * 3 | 0, watch: Math.random() < .3, chain: false };
+}
+
+export function spawnPeds(n) {
+  const G = W.walkGraph; if (!G.edges.length) return;
+  for (let i = 0; i < n; i++) {
+    const role = roleRoll(), hm = makeHuman(randomLook(role));
+    if (role.cam) { const cam = new THREE.Mesh(new THREE.BoxGeometry(.12, .08, .06), new THREE.MeshStandardMaterial({ color: 0x111111 })); cam.position.set(0, -.28, .06); hm.R.el.add(cam); }
+    scene.add(hm.g);
+    const e = pick(G.edges), p = { hm, role, e, t: rand(0, e.len), dir: Math.random() < .5 ? 1 : -1, speed: rand(1.1, 1.6), side: rand(-1, 1), wait: 0, state: 'walk', x: 0, z: 0, y: 0 };
+    if (role.stand) { p.state = 'stand'; p.speed = 0; }
+    PEDS.push(p); stepPed(p, 0);
+  }
+}
+function stepPed(p, dt) {
+  const G = W.walkGraph;
+  p.t += p.dir * p.speed * dt;
+  if (p.t > p.e.len || p.t < 0) { // à l'intersection : choisit une nouvelle rue (destination aléatoire)
+    const nd = G.nodes[p.t > p.e.len ? p.e.b : p.e.a], opts = nd.e.filter(i => i !== p.e.i);
+    const ne = G.edges[opts.length ? pick(opts) : p.e.i];
+    p.dir = ne.a === nd.i ? 1 : -1; p.t = p.dir > 0 ? 0 : ne.len; p.e = ne;
+  }
+  const q = edgePoint(p.e, clamp(p.t, 0, p.e.len));
+  const off = (p.e.r.w / 2 - .6) * p.side;
+  p.x = q.x + Math.cos(q.h) * off; p.z = q.z - Math.sin(q.h) * off;
+  p.y = groundAt(p.x, p.z, q.y + 0.5);
+  p.h = q.h + (p.dir < 0 ? Math.PI : 0);
+}
+export function updatePeds(dt, focus, playerCar) {
+  for (const p of PEDS) {
+    const d = Math.hypot(p.x - focus.x, p.z - focus.z);
+    const lod = d < 70 ? 0 : d < 180 ? 1 : 2;
+    p.hm.g.visible = lod < 2;
+    // évitement : s'écarte d'une voiture qui arrive
+    if (playerCar && Math.abs(playerCar.speed) > 3 && Math.hypot(p.x - playerCar.x, p.z - playerCar.z) < 9) { p.side = clamp(p.side + (p.side >= 0 ? 1 : -1) * dt * 3, -1.4, 1.4); p.state = p.role.stand ? 'stand' : 'run'; }
+    else { if (p.state === 'run') p.state = 'walk'; p.side = lerp(p.side, p.side < 0 ? -1 : 1, Math.min(1,dt*.6)); }
+    if (p.state !== 'stand') stepPed(p, dt * (p.state === 'run' ? 2.6 : 1));
+    if (lod === 2) continue;
+    p.hm.g.position.set(p.x, p.y, p.z); p.hm.g.rotation.y = p.h;
+    if (lod === 0) animate(p.hm, p.state === 'stand' ? (Math.sin(p.hm.ph * .3) > .6 ? 'phone' : 'talk') : p.state === 'run' ? 'run' : 'walk', dt, p.state === 'walk' ? p.speed / 1.4 : 1);
+  }
+}
+
+// ---------------------------------------------------------------- circulation
+export const TRAFFIC = [];
+export function spawnTraffic(n) {
+  const G = W.carGraph; if (!G.edges.length) return;
+  const cols = [0x1a1d22, 0xd8d8d8, 0x6b0f14, 0x1e3048, 0x8a8f96, 0x2d4a32, 0xc9b994];
+  for (let i = 0; i < n; i++) {
+    const eligible = G.edges.filter(e => e.r.w >= 5);
+    const e = pick(eligible.length ? eligible : G.edges), t = rand(0, e.len), q = edgePoint(e, t);
+    const c = spawnCar(Math.random() < .2 ? 'taxi' : Math.random() < .5 ? 'citadine' : 'valmont', q.x, q.z, q.h, { color: Math.random() < .2 ? 0xe8c040 : pick(cols), ai: { e, t, dir: 1, v: rand(6, 10) } });
+    if (c.kind === 'taxi') c.paint.color.set(0xe8c040);
+    TRAFFIC.push(c);
+  }
+}
+export function updateTraffic(dt, focus) {
+  const G = W.carGraph;
+  for (const c of TRAFFIC) {
+    if (!c.ai) continue; // volée par le joueur
+    const a = c.ai;
+    // freine derrière un obstacle (autre voiture, joueur, piéton)
+    let block = false;
+    const fx = Math.sin(c.h), fz = Math.cos(c.h);
+    for (const o of CARS) if (o !== c) { const dx = o.x - c.x, dz = o.z - c.z; const f = dx * fx + dz * fz; if (f > 0 && f < 9 && Math.abs(dx * fz - dz * fx) < 2.2) block = true; }
+    for (const p of PEDS) { const dx = p.x - c.x, dz = p.z - c.z; const f = dx * fx + dz * fz; if (f > 0 && f < 6 && Math.abs(dx * fz - dz * fx) < 1.6) block = true; }
+    const remaining = a.dir > 0 ? a.e.len-a.t : a.t;
+    const target = Math.min(a.v, 3.5 + Math.max(0,remaining)*.7);
+    a.cur = lerp(a.cur ?? a.v, block ? 0 : target, Math.min(1, dt * (block ? 4 : 1)));
+    a.t += a.dir * a.cur * dt;
+    if (a.t > a.e.len || a.t < 0) {
+      const nd = G.nodes[a.t > a.e.len ? a.e.b : a.e.a], opts = nd.e.filter(i => i !== a.e.i && G.edges[i].r.w >= 4);
+      const ne = G.edges[opts.length ? pick(opts) : a.e.i];
+      a.dir = ne.a === nd.i ? 1 : -1; a.t = a.dir > 0 ? 0 : ne.len; a.e = ne;
+    }
+    const q = edgePoint(a.e, clamp(a.t, 0, a.e.len)), h = q.h + (a.dir < 0 ? Math.PI : 0);
+    const lane = Math.min(1.8, a.e.r.w / 4);
+    const x = q.x + Math.cos(h) * -lane, z = q.z - Math.sin(h) * -lane;
+    const d = Math.hypot(x - focus.x, z - focus.z);
+    c.vx = (x - c.x) / Math.max(dt, 1e-3); c.vz = (z - c.z) / Math.max(dt, 1e-3);
+    c.x = x; c.z = z; let dh = h - c.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); c.h += dh * Math.min(1, dt * 6);
+    c.speed = a.cur; c.brake = block; c.lights = true;
+    c.g.visible = d < 260;
+    if (d < 260) { c.y = groundAt(c.x, c.z, c.y); c.g.position.set(c.x, c.y, c.z); c.g.rotation.set(0, c.h, 0); c.tailM.emissiveIntensity = block ? 2.5 : .8; c.headM.emissiveIntensity = 3; const sp = c.speed * dt / .36; c.wheels.forEach(w => { w.children[0].rotation.x += sp; w.children[1].rotation.x += sp; }); }
+  }
+}
