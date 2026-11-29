@@ -85,7 +85,7 @@ export function updateEnv(dt, focus) {
   if (W.lampMeshes) { W.lampMeshes[1].visible = night > .3; W.lampMeshes[0].material.emissiveIntensity = night > .3 ? 2.2 : .1; }
   if (W.alps) W.alps.material.color.setScalar(lerp(1, .18, night) * dim);
   sky.position.copy(camera.position); stars.position.copy(camera.position);
-  rain.visible = wet; if (wet) { rain.position.set(camera.position.x, camera.position.y - 20, camera.position.z); rain.position.y -= (WORLD.time.value * 30) % 0.7; }
+  rain.visible = wet && !W.inside; if (rain.visible) { rain.position.set(camera.position.x, camera.position.y - 20, camera.position.z); rain.position.y -= (WORLD.time.value * 30) % 0.7; }
   // orage : éclairs
   if (ENV.weather === 'orage') { flashT -= dt; if (flashT < 0) { flashT = 4 + Math.random() * 9; hemi.intensity = 4; } }
 }

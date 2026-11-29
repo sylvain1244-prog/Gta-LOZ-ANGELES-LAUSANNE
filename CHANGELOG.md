@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## V10 — 2026-11-29
+- Routes : l'asphalte des routes carrossables était invisible vu d'en haut depuis le début (faces du ruban tournées vers le bas, donc éliminées) ; on ne voyait que le sol dallé. Corrigé : asphalte, pavés et chemins s'affichent vraiment.
+- Trottoirs : de chaque côté des routes carrossables, trottoir dallé de 1,9 m avec bordure de 17 cm. Aux carrefours, la chaussée transversale passe par-dessus.
+- Pavés : Place de la Cathédrale, Rue Cité-Devant, Rue Cité-Derrière et Rue de l'Académie passent en pavés (chaussée partagée, sans trottoir).
+- Passages piétons jaunes (bandes parallèles à la chaussée, comme en Suisse) à l'entrée des carrefours, environ 100 dans la zone jouable, inclinés selon la pente.
+- Police : un contact avec une patrouille ne fait plus perdre de vie et n'arrête plus. Pour être interpellé, il faut rester immobile (à pied) ou coincé à l'arrêt (en voiture) à moins de 7 m d'une patrouille pendant 4,5 s ; une jauge bleue « Bouge ! » l'annonce. Les patrouilles freinent avant d'arriver sur un joueur à pied. Santé à zéro = hôpital, pas arrestation. On sème la police un peu plus vite (100 m, 7,5 à 17,5 s selon le niveau). Les chocs en voiture avec la police font peu de dégâts et ne descendent jamais sous 20 de vie.
+- Intérieurs visitables (`interiors.js`) : Bar Le Néon (Flon), Café des Escaliers (Saint-François), ta planque (Riponne, dormir = sauvegarde + 8 h), Étude du Notaire (Cité, ouverte après « Le retour »). Porte réelle sur une façade avec enseigne et anneau jaune, touche E pour entrer et sortir, fondu au noir, mobilier, personnages, action au comptoir. Fermés quand on est recherché.
+- Téléphone, appli « Voyage rapide » : gratuit, seulement vers les lieux de missions déjà accomplies (étapes de « Le retour », quête annexe du Pont Bessières, ruelles prises). Les autres lieux restent affichés avec un cadenas et la mission à faire. Bloqué pendant une recherche, un boulot ou une étape de mission.
+
 ## V9 — 2026-11-29
 - Toits (`roofs.js`), posés sur les vrais toits swissBUILDINGS3D : environ 390 cheminées en molasse avec chapeau et pot près du faîte des toits en tuiles et en ardoise ; sur les toits plats, blocs techniques de ventilation, cages d'escalier, lanterneaux vitrés et antennes. Tout est instancié, nombre réduit en MEDIUM et LOW.
 - Façades : portes d'entrée en bois à panneaux avec imposte vitrée au rez-de-chaussée (environ une travée sur cinq hors Flon), sans enseigne au-dessus.

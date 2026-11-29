@@ -137,6 +137,7 @@ body.touch #speed{bottom:calc(190px + var(--sb))}
 #wanted{background:var(--panel);border-left:2px solid #d84a4a;padding:4px 10px;font-size:20px;color:#ffd36a;display:flex;align-items:center;gap:6px}
 #wanted small{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#ffb0a8;margin-right:4px}#wanted i{font-style:normal;color:rgba(255,255,255,.25)}#wanted em{font-style:normal;font-size:14px;color:#efe6d6;margin-left:6px}
 #wanted.hidden{display:none}
+#wanted .arr{display:inline-block;width:60px;height:6px;background:rgba(255,255,255,.15);margin-left:8px;border-radius:3px;overflow:hidden}#wanted .arr span{display:block;height:100%;background:#4a8cff}#wanted .arrt{color:#9cc0ff;font-size:12px}
 #bark{position:absolute;transform:translate(-50%,-100%);max-width:min(300px,70vw);background:rgba(7,9,12,.82);border:1px solid rgba(217,180,106,.35);padding:5px 9px;font-size:14px;line-height:1.25;color:#efe6d6;pointer-events:none;border-radius:3px;z-index:3}
 #bark.hidden{display:none}
 #emp-side .sq{display:flex;flex-direction:column;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)}#emp-side .sq span{font-size:14px;color:var(--muted)}
@@ -154,6 +155,7 @@ body.touch #weap span{font-size:15px}
 #cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border:1.5px solid #ffffffcc;border-radius:50%;box-shadow:0 0 0 1px #0006}
 #cross::after{content:'';position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;background:#ffd36a;border-radius:50%}
 #cross.hidden{display:none}
+#fade{position:absolute;inset:0;pointer-events:none;background:#000;opacity:0;transition:opacity .25s;z-index:30}#fade.on{opacity:1}
 #hurt{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px #b0141e00;transition:box-shadow .15s}#hurt.on{box-shadow:inset 0 0 120px #b0141ecc}
 /* téléphone LEMAN-OS */
 #phone{position:fixed;z-index:40;right:calc(24px + var(--sr));bottom:calc(20px + var(--sb));width:min(340px,92vw);height:min(600px,82vh);background:#07090c;border:1px solid #d9b46a66;border-radius:30px;box-shadow:0 30px 80px #000c,0 0 0 6px #121418;display:flex;flex-direction:column;overflow:hidden;color:var(--white);font-family:'Barlow Condensed',sans-serif}
@@ -178,7 +180,7 @@ body.phoneon #touch .tbtn:not(#b-phone),body.phoneon #ltray,body.phoneon #dialog
 .bub .enc{display:block;font-family:monospace;font-size:12px;color:#7fd1a0;word-break:break-all;margin-bottom:6px}
 .ph-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .ph-btn{background:#d9b46a;color:#0b0b0b;border:0;border-radius:6px;padding:6px 10px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}.ph-btn:disabled{background:#2a2c31;color:#6b6f78;cursor:not-allowed}.ph-btn.on{background:#1c2a44;color:var(--gold2);border:1px solid var(--gold)}
-.ph-card{display:flex;align-items:center;gap:8px;background:#ffffff08;border:1px solid #ffffff12;border-radius:10px;padding:9px;margin-bottom:7px}.ph-card>div:first-child{flex:1;min-width:0}
+.ph-card.dim{opacity:.5}.ph-card{display:flex;align-items:center;gap:8px;background:#ffffff08;border:1px solid #ffffff12;border-radius:10px;padding:9px;margin-bottom:7px}.ph-card>div:first-child{flex:1;min-width:0}
 .ph-card b{display:block;font-size:15px}.ph-card span{display:block;font-size:12px;color:var(--muted)}.ph-card em{font-style:normal;font-size:13px}
 .ph-card.big{flex-direction:column;align-items:flex-start;background:linear-gradient(160deg,#162447aa,#0b0d10);border-color:#d9b46a55}.ph-card.big small{color:var(--gold);letter-spacing:.2em;text-transform:uppercase;font-size:11px}.ph-card.big b{font-family:var(--serif);font-size:28px}
 #ph-body h4{margin:12px 0 6px;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-weight:600}
@@ -267,6 +269,7 @@ body.phoneon #touch .tbtn:not(#b-phone),body.phoneon #ltray,body.phoneon #dialog
   <div id="weap"></div>
   <div id="cross" class="hidden"></div>
   <div id="hurt"></div>
+  <div id="fade"></div>
 </div>
 
 <div id="touch" class="hidden">

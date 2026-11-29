@@ -29,3 +29,9 @@ Motif procédural plus fin qu'un pixel. Fondu vers une teinte moyenne selon fwid
 
 ## #13 — Anneaux flottants dans les rues en pente (corrigé V8)
 Anneaux plats remplacés par des anneaux qui suivent le sol (groundRing).
+
+## #14 — Asphalte invisible, routes « dallées » (corrigé V10)
+Les rubans de routes (asphalte, pavés, chemins) avaient leurs triangles dans le mauvais sens : la face visible regardait vers le sol, three.js les éliminait. On voyait le sol dallé du terrain à la place. Ordre des indices corrigé dans `buildRoads`.
+
+## #15 — Arrestation au moindre contact d'une patrouille (corrigé V10)
+À moins de 5 m d'une patrouille à pied, la vie baissait de 10/s jusqu'à l'« interpellation ». Remplacé par une jauge d'interpellation (immobile 4,5 s près d'une patrouille).

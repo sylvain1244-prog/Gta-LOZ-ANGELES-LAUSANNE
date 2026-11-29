@@ -61,6 +61,7 @@ export function buildMaterials() {
   MAT.asphalt = pbr('asphalt', 6, { dirt: .2, wetGloss: 1, offset: true });
   MAT.cobble = pbr('cobble', 2.5, { dirt: .25, wetGloss: .8, offset: true, normal: 1.4 });
   MAT.sidewalk = pbr('sidewalk', 3, { dirt: .3, wetGloss: .7 });
+  MAT.trottoir = pbr('sidewalk', 1.6, { color: 0xd4d0c8, dirt: .3, wetGloss: .7, offset: true });
   MAT.path = pbr('sidewalk', 2, { color: 0xd8d0c0, dirt: .3, wetGloss: .6, offset: true });
   MAT.grass = pbr('grass', 4, { dirt: .1 });
   MAT.plaster = pbr('plaster', 4, { side: THREE.DoubleSide, vertexColors: true, dirt: .18, streaks: true });

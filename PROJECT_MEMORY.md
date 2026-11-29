@@ -53,3 +53,10 @@ EP03 : js/world.js buildUrbanDetails et js/env.js transition lampadaires. Mobili
 EP04–07 : consulter CHANGELOG.md. Sauvegarde v1 compatible via champ career facultatif. Tester conduite, réparation, récompenses et pause en navigateur avant publication. Les épisodes restent partiels.
 
 V3 Immersion : quatre découvertes rémunérées, trois résidences achetables (patrimoine abstrait, sans intérieur), sauvegarde rétrocompatible. Tests : node scripts/check.mjs et node scripts/immersion.test.mjs. Test WebGL à faire.
+
+## V10 (2026-11-29)
+- Routes visibles (winding corrigé), trottoirs, pavés de la Cité, passages piétons jaunes.
+- Police : jauge d'interpellation (4,5 s immobile près d'une patrouille) au lieu de l'arrestation au contact.
+- Intérieurs (`js/interiors.js`) : salles fermées 40 m sous la porte, branchées sur groundAt/solidAt via `W.inside`.
+- Voyage rapide gratuit (appli téléphone) limité aux lieux de missions accomplies.
+- Test WebGL fait en SwiftShader (headless). Test sur vrai téléphone : à faire par Toledo.

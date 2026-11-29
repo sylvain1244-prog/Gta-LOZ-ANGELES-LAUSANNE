@@ -8,6 +8,7 @@ import { spawnCar, driveCar, placeCar, CARS, engineAudio, attachHeadlight, updat
 import { spawnPeds, updatePeds, spawnTraffic, updateTraffic, PEDS, TRAFFIC } from './npc.js';
 import { S, FACTIONS, RANKS, SKILLS, save, load, wipe, apply, say, next, dialogOpen, pickChoice, skillUp } from './game.js';
 import { MISSIONS, PL, initPlaces, currentStep } from './mission.js';
+import { buildInteriors, updateInteriors } from './interiors.js';
 import { Q } from './core.js';
 import { initSide, sideTick, sideStart, questStatus, SQ } from './sidequest.js';
 import { spawnFactionPeds, updateBarks } from './barks.js';
@@ -48,7 +49,7 @@ async function boot() {
     buildEnv();
     initPlaces(W.meta);
     spawnPeds(Q().npc); spawnTraffic(Q().traffic); spawnFactionPeds();
-    initSide(API); initWanted(API); initWeapons(API); initPhone(API); initCity(API); initGangs(API); initCareer(API); initEvents(API);
+    initSide(API); initWanted(API); initWeapons(API); initPhone(API); initCity(API); initGangs(API); initCareer(API); initEvents(API); window.__INT = buildInteriors(API);
     prog(1);
     $('loading').classList.add('gone'); setTimeout(() => $('loading').remove(), 600);
     showTitle();
@@ -65,13 +66,13 @@ const API = {
   setObjective: (t, label) => { objective = t || 'Explore Loz’Angeles'; $('obj').querySelector('small').textContent = label || 'Objectif'; renderObjective(); },
   timer: v => { $('timer').classList.toggle('hidden', v === null); if (v !== null) $('timer').textContent = Math.max(0, Math.ceil(v)) + ' s'; },
   get mapCanvas() { return MAPC; }, MS: 1.6, yaw: () => yaw,
-  rebuildPlayer, deliverCar, hurt, busted: () => busted(),
+  rebuildPlayer, deliverCar, hurt, busted: why => busted(why),
   protection: () => 1 - (1 - protection()) * perk('tough'), stealth: () => discretion(), loseRate: () => (1 + discretion() * .12) * (hasJammer() ? 1.6 : 1) * perk('heat'),
   dmgMul: () => perk('dmg'), say, openDealer: id => { openPhone('dealer', id); }, busy: () => sideActive() || !!phoneState().contract,
   onPhoneClose: () => { if (pl.act === 'phone') pl.act = 0; },
-  objective: () => objective, district: () => districtName(),
+  step: () => currentStep(), setYaw: v => { yaw = v; }, inside: () => !!W.inside, objective: () => objective, district: () => districtName(),
   // taxi : déplacement à pied jusqu'au point (hors voiture), caméra tournée vers la destination
-  teleport: (x, z) => { if (pl.car) exitCar(); const q = snapToWalk(x, z); pl.x = q.x; pl.z = q.z; pl.y = groundAt(q.x, q.z, q.y + .5); pl.vy = 0; if (pl.hm) pl.hm.g.position.set(pl.x, pl.y, pl.z); save(pl); },
+  teleport: (x, z) => { if (W.inside) return; if (pl.car) exitCar(); const q = snapToWalk(x, z); pl.x = q.x; pl.z = q.z; pl.y = groundAt(q.x, q.z, q.y + .5); pl.vy = 0; if (pl.hm) pl.hm.g.position.set(pl.x, pl.y, pl.z); save(pl); },
   // photo : rendu immédiat puis capture du canvas (sans preserveDrawingBuffer)
   snapshot: () => { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', .82); },
 };
@@ -89,11 +90,12 @@ function deliverCar(kind, dealerId) {
   garageCar = spawnCar(kind, q.x, q.z, q.h, { color: col, owner: 'player' }); attachHeadlight(garageCar);
   toast('Véhicule livré à proximité'); setMarker(q.x, q.z, 0x5bb8dc);
 }
-function hurt(d) { S.hp = Math.max(0, S.hp - d * (1 - API.protection())); shake = .25; $('hurt').classList.add('on'); setTimeout(() => $('hurt').classList.remove('on'), 160); if (S.hp <= 0) busted(); }
-function busted() {
+function hurt(d) { S.hp = Math.max(0, S.hp - d * (1 - API.protection())); shake = .25; $('hurt').classList.add('on'); setTimeout(() => $('hurt').classList.remove('on'), 160); if (S.hp <= 0) busted('ko'); }
+// why = 'arrest' (interpellation par une patrouille) ou 'ko' (santé à zéro → hôpital)
+function busted(why) {
   if (S.state !== 'play') return;
   if (pl.car) exitCar();
-  const arrested = WANTED.level > 0, fine = arrested ? Math.max(200, Math.round(S.money * .1)) : 500;
+  const arrested = why === 'arrest' && WANTED.level > 0, fine = arrested ? Math.max(200, Math.round(S.money * .1)) : 500;
   addMoneyLocal(-Math.min(S.money, fine), arrested ? 'Amende de la Garde Lémanique' : 'Soins à l’hôpital');
   clearWanted(); S.hp = 100;
   const q = snapToWalk(arrested ? PL.riponne.x : PL.cath.x - 30, arrested ? PL.riponne.z : PL.cath.z + 20);
@@ -698,6 +700,7 @@ function frame(now) {
     $('cross').classList.toggle('hidden', !(aiming && !curWeapon().melee) || PHONE.open || !!pl.car);
     { const r = nearRu(pl.x, pl.z), t = districtName() + (r ? ' · ' + r.id + ' ' + r.name + ' (' + ownerName(S.ru?.[r.id]) + ')' : ''); if ($('district').textContent !== t) $('district').textContent = t;
       const tt = turfText() || eventText(), te = $('turf'); te.classList.toggle('hidden', !tt); if (tt && te._t !== tt) { te._t = tt; te.querySelector('span').textContent = tt; te.querySelector('small').textContent = turfText() ? 'Ruelles' : 'Événement'; } }
+    updateInteriors(dt);
     if (edge.act && promptFn) promptFn();
     autosave += dt; if (autosave > 30) { autosave = 0; save(pl, pl.car); }
     if (S.hp < 100) S.hp = Math.min(100, S.hp + dt * 1.5);
