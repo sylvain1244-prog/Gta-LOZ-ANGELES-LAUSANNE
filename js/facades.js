@@ -62,5 +62,5 @@ export function buildFacadeDetails(cands, roads) {
     slab.castShadow = rail.castShadow = true; slab.receiveShadow = true; g.add(slab, rail);
   }
   scene.add(g);
-  return { awnings: awn.length, balconies: bal.length, group: g, awn, bal };
+  return { awnings: awn.length, balconies: bal.length, group: g, awn, bal, cands }; // cands : réutilisées par streetlife.js (V13)
 }

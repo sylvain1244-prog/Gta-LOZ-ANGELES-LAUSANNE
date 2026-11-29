@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## V13 — Vie de rue (2026-11-29)
+D'après les 15 images d'ambiance de Toledo (terrasses, drapeaux, arcades, vitrines) : nouveau module `js/streetlife.js`, tout instancié, posé sur les vitrines et fenêtres réelles des bâtiments swissBUILDINGS3D.
+- Terrasses de café devant les vitrines à store (tables nappées, 2 chaises, parasols, chevalets d'ardoise, bacs à fleurs), plus nombreuses à la Palud, à la Cité et à Saint-François ; jamais sur une chaussée carrossable ni sur une pente.
+- Drapeaux suisses, vaudois et lausannois à hampe oblique sur les façades qui donnent sur une rue, tissu qui ondule (shader).
+- Lanternes murales près des vitrines, allumées la nuit.
+- Repris de la préversion « V20 » de Toledo (faite avec un autre outil) : appuis et linteaux de fenêtres en relief, enseignes en bandeau, bacs à fleurs. Le reste de cette archive n'est pas fusionné : elle part d'une base antérieure à la V11 et aurait effacé la V11, la V12 (géodonnées), le correctif GPS V12.1 et le module `immersion.js` (découvertes et résidences).
+- Plafonds par qualité : LOW 140 terrasses, 120 drapeaux, 350 appuis ; MEDIUM et plus 420 terrasses, 340 drapeaux, 1000 appuis (2000 en HIGH). Environ 15 appels de rendu ajoutés.
+- `docs/PIPELINE_3D.md` ajouté (fourni dans l'archive V20).
+- Tests : check.mjs, immersion.test.mjs, Chromium headless en LOW et MEDIUM, jour et nuit, aucune erreur console. Pas testé sur téléphone. Pas de collision sur ce mobilier.
+
 ## V12.1 — GPS et Pont Bessières (2026-11-29)
 - Corrigé : depuis le Pont Bessières, le GPS envoyait la voiture vers l'est (rue Caroline), hors de la zone jouable, et le joueur butait contre le bord de la carte.
 - Zone jouable élargie à l'est (x 250 → 340) : tout le Pont Bessières et le haut de la rue Caroline sont praticables. Bâtiments et empreintes de collision réimportés (mêmes données swisstopo, relief et rues identiques).
