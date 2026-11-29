@@ -1,4 +1,3 @@
-import { freshImmersion } from './immersion.js';
 // FactionManager, ReputationSystem, EconomyManager (base), SaveManager, DialogueEngine, MissionEngine
 import { $, clamp } from './core.js';
 import { DEFAULT_LOOK } from './human.js';
@@ -17,21 +16,21 @@ export const RANKS = ['Inconnu', 'Associé', 'Initié', 'Soldat', 'Homme de conf
 export const SKILLS = { endurance: 'Endurance', conduite: 'Conduite', charisme: 'Charisme', negociation: 'Négociation' };
 
 export const S = {
-  immersion: freshImmersion(), state: 'title', money: 1500, rank: 0, rep: { bl: 0, nc: 0, iw: 0, vs: 0, ng: 0, hs: 0 }, skills: { endurance: 0, conduite: 0, charisme: 0, negociation: 0 },
+  state: 'title', money: 1500, rank: 0, rep: { bl: 0, nc: 0, iw: 0, vs: 0, ng: 0, hs: 0 }, skills: { endurance: 0, conduite: 0, charisme: 0, negociation: 0 },
   xp: { endurance: 0, conduite: 0 }, look: { ...DEFAULT_LOOK }, mission: { id: 'c1m1', step: 0, done: [] }, side: { active: null, step: null, bonus: 0, done: [] }, eq: null, weap: null, phone: null, hp: 100, stamina: 100, log: [],
-  pos: null, carDamage: 0, ledger: [], career: { distance: 0, driven: 0, repairs: 0, milestones: [] },
+  pos: null, carDamage: 0, ledger: [],
 };
 const KEY = 'loza-save-v1';
 export function save(pl, car) {
   try {
     S.pos = pl ? { x: pl.x, z: pl.z } : S.pos; S.carDamage = car ? car.damage : S.carDamage;
-    localStorage.setItem(KEY, JSON.stringify({ v: 1, money: S.money, rank: S.rank, rep: S.rep, skills: S.skills, xp: S.xp, look: S.look, mission: S.mission, side: S.side, eq: S.eq, weap: S.weap, phone: S.phone, pos: S.pos, carDamage: S.carDamage, ledger: S.ledger.slice(-30), career: S.career, immersion: S.immersion, t: Date.now() }));
+    localStorage.setItem(KEY, JSON.stringify({ v: 1, money: S.money, rank: S.rank, rep: S.rep, skills: S.skills, xp: S.xp, look: S.look, ch: S.ch, mission: S.mission, side: S.side, eq: S.eq, weap: S.weap, phone: S.phone, ru: S.ru, gr: S.gr, career: S.career, pos: S.pos, carDamage: S.carDamage, ledger: S.ledger.slice(-30), t: Date.now() }));
     return true;
   } catch (e) { return false; }
 }
 export function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.v === 1 ? s : null; } catch (e) { return null; } }
 export function wipe() { try { localStorage.removeItem(KEY); } catch (e) {} }
-export function apply(s) { Object.assign(S, { immersion: {...freshImmersion(), ...s.immersion}, money: s.money, rank: s.rank, rep: { ...S.rep, ...s.rep }, skills: { ...S.skills, ...s.skills }, xp: { ...S.xp, ...s.xp }, look: { ...DEFAULT_LOOK, ...s.look }, mission: s.mission, side: s.side || { active: null, step: null, bonus: 0, done: [] }, eq: s.eq || null, weap: s.weap || null, phone: s.phone || null, pos: s.pos, carDamage: s.carDamage || 0, ledger: s.ledger || [], career: {distance:0,driven:0,repairs:0,milestones:[],...s.career} }); }
+export function apply(s) { Object.assign(S, { ch: s.ch || 'alanovic', money: s.money, rank: s.rank, rep: { ...S.rep, ...s.rep }, skills: { ...S.skills, ...s.skills }, xp: { ...S.xp, ...s.xp }, look: { ...DEFAULT_LOOK, ...s.look }, mission: s.mission, side: s.side || { active: null, step: null, bonus: 0, done: [] }, eq: s.eq || null, weap: s.weap || null, phone: s.phone || null, ru: s.ru || null, gr: s.gr || null, career: s.career || null, pos: s.pos, carDamage: s.carDamage || 0, ledger: s.ledger || [] }); }
 
 export function addMoney(v, why) { S.money += v; S.ledger.push({ v, why, t: Date.now() }); }
 export function addRep(f, v) { S.rep[f] = clamp((S.rep[f] || 0) + v, -100, 100); }

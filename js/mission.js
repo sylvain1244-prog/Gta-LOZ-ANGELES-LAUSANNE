@@ -1,6 +1,7 @@
 // MissionEngine : campagne « Les Ombres du Léman », chapitre 1, mission 1 (jouable de bout en bout)
 import { S, FACTIONS, say, addRep, addMoney, skillUp, promote, checkRank, save, RANKS } from './game.js';
 import { clamp } from './core.js';
+import { rewardMul } from './chars.js';
 
 // lieux réels (LV95) convertis dans le repère local au chargement
 export const PLACES_LV95 = {
@@ -34,7 +35,7 @@ export const MISSIONS = {
         { who: 'Madame Orsini', col: VS, txt: "L'enveloppe est pour Le Notaire, Place de la Cathédrale. Personne d'autre ne l'ouvre." },
         { who: 'Toi', col: ME, txt: '…', choices: [
           { txt: "Je prends l'enveloppe. Sans discuter.", fn: () => { addRep('vs', 3); say([{ who: 'Madame Orsini', col: VS, txt: "Poli. C'est rare." }]); } },
-          { txt: "Le service a un prix : 600 francs pour le chauffeur.", fn: () => { skillUp('negociation'); addRep('vs', -4); addMoney(600, 'Commission Orsini'); say([{ who: 'Madame Orsini', col: VS, txt: "Tiens. Et souviens-toi que je n'oublie jamais une dette." }]); } },
+          { txt: "Le service a un prix : 600 francs pour le chauffeur.", fn: () => { skillUp('negociation'); addRep('vs', -4); addMoney(Math.round(600 * rewardMul()), 'Commission Orsini'); say([{ who: 'Madame Orsini', col: VS, txt: "Tiens. Et souviens-toi que je n'oublie jamais une dette." }]); } },
         ] },
         { who: 'Madame Orsini', col: VS, txt: "Fais vite. Les North Ghosts ont des yeux partout ce soir." },
       ], () => ctx.advance()) },
@@ -44,7 +45,7 @@ export const MISSIONS = {
         { who: 'Le Notaire', col: HS, txt: "Ce qu'elle contient ne te regarde pas encore. Mais retiens mon visage : à Loz'Angeles, rien ne se signe sans moi." },
         { who: 'Aurelio Varenne', col: BL, txt: "(au téléphone) Le Notaire t'a vu. C'est le début. Bienvenue dans le Black Leman, associé." },
       ], () => ctx.advance()) },
-      { t: 'end', run: ctx => { addMoney(2500, 'Mission : Le retour'); addRep('bl', 10); addRep('hs', 5); promote(1); S.mission.done.push('c1m1'); checkRank(); ctx.toast('Mission accomplie · +2 500 CHF · rang ' + RANKS[S.rank]); ctx.finish(); } },
+      { t: 'end', run: ctx => { addMoney(Math.round(2500 * rewardMul()), 'Mission : Le retour'); addRep('bl', 10); addRep('hs', 5); promote(1); S.mission.done.push('c1m1'); checkRank(); ctx.toast('Mission accomplie · +' + Math.round(2500 * rewardMul()).toLocaleString('fr-CH') + ' CHF · rang ' + RANKS[S.rank]); ctx.finish(); } },
     ],
   },
 };

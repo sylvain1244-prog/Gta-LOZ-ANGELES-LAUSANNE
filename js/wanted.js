@@ -16,6 +16,7 @@ export function addWanted(n, why) {
   render();
 }
 export function bumpWanted(why) { addWanted(Math.min(5, WANTED.level + 1), why); }
+export function lowerWanted() { if (!WANTED.level) return false; WANTED.level--; WANTED.lose = 0; syncCars(); render(); return true; }
 export function clearWanted() { WANTED.level = 0; WANTED.lose = 0; syncCars(); render(); }
 
 function makePatrol(q) {

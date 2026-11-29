@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!doctype html>
 <html lang="fr">
 <head>
@@ -57,7 +56,7 @@ button{font-family:var(--body);cursor:pointer}
 .edv{text-align:center;font-weight:600;font-size:17px}
 .edrow button{background:#ffffff0c;border:1px solid var(--line);color:var(--gold);font-size:20px;height:34px}
 /* HUD */
-#hud{position:fixed;inset:0;pointer-events:none}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
 #stats{position:absolute;left:calc(14px + var(--sl));top:calc(12px + var(--st));display:flex;flex-direction:column;gap:3px;text-shadow:0 2px 6px #000}
 #money{font-family:var(--serif);font-weight:700;color:var(--gold);font-size:26px;letter-spacing:.04em}
 #rank{letter-spacing:.24em;text-transform:uppercase;font-size:13px;font-weight:600}
@@ -65,12 +64,15 @@ button{font-family:var(--body);cursor:pointer}
 .bars{display:flex;flex-direction:column;gap:3px;margin-top:4px;width:170px}
 .bars div{height:5px;background:#ffffff1c;overflow:hidden}
 #hp{height:100%;background:linear-gradient(90deg,#8e1b24,#d84a4a)}#st{height:100%;background:linear-gradient(90deg,#2a6a9a,#7ac8f0)}
+#gpsd.hidden{display:none}
+#gpsd{position:absolute;z-index:2;right:calc(12px + var(--sr) + 75px);transform:translateX(50%);top:calc(150px + var(--st));padding:1px 8px;border-radius:9px;background:#05070acc;border:1px solid #ffc94a88;white-space:nowrap;text-align:center;font:600 13px 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:#ffc94a;text-shadow:0 1px 3px #000}
 #mini{position:absolute;right:calc(12px + var(--sr));top:calc(12px + var(--st));width:150px;height:150px;border-radius:50%;border:1px solid var(--gold);box-shadow:0 0 0 4px #05070a99,0 6px 20px #000a}
 #topbtns{position:absolute;right:calc(12px + var(--sr));top:calc(172px + var(--st));display:flex;gap:6px;pointer-events:auto}
 .tb{background:var(--panel);color:var(--white);border:1px solid var(--line);padding:6px 9px;font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
 #ltray{position:absolute;left:calc(14px + var(--sl));top:calc(128px + var(--st));width:min(330px,36vw);display:flex;flex-direction:column;gap:6px}
 #obj{background:var(--panel);border-left:2px solid var(--gold);padding:6px 10px;font-size:16px;font-weight:600;line-height:1.25}
 #obj small{display:block;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
+#turf{background:var(--panel);border-left:2px solid #d8463c;padding:5px 10px;font-size:15px;font-weight:600;margin-top:6px}#turf small{display:block;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#ff7a6a}.emp-sub{margin:12px 0 4px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
 #timer{color:#ff6a6a;font-family:var(--serif);font-size:18px;margin-left:6px}
 #toast{background:var(--panel);border-left:2px solid var(--gold);padding:5px 10px;font-size:17px;font-weight:600;color:var(--gold2)}
 #toast:not(.on){display:none}#toast.bad{border-left-color:#d84a4a;color:#ffb0a8}
@@ -102,10 +104,10 @@ body.talking #prompt,body.talking #hint{display:none}
 .sk{display:grid;grid-template-columns:120px 1fr 24px;gap:10px;align-items:center;padding:3px 0}.sk .bar{height:5px;background:#ffffff18}.sk .bar i{display:block;height:100%;background:var(--gold)}
 .kv{display:flex;gap:24px;flex-wrap:wrap}.kv div{font-size:15px;color:var(--muted)}.kv b{display:block;font-family:var(--serif);color:var(--white);font-size:20px}
 #emp-ledger div{font-size:15px;color:var(--muted);padding:2px 0}
-#bigmap{z-index:36}#bigmap canvas{border:1px solid var(--line);max-width:100%}
+#bigmap{z-index:36}#bigmap canvas{border:1px solid var(--line);max-width:100%;touch-action:none;border-radius:8px;cursor:crosshair}.bm-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}.bm-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}#bm-info{font:600 14px 'Barlow Condensed',sans-serif;color:#ffc94a;letter-spacing:.06em;margin-right:6px}
 #credits .sheet p,#credits li{color:#cfc8bc;font-size:15px;line-height:1.4}
 /* tactile */
-#touch{position:fixed;inset:0;touch-action:none}
+#touch{position:fixed;inset:0;touch-action:none;z-index:4}
 #joy{position:fixed;width:110px;height:110px;border-radius:50%;border:1px solid #ffffff40;background:#ffffff10;display:none;pointer-events:none}
 #joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#d9b46a88}
 .tbtn{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:1px solid #ffffff55;background:#07090cb0;color:var(--white);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;text-align:center}
@@ -122,13 +124,13 @@ body.touch #dialog{left:calc(10px + var(--sl));right:calc(10px + var(--sr));widt
 body.touch.talking #ltray{display:none}
 body.touch #speed{bottom:calc(190px + var(--sb))}
 @media (max-width:640px){
-  #mini{width:110px;height:110px}#topbtns{top:calc(130px + var(--st))}#money{font-size:21px}
+  #mini{width:110px;height:110px}#gpsd{top:calc(112px + var(--st));right:calc(12px + var(--sr) + 55px);font-size:11px}#topbtns{top:calc(130px + var(--st))}#money{font-size:21px}
   #ltray{top:calc(190px + var(--st));width:min(300px,64vw)}#obj{font-size:14px}
   body.touch #prompt{top:calc(166px + var(--st))}
   .sheet{padding:16px}
 }
 @media (max-height:500px){
-  #ltray{top:calc(110px + var(--st));width:min(280px,34vw)}#mini{width:96px;height:96px}#topbtns{top:calc(112px + var(--st))}
+  #ltray{top:calc(110px + var(--st));width:min(280px,34vw)}#mini{width:96px;height:96px}#gpsd{top:calc(98px + var(--st));right:calc(12px + var(--sr) + 48px);font-size:11px}#topbtns{top:calc(112px + var(--st))}
   body.touch #dialog{top:calc(8px + var(--st));left:50%;right:auto;transform:translateX(-50%);width:min(420px,46vw)}
   body.touch.talking #ltray{display:flex}
 }
@@ -139,7 +141,7 @@ body.touch #speed{bottom:calc(190px + var(--sb))}
 #bark.hidden{display:none}
 #emp-side .sq{display:flex;flex-direction:column;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)}#emp-side .sq span{font-size:14px;color:var(--muted)}
 
-#district{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+#district{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(420px,58vw)}
 .ph-badge{display:none;margin-left:5px;background:#c8323c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;letter-spacing:0}.ph-badge.on{display:inline-block}
 .tbtn .ph-badge{position:absolute;top:-4px;right:-4px;margin:0}
 #b-fire{right:calc(16px + var(--sr));bottom:calc(205px + var(--sb));width:66px;height:66px;border-color:#d84a4a}
@@ -185,6 +187,23 @@ body.phoneon #touch .tbtn:not(#b-phone),body.phoneon #ltray,body.phoneon #dialog
 #ph-map{width:100%;border-radius:10px;border:1px solid #d9b46a44;touch-action:manipulation}
 .ph-legend{display:flex;gap:12px;justify-content:center;font-size:12px;margin-top:6px}.lq{color:#ffd36a}.lp{color:#52d681}.lz{color:#9fb4c8}
 .ok{color:#52d681}.neg{color:#ff8a80}
+#ed-char{background:#ffffff08;border-left:2px solid var(--gold);padding:8px 10px;margin:6px 0 8px;font-size:15px;line-height:1.35}
+#ed-char p{color:#cfc8bc;margin:4px 0}#ed-char em{display:block;color:var(--gold2);font-style:normal}#ed-char small{display:block;color:var(--muted);margin-top:3px}
+.ph-card .sw{width:16px;height:30px;border-radius:4px;flex:none;border:1px solid #ffffff30}
+#ph-compose{border-top:1px solid #d9b46a33;padding:6px 10px 2px;background:#0b0d11}#ph-compose.hidden{display:none}
+.ph-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.ph-chips::-webkit-scrollbar{display:none}
+.ph-chip{flex:none;background:#162447;border:1px solid #d9b46a66;color:var(--gold2);border-radius:14px;padding:6px 10px;font-size:13px;font-family:inherit;cursor:pointer;white-space:nowrap}.ph-chip:disabled{opacity:.45}
+#ph-form{display:flex;gap:6px}#ph-input{flex:1;min-width:0;background:#15181e;border:1px solid #ffffff22;border-radius:16px;color:var(--white);padding:8px 12px;font-size:16px;font-family:inherit}
+#ph-send{width:40px;border-radius:50%;border:0;background:#d9b46a;color:#0b0b0b;font-size:16px;cursor:pointer}#ph-send:disabled{background:#2a2c31;color:#6b6f78}
+.ph-ai{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);padding:4px 2px 0}.ph-ai button{background:none;border:1px solid #ffffff22;color:var(--muted);border-radius:8px;font-size:11px;padding:1px 8px;font-family:inherit}.ph-ai button.hidden{display:none}
+.bub.typing{display:flex;gap:4px;padding:12px}.bub.typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:tdot 1s infinite}.bub.typing span:nth-child(2){animation-delay:.2s}.bub.typing span:nth-child(3){animation-delay:.4s}
+@keyframes tdot{0%,100%{opacity:.25}50%{opacity:1}}
+.ph-btn.wide{width:100%;padding:12px;font-size:15px}
+.ph-gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ph-th{padding:0;border:1px solid #d9b46a44;border-radius:6px;overflow:hidden;background:none;cursor:pointer;aspect-ratio:1}.ph-th img{width:100%;height:100%;object-fit:cover;display:block}
+.ph-shot{width:100%;border-radius:10px;border:1px solid #d9b46a44;display:block}
+.ph-card.meteo{flex-direction:row;align-items:center}.ph-card.meteo i{font-style:normal;font-size:44px;width:60px;text-align:center}
+.ph-paints{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ph-paint{display:flex;align-items:center;gap:8px;background:#ffffff08;border:1px solid #ffffff18;border-radius:8px;padding:8px;color:var(--white);font-family:inherit;font-size:14px;cursor:pointer}
+.ph-paint i{width:22px;height:22px;border-radius:50%;border:1px solid #fff4}.ph-paint:disabled{opacity:.4}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head>
@@ -211,7 +230,7 @@ body.phoneon #touch .tbtn:not(#b-phone),body.phoneon #ltray,body.phoneon #dialog
 <div id="editor" class="screen hidden">
   <div class="sheet">
     <h2>Ton personnage</h2>
-    <div class="sub">Phase 1 · personnalisation de base</div>
+    <div class="sub">Choisis qui revient à Loz’Angeles, puis son allure</div>
     <div id="ed-rows"></div>
     <div class="row"><button class="btn primary" id="btn-edgo" type="button">Arriver à Loz’Angeles</button></div>
   </div>
@@ -226,7 +245,7 @@ body.phoneon #touch .tbtn:not(#b-phone),body.phoneon #ltray,body.phoneon #dialog
     <div id="clock">21:30</div><div id="district"></div>
     <div class="bars"><div><div id="hp"></div></div><div><div id="st"></div></div></div>
   </div>
-  <canvas id="mini" width="300" height="300"></canvas>
+  <canvas id="mini" width="300" height="300"></canvas><div id="gpsd" class="hidden"></div>
   <div id="topbtns">
     <button class="tb" id="btn-phone" type="button">Tél.<span class="ph-badge"></span></button>
     <button class="tb" id="btn-cam" type="button">Vue</button>
@@ -237,11 +256,12 @@ body.phoneon #touch .tbtn:not(#b-phone),body.phoneon #ltray,body.phoneon #dialog
   <div id="ltray">
     <div id="wanted" class="hidden"></div>
     <div id="obj"><small>Objectif</small><span id="objtxt"></span><span id="timer" class="hidden"></span></div>
+    <div id="turf" class="hidden"><small>Ruelles</small><span></span></div>
     <div id="toast"></div>
   </div>
   <div id="prompt" class="hidden"></div>
   <div id="dialog" class="hidden"><div id="dwho"></div><div id="dtxt"></div><div id="dchoices"></div><div id="dnext">Toucher ou Entrée pour continuer</div></div>
-  <div id="speed" class="hidden">0<small>km/h</small><div id="drive-info" style="font:12px sans-serif"></div><div class="dmgw"><div id="dmg"></div></div></div>
+  <div id="speed" class="hidden">0<small>km/h</small><div class="dmgw"><div id="dmg"></div></div></div>
   <div id="hint">ZQSD/WASD bouger · Souris regarder · Maj sprint (bascule) · C accroupi · Espace saut / frein à main · F voiture · E parler · L phares · V caméra · M carte · Tab téléphone · clic droit viser · clic gauche tirer · R recharger · X / molette / 1-5 armes · G lampe · T +2 h · Échap empire</div>
   <div id="perf"></div>
   <div id="weap"></div>
@@ -271,11 +291,13 @@ body.phoneon #touch .tbtn:not(#b-phone),body.phoneon #ltray,body.phoneon #dialog
     <h3>Compétences</h3><div id="emp-skills"></div>
     <h3>Quêtes annexes</h3><div id="emp-side"></div>
     <h3>Carrière et défis</h3><div id="emp-career"></div><button class="btn small" id="btn-repair" type="button">Réparation</button>
-    <h3>Exploration et patrimoine</h3><div id="emp-explore"></div><h3>Dernières opérations</h3><div id="emp-ledger"></div>
+    <h3>Exploration et patrimoine</h3><div id="emp-explore"></div>
+    <h3>Dernières opérations</h3><div id="emp-ledger"></div>
     <div class="row">
       <button class="btn small primary" id="btn-resume" type="button">Reprendre</button>
-      <button class="btn small" id="btn-export" type="button">Exporter la sauvegarde</button>
       <button class="btn small" id="btn-save" type="button">Sauvegarder</button>
+      <button class="btn small" id="btn-export" type="button">Exporter la sauvegarde</button>
+      <button class="btn small" id="btn-import" type="button">Importer une sauvegarde</button><input type="file" id="file-import" accept="application/json,.json" hidden>
       <button class="btn small" id="btn-weather" type="button">Météo</button>
       <button class="btn small" id="btn-time" type="button">Heure</button>
       <button class="btn small" id="btn-wipe" type="button">Effacer la sauvegarde</button>
@@ -283,7 +305,7 @@ body.phoneon #touch .tbtn:not(#b-phone),body.phoneon #ltray,body.phoneon #dialog
   </div>
 </div>
 
-<div id="bigmap" class="screen hidden"><div style="display:flex;flex-direction:column;align-items:center;gap:10px"><canvas id="bigc"></canvas><button class="btn small" id="btn-closemap" type="button">Fermer</button></div></div>
+<div id="bigmap" class="screen hidden"><div class="bm-wrap"><canvas id="bigc"></canvas><div class="bm-bar"><span id="bm-info"></span><button class="btn small" id="bm-out" type="button" aria-label="Dézoomer">−</button><button class="btn small" id="bm-in" type="button" aria-label="Zoomer">+</button><button class="btn small" id="bm-me" type="button">Moi</button><button class="btn small" id="bm-clear" type="button">Effacer</button><button class="btn small" id="btn-closemap" type="button">Fermer</button></div></div></div>
 
 <div id="credits" class="screen hidden">
   <div class="sheet">
@@ -300,7 +322,7 @@ body.phoneon #touch .tbtn:not(#b-phone),body.phoneon #ltray,body.phoneon #dialog
 </div>
 
 <script type="module">
-import('./js/main.js').catch(error => { const el = document.getElementById('loadtxt'); if(el) el.textContent = 'Démarrage impossible : ' + error.message + ' — utiliser un serveur HTTP et vérifier Internet/WebGL.'; console.error(error); });
+import('./js/main.js').catch(error => { const el = document.getElementById('loadtxt'); if (el) el.textContent = 'Démarrage impossible : ' + error.message + ' (vérifie Internet et WebGL)'; console.error(error); });
 </script>
 </body>
 </html>

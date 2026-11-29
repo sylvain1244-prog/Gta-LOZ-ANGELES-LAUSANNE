@@ -2,6 +2,7 @@
 import { THREE, scene, Q, hash, srand, clamp, lerp } from './core.js';
 import { MAT, WORLD, refl } from './materials.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildFacadeDetails, FAC } from './facades.js';
 
 // binaires servis en base64 (.b64.txt), décodés ici
 export function b64buf(t) { const s = atob(t.trim()); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
@@ -41,6 +42,16 @@ export function groundAt(x, z, py) {
   return h;
 }
 
+// anneau posé sur le sol (suit la pente) : géométrie locale centrée sur (x, y, z)
+export function groundRing(r0, r1, x, y, z, seg = 40, lift = .15) {
+  const pos = [], idx = [];
+  for (let i = 0; i <= seg; i++) {
+    const a = i / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    for (const r of [r0, r1]) { const px = x + c * r, pz = z + s * r; pos.push(c * r, groundAt(px, pz, y + 2.5) - y + lift, s * r); }
+    if (i) { const o = (i - 1) * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 function buildTerrain() {
   const n = W.n, step = Q().pr < 1 ? 2 : 1, m = Math.floor((n - 1) / step);
   const g = new THREE.PlaneGeometry(W.ring * 2, W.ring * 2, m, m); g.rotateX(-Math.PI / 2);
@@ -140,7 +151,7 @@ function buildRoads() {
       for (const s of [-1, 1]) {
         const ex = x + nx * hw * s, ez = z + nz * hw * s;
         const y = r.bridge ? (r.bridge.deckAt(x, z) ?? terrainH(ex, ez)) : Math.max(terrainH(ex, ez), terrainH(x, z) - 0.4);
-        pos.push(ex, y + 0.07, ez); uv.push(s * hw, along);
+        pos.push(ex, y + 0.1, ez); uv.push(s * hw, along);
       }
       if (i) { const o = (i - 1) * 2; idx.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); }
     }
@@ -161,7 +172,10 @@ function buildRoads() {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, k === 'asphalt' ? MAT.asphalt : k === 'cobble' ? MAT.cobble : MAT.path);
-    m.receiveShadow = true; m.renderOrder = k === 'asphalt' ? 2 : 1; scene.add(m);
+    // anti-scintillement : les rubans de routes se chevauchent aux carrefours (mêmes hauteurs) ; sans écriture de profondeur,
+    // l'ordre de rendu fixe tranche (chemins < pavés < asphalte) au lieu d'un combat de profondeur qui clignote
+    const mt = m.material; mt.depthWrite = false; mt.polygonOffset = true; mt.polygonOffsetFactor = -2; mt.polygonOffsetUnits = -4;
+    m.receiveShadow = true; m.renderOrder = k === 'asphalt' ? 3 : k === 'cobble' ? 2 : 1; scene.add(m);
   }
   // marquages au sol (ligne centrale) sur les routes larges
   const mk = [];
@@ -170,7 +184,8 @@ function buildRoads() {
     for (let t = 1.5; t < l - 1.5; t += 6) { const x = ax + (bx - ax) * t / l, z = az + (bz - az) * t / l; mk.push({ x, z, y: roadY(r, x, z) + 0.1, a: Math.atan2(bx - ax, bz - az) }); }
   }
   const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.15, 3).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: 0xe8e2d0, roughness: .6, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -8 }), mk.length);
+    new THREE.MeshStandardMaterial({ color: 0xe8e2d0, roughness: .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -8 }), mk.length);
+  im.renderOrder = 4;
   const o = new THREE.Object3D();
   mk.forEach((m, i) => { o.position.set(m.x, m.y, m.z); o.rotation.set(0, m.a, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
   scene.add(im);
@@ -203,7 +218,7 @@ const FACADE = [0xefe6d2, 0xe9dcc0, 0xf2ead8, 0xdcc9a3, 0xe8d2b0, 0xd9d4c8, 0xe6
 function buildBuildings() {
   const dv = new DataView(W.bld), n = dv.getInt32(0, true);
   const P = new Int16Array(W.bld, 4, n * 3), B = new Uint16Array(W.bld.slice(4 + n * 6, 4 + n * 8)), F = new Uint8Array(W.bld, 4 + n * 8, n);
-  const out = { plaster: [], molasse: [], tile: [], slate: [], flat: [] };
+  const out = { plaster: [], molasse: [], tile: [], slate: [], flat: [] }, cands = [];
   const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), nn = new THREE.Vector3();
   for (let t = 0; t < n; t += 3) {
     a.set(P[t * 3] / 20, P[t * 3 + 1] / 20, P[t * 3 + 2] / 20);
@@ -219,25 +234,45 @@ function buildBuildings() {
     // UV en mètres : murs (horizontal le long de la façade, vertical = altitude), toits (plan)
     const tx = -nn.z, tz = nn.x, tl = Math.hypot(tx, tz) || 1;
     const col = new THREE.Color(FACADE[(h * FACADE.length) | 0]);
+    const wt = Math.max(a.y, b.y, c.y);
     for (const p of [c, b, a]) {
       const gy = terrainH(p.x, p.z);
-      L.push(p.x, p.y, p.z, wall ? (p.x * tx + p.z * tz) / tl : p.x, wall ? p.y : p.z, col.r, col.g, col.b, gy, h, kind === 1 ? 1 : 0);
+      L.push(p.x, p.y, p.z, wall ? (p.x * tx + p.z * tz) / tl : p.x, wall ? p.y : p.z, col.r, col.g, col.b, gy, h, kind === 1 ? 1 : 0, wt);
     }
+    if (wall && kind !== 1 && Math.abs(nn.y) < .2 && Math.abs(a.x) < W.play + 50 && Math.abs(a.z) < W.play + 50) windowCands(a, b, c, tx / tl, tz / tl, nn, h, wt, cands);
   }
   const meshes = [];
   for (const k in out) {
-    const L = out[k], cnt = L.length / 11; if (!cnt) continue;
-    const pos = new Float32Array(cnt * 3), uv = new Float32Array(cnt * 2), col = new Float32Array(cnt * 3), wb = new Float32Array(cnt * 3);
-    for (let i = 0; i < cnt; i++) { const o = i * 11; pos.set(L.slice(o, o + 3), i * 3); uv.set(L.slice(o + 3, o + 5), i * 2); col.set(L.slice(o + 5, o + 8), i * 3); wb.set(L.slice(o + 8, o + 11), i * 3); }
+    const L = out[k], cnt = L.length / 12; if (!cnt) continue;
+    const pos = new Float32Array(cnt * 3), uv = new Float32Array(cnt * 2), col = new Float32Array(cnt * 3), wb = new Float32Array(cnt * 3), wtA = new Float32Array(cnt);
+    for (let i = 0; i < cnt; i++) { const o = i * 12; pos.set(L.slice(o, o + 3), i * 3); uv.set(L.slice(o + 3, o + 5), i * 2); col.set(L.slice(o + 5, o + 8), i * 3); wb.set(L.slice(o + 8, o + 11), i * 3); wtA[i] = L[o + 11]; }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('wb', new THREE.BufferAttribute(wb, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('wb', new THREE.BufferAttribute(wb, 3)); g.setAttribute('wt', new THREE.BufferAttribute(wtA, 1));
     g.computeVertexNormals();
     const mat = { plaster: MAT.plaster, molasse: MAT.molasse, tile: MAT.rooftile, slate: MAT.slate, flat: MAT.flatroof }[k];
     if (k === 'plaster' || k === 'molasse') windows(mat);
     const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); meshes.push(m);
   }
+  W.facades = buildFacadeDetails(cands, W.roads);
   return meshes;
+}
+// centres des fenêtres d'un triangle de façade, dans l'espace (u, hauteur au-dessus du sol) du shader
+function windowCands(A, B, C, tx, tz, nn, bh, wt, out) {
+  const V = [A, B, C].map(p => ({ p, u: p.x * tx + p.z * tz, h: p.y - terrainH(p.x, p.z) }));
+  const u0 = Math.min(...V.map(v => v.u)), u1 = Math.max(...V.map(v => v.u)), h1 = Math.max(...V.map(v => v.h));
+  const [a, b, c] = V, den = (b.h - c.h) * (a.u - c.u) + (c.u - b.u) * (a.h - c.h); if (Math.abs(den) < 1e-6) return;
+  const nl = Math.hypot(nn.x, nn.z) || 1;
+  for (let k = Math.floor(u0 / FAC.CW); k <= Math.ceil(u1 / FAC.CW); k++) {
+    const uc = (k + .5) * FAC.CW;
+    for (let fl = 0; fl < 40; fl++) {
+      const shop = fl === 0, hc = (fl + (shop ? .45 : .55)) * FAC.FH; if (hc > h1) break;
+      const w1 = ((b.h - c.h) * (uc - c.u) + (c.u - b.u) * (hc - c.h)) / den, w2 = ((c.h - a.h) * (uc - c.u) + (a.u - c.u) * (hc - c.h)) / den, w3 = 1 - w1 - w2;
+      if (w1 < 0 || w2 < 0 || w3 < 0) continue;
+      const x = w1 * A.x + w2 * B.x + w3 * C.x, y = w1 * A.y + w2 * B.y + w3 * C.y, z = w1 * A.z + w2 * B.z + w3 * C.z;
+      out.push({ x, y, z, nx: -nn.x / nl, nz: -nn.z / nl, tx, tz, fl, k, shop, bh, wt, top: y + (shop ? .72 : .5) * FAC.FH / 2 });
+    }
+  }
 }
 // fenêtres procédurales sur les façades (vitres le jour, lumières au hasard la nuit)
 function windows(m) {
@@ -245,25 +280,71 @@ function windows(m) {
   m.onBeforeCompile = sh => {
     prev(sh);
     sh.uniforms.uNight = WORLD.night;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 wb;varying vec3 vWB;varying vec2 vUv2;varying float vY;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvWB=wb;vUv2=uv;vY=position.y;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;varying vec3 vWB;varying vec2 vUv2;varying float vY;float wH(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 wb;attribute float wt;varying vec3 vWB;varying vec2 vUv2;varying float vY;varying float vWT;varying vec2 vXZ;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvWB=wb;vUv2=uv;vY=position.y;vWT=wt;vXZ=position.xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;varying vec3 vWB;varying vec2 vUv2;varying float vY;varying float vWT;varying vec2 vXZ;float wH(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}')
       .replace('#include <map_fragment>', `#include <map_fragment>
-        float hgt=vY-vWB.x; float fl=floor(hgt/3.1); float cu=floor(vUv2.x/2.7);
+        const float FH=3.1; float hgt=vY-vWB.x; float fl=floor(hgt/3.1); float cu=floor(vUv2.x/2.7);
         vec2 cell=vec2(fract(vUv2.x/2.7),fract(hgt/3.1));
         float shop=step(fl,0.5);
-        vec2 wsz=mix(vec2(.46,.5),vec2(.8,.72),shop);
+        // Flon : anciens entrepôts et immeubles en béton armé à toit plat (plan orthogonal), grandes baies en bandeau
+        float flon=step(-330.,vXZ.x)*step(vXZ.x,-95.)*step(40.,vXZ.y)*step(vXZ.y,235.);
+        vec2 wsz=mix(mix(vec2(.46,.5),vec2(.8,.72),shop),mix(vec2(.86,.48),vec2(.9,.74),shop),flon);
         vec2 wc=mix(vec2(.5,.55),vec2(.5,.45),shop);
         float win=step(abs(cell.x-wc.x),wsz.x*.5)*step(abs(cell.y-wc.y),wsz.y*.5)*step(.6,hgt)*(1.-vWB.z);
         float fr=win*(1.-step(abs(cell.x-wc.x),wsz.x*.5-.04)*step(abs(cell.y-wc.y),wsz.y*.5-.04));
         float lit=step(mix(.58,.35,shop),wH(vec2(cu+vWB.y*91.,fl+vWB.y*13.)));
         vec3 glass=mix(mix(vec3(.2,.25,.3),vec3(.32,.38,.44),wH(vec2(cu,fl))),vec3(.04,.05,.07),uNight);
-        diffuseColor.rgb=mix(diffuseColor.rgb,glass,win*(1.-fr*.7));`)
+        // reflet du ciel dans les vitres le jour : dégradé vertical et reflet en biais
+        float wy=clamp((cell.y-(wc.y-wsz.y*.5))/max(wsz.y,.01),0.,1.), wx=(cell.x-(wc.x-wsz.x*.5))/max(wsz.x,.01);
+        glass=mix(glass,vec3(.56,.66,.78),(.12+.38*wy+.16*step(fract(wx*1.3+wy*.8+fract(vWB.y*3.3)),.16))*(1.-uNight));
+        // modénature : soubassement, bandeau d'étage, corniche, encadrements, appuis, volets, enseignes
+        float bh=vWB.y, wall=step(.6,hgt)*(1.-vWB.z), upper=(1.-shop)*wall;
+        vec3 stone=vec3(.80,.78,.70);
+        vec2 dd=abs(cell-wc)-wsz*.5; float od=max(dd.x,dd.y);
+        float socle=step(hgt,.55)*(1.-vWB.z);
+        float band=step(abs(hgt-FH+.07),.07)*(1.-vWB.z), bandSh=step(abs(hgt-FH+.2),.06)*(1.-vWB.z);
+        float corn=step(vWT-.42,vY)*step(4.,hgt)*(1.-vWB.z), cornSh=step(vWT-.62,vY)*(1.-corn)*step(4.,hgt)*(1.-vWB.z);
+        float mold=upper*step(od,.035)*step(0.,od);
+        float sill=upper*step(abs(cell.x-wc.x),wsz.x*.5+.05)*step(abs(cell.y-(wc.y-wsz.y*.5-.02)),.022);
+        float sillSh=upper*step(abs(cell.x-wc.x),wsz.x*.5+.04)*step(abs(cell.y-(wc.y-wsz.y*.5-.065)),.022);
+        float hasSh=step(.42,fract(bh*7.13))*step(fl,5.5)*(1.-flon);
+        float sx=abs(cell.x-wc.x)-wsz.x*.5-.04;
+        float shut=upper*hasSh*step(0.,sx)*step(sx,wsz.x*.5-.01)*step(abs(cell.y-wc.y),wsz.y*.5);
+        vec3 shCol=fract(bh*13.7)<.3?vec3(.24,.33,.25):fract(bh*13.7)<.55?vec3(.42,.44,.42):fract(bh*13.7)<.75?vec3(.42,.17,.15):vec3(.55,.47,.32);
+        shCol*=.82+.18*step(.5,fract(hgt*11.));
+        float signB=shop*wall*step(abs(cell.x-.5),.47)*step(abs(cell.y-(wc.y+wsz.y*.5+.085)),.05);
+        float sh2=wH(vec2(cu*3.1+bh,7.));
+        vec3 signCol=sh2<.25?vec3(.12,.1,.09):sh2<.5?vec3(.55,.08,.1):sh2<.75?vec3(.08,.2,.16):vec3(.75,.62,.32);
+        float letters=signB*step(.5,wH(vec2(floor(cell.x*16.)+cu*31.,bh)))*step(abs(cell.y-(wc.y+wsz.y*.5+.085)),.022)*step(abs(cell.x-.5),.3)*step(.35,sh2);
+        vec3 conc=fract(bh*5.3)<.22?vec3(.55,.33,.27):fract(bh*5.3)<.4?vec3(.62,.52,.38):vec3(.64,.63,.6);
+        diffuseColor.rgb=mix(diffuseColor.rgb,conc*(.9+.2*fract(bh*9.1)),flon*.6);
+        // anti-crénelage : au loin, quand une travée fait moins de quelques pixels, on passe à une teinte moyenne
+        float lod=smoothstep(.1,.38,max(fwidth(vUv2.x/2.7),fwidth(hgt/3.1)));
+        float area=wsz.x*wsz.y*step(.6,hgt)*(1.-vWB.z);
+        vec3 avgCol=mix(diffuseColor.rgb*(1.-.12*(1.-flon)),glass,area*.8);
+        mold*=1.-flon; sill*=1.-flon*.5;
+        diffuseColor.rgb*=1.-.35*socle;
+        diffuseColor.rgb=mix(diffuseColor.rgb,stone,max(band,corn)*.8);
+        diffuseColor.rgb*=1.-.38*max(bandSh,cornSh);
+        diffuseColor.rgb=mix(diffuseColor.rgb,stone*1.05,max(mold,sill)*.85);
+        diffuseColor.rgb*=1.-.4*sillSh;
+        diffuseColor.rgb=mix(diffuseColor.rgb,shCol,shut);
+        diffuseColor.rgb=mix(diffuseColor.rgb,signCol,signB);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.8,.66),letters*.75);
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(glass,vec3(.08,.09,.1),flon*fr),win*(1.-fr*.7*(1.-flon)));
+        // profondeur : ombre interne en haut et à gauche de la baie
+        float inner=win*(1.-fr)*max(step(wc.y+wsz.y*.5-.06,cell.y),step(cell.x,wc.x-wsz.x*.5+.04));
+        diffuseColor.rgb*=1.-.45*inner;
+        diffuseColor.rgb=mix(diffuseColor.rgb,avgCol,lod);
+        float winE=mix(win*(1.-fr)*lit,area*mix(.42,.65,shop),lod);
+        signB*=1.-lod; letters*=1.-lod;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         vec3 warm=mix(vec3(1.,.72,.42),vec3(.85,.9,1.),step(.8,wH(vec2(fl,cu+3.))));
-        totalEmissiveRadiance+=warm*win*(1.-fr)*lit*uNight*mix(.75,1.3,shop);`)
+        totalEmissiveRadiance+=warm*winE*uNight*mix(.75,1.3,shop);
+        totalEmissiveRadiance+=(signCol*1.6+vec3(.25))*signB*uNight*step(.4,fract(sh2*5.))*.9+vec3(1.,.9,.7)*letters*uNight*.8;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor=mix(roughnessFactor,.12,win*(1.-fr));`);
+        roughnessFactor=mix(roughnessFactor,.12,win*(1.-fr)*(1.-lod));`);
   };
   const key = m.customProgramCacheKey(); m.customProgramCacheKey = () => key + 'win';
 }
@@ -434,68 +515,13 @@ function buildLakeAndHorizon() {
   W.alps = new THREE.Mesh(alps, am); scene.add(W.alps);
 }
 
-// EP03 : mobilier procédural, placé hors chaussées et bâtiments.
-function buildUrbanDetails() {
-  const limit = Q().pr < 1 ? 45 : 95;
-  const spots = [], occupied = [];
-  for (const r of W.roads) {
-    if (!r.car || r.w < 5 || r.bridge || spots.length >= limit) continue;
-    for (let i = 1; i < r.p.length && spots.length < limit; i++) {
-      const [ax,az] = r.p[i-1], [bx,bz] = r.p[i], dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz);
-      if (L < 8) continue;
-      for (const side of [-1,1]) {
-        const x=(ax+bx)/2-dz/L*(r.w/2+2.1)*side, z=(az+bz)/2+dx/L*(r.w/2+2.1)*side;
-        if (Math.abs(x)>W.play || Math.abs(z)>W.play || occupied.some(p=>Math.hypot(p.x-x,p.z-z)<14)) continue;
-        const y=terrainH(x,z), a=Math.atan2(dx,dz);
-        let safe=true;
-        for(const u of [-.85,0,.85]) for(const v of [-.5,0,.5]) {
-          const xx=x+Math.sin(a)*u+Math.cos(a)*v, zz=z+Math.cos(a)*u-Math.sin(a)*v;
-          if(nearRoad(xx,zz)<.65 || solidAt(xx,zz,y+.5) || Math.abs(terrainH(xx,zz)-y)>.22) safe=false;
-        }
-        if(!safe) continue;
-        const p={x,y,z,a}; spots.push(p); occupied.push(p); break;
-      }
-    }
-  }
-  const metal=new THREE.MeshStandardMaterial({color:0x303b40,roughness:.65,metalness:.55});
-  const wood=new THREE.MeshStandardMaterial({color:0x805332,roughness:.85});
-  const concrete=new THREE.MeshStandardMaterial({color:0x88847c,roughness:.95});
-  const leaves=new THREE.MeshStandardMaterial({color:0x476b37,roughness:1});
-  const batches=new Map(), o=new THREE.Object3D();
-  function part(key,geo,mat,p,u,h,v){
-    if(!batches.has(key)) batches.set(key,{geo:geo(),mat,matrices:[]});
-    o.position.set(p.x+Math.sin(p.a)*u+Math.cos(p.a)*v,p.y+h,p.z+Math.cos(p.a)*u-Math.sin(p.a)*v);
-    o.rotation.set(0,p.a,0); o.updateMatrix(); batches.get(key).matrices.push(o.matrix.clone());
-  }
-  const box=(x,y,z)=>()=>new THREE.BoxGeometry(x,y,z);
-  spots.forEach((p,i)=>{
-    if(i%3===0){
-      for(const u of [-.6,.6]) part('leg',box(.36,.42,.09),metal,p,u,.21,0);
-      part('seat',box(.48,.09,1.65),wood,p,0,.46,0);
-      part('back',box(.08,.32,1.65),wood,p,0,.76,-.23);
-      for(const u of [-.6,.6]) part('backSupport',box(.07,.45,.07),metal,p,u,.65,-.23);
-    } else if(i%3===1){
-      part('planter',box(.85,.52,.85),concrete,p,0,.26,0);
-      part('shrub',()=>new THREE.IcosahedronGeometry(.48,1),leaves,p,0,.78,0);
-    } else {
-      part('bin',()=>new THREE.CylinderGeometry(.25,.23,.75,10),metal,p,0,.375,0);
-      part('lid',()=>new THREE.CylinderGeometry(.28,.28,.08,10),metal,p,0,.78,0);
-    }
-  });
-  for(const {geo,mat,matrices} of batches.values()){
-    const mesh=new THREE.InstancedMesh(geo,mat,matrices.length);
-    matrices.forEach((m,i)=>mesh.setMatrixAt(i,m)); mesh.receiveShadow=true; mesh.castShadow=Q().shadows; mesh.computeBoundingSphere(); scene.add(mesh);
-  }
-  W.urbanCount=spots.length;
-}
-
 export function buildWorld(progress) {
   buildCollision(); progress(0.82);
   buildTerrain();
   buildBridges();
   buildRoads(); progress(0.88);
   W.meshes = buildBuildings(); progress(0.94);
-  buildLamps(); buildTrees(); buildUrbanDetails(); buildLakeAndHorizon();
+  buildLamps(); buildTrees(); buildLakeAndHorizon();
   W.carGraph = buildGraph(r => r.car);
   W.walkGraph = buildGraph(r => !r.car || r.w <= 7);
   progress(1);
