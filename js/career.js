@@ -1,5 +1,5 @@
 // Carrière, défis et découverte des lieux (idées reprises de la V3 Android, posées sur les vrais lieux de la zone pilote).
-import { W } from './world.js';
+import { W, inPlay } from './world.js';
 import { S, addMoney } from './game.js';
 import { PL } from './mission.js';
 
@@ -12,6 +12,9 @@ const ROADS = [
   ['Place Pépinet', 'Petite place au-dessus du Flon'],
   ['Place de l\'Europe', 'Cœur du Flon, gare du métro'],
   ['Place Bel-Air', 'Au pied de la tour Bel-Air'],
+  ['Esplanade Montbenon', 'Terrasse panoramique sur le Léman, Palais de justice et Casino'],
+  ['Place Chauderon', 'Grand carrefour à l’entrée ouest du centre'],
+  ['Voie du Chariot', 'Rue du Flon au pied du Pont Chauderon'],
 ];
 export const SITES = [];
 export const MILESTONES = [
@@ -33,10 +36,10 @@ export function initCareer(api) {
   SITES.find(s => s.id === 'stf') && (SITES.find(s => s.id === 'stf').desc = 'Église Saint-François et quartier des banques');
   SITES.find(s => s.id === 'flon') && (SITES.find(s => s.id === 'flon').desc = 'Ancienne vallée comblée devenue quartier des sorties');
   for (const [n, desc] of ROADS) {
-    const P = []; for (const r of W.roads) if (r.n === n) for (const p of r.p) if (Math.abs(p[0]) < W.play && Math.abs(p[1]) < W.play) P.push(p);
+    const P = []; for (const r of W.roads) if (r.n === n) for (const p of r.p) if (inPlay(p[0], p[1])) P.push(p);
     if (P.length) { const m = P[P.length >> 1]; SITES.push({ id: n, name: n, desc, x: m[0], z: m[1] }); }
   }
-  for (const b of W.bridges) { const x = (b.A[0] + b.B[0]) / 2, z = (b.A[1] + b.B[1]) / 2; if (Math.abs(x) < W.play && Math.abs(z) < W.play) SITES.push({ id: b.name, name: b.name, desc: 'Pont au-dessus de la vallée du Flon', x, z }); }
+  for (const b of W.bridges) { const x = (b.A[0] + b.B[0]) / 2, z = (b.A[1] + b.B[1]) / 2; if (inPlay(x, z)) SITES.push({ id: b.name, name: b.name, desc: 'Pont au-dessus de la vallée du Flon', x, z }); }
   setGuideGoal();
 }
 function setGuideGoal() { const g = MILESTONES.find(m => m.id === 'guide'); g.goal = SITES.length; }

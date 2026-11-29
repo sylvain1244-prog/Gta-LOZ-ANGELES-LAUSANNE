@@ -1,0 +1,2436 @@
+{
+  "version": "3.0",
+  "status": "catalogue de production, non cadastre exhaustif",
+  "sectors": [
+    {
+      "id": "S01",
+      "name": "Flon",
+      "streets": [
+        "Place de l’Europe",
+        "Voie du Chariot",
+        "Rue du Port-Franc",
+        "Rue des Côtes-de-Montbenon",
+        "Rue de Genève"
+      ],
+      "terrain": "Plateforme remblayée, rues parallèles et changements de niveau; ne pas rouvrir artificiellement la rivière.",
+      "assets": [
+        {
+          "id": "S01-A01",
+          "name": "Les Miroirs",
+          "description": "volumes contemporains, verre réfléchissant, joints de panneaux",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "volumes contemporains, verre réfléchissant, joints de panneaux",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Les Miroirs Lausanne architecture photos"
+        },
+        {
+          "id": "S01-A02",
+          "name": "Entrepôt fédéral",
+          "description": "trame industrielle, baies répétées, socle massif",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "trame industrielle, baies répétées, socle massif",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Entrepôt fédéral Lausanne architecture photos"
+        },
+        {
+          "id": "S01-A03",
+          "name": "MAD",
+          "description": "façade urbaine et enseignes nocturnes",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "façade urbaine et enseignes nocturnes",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "MAD Lausanne architecture photos"
+        },
+        {
+          "id": "S01-A04",
+          "name": "Pathé Flon",
+          "description": "entrée publique et affichage cinéma",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "entrée publique et affichage cinéma",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Pathé Flon Lausanne architecture photos"
+        },
+        {
+          "id": "S01-A05",
+          "name": "Grand-Pont",
+          "description": "arches visibles, parapets, tablier indépendant",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "arches visibles, parapets, tablier indépendant",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Grand-Pont Lausanne architecture photos"
+        },
+        {
+          "id": "S01-A06",
+          "name": "Tour Bel-Air",
+          "description": "tour élancée Art déco, couronnement étagé",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "tour élancée Art déco, couronnement étagé",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Tour Bel-Air Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S02",
+      "name": "Ouchy",
+      "streets": [
+        "Place de la Navigation",
+        "Quai d’Ouchy",
+        "Quai de Belgique",
+        "Avenue de Rhodanie",
+        "Avenue d’Ouchy"
+      ],
+      "terrain": "Séparer promenade, chaussée, port et eau; horizon alpin au sud.",
+      "assets": [
+        {
+          "id": "S02-A01",
+          "name": "Château d’Ouchy",
+          "description": "tour de pierre et toiture historique",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "tour de pierre et toiture historique",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Château d’Ouchy Lausanne architecture photos"
+        },
+        {
+          "id": "S02-A02",
+          "name": "Beau-Rivage Palace",
+          "description": "façades Belle Époque, balcons, jardins",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "façades Belle Époque, balcons, jardins",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Beau-Rivage Palace Lausanne architecture photos"
+        },
+        {
+          "id": "S02-A03",
+          "name": "Débarcadère CGN",
+          "description": "pontons publics, abris et signalétique",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "pontons publics, abris et signalétique",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Débarcadère CGN Lausanne architecture photos"
+        },
+        {
+          "id": "S02-A04",
+          "name": "Éole",
+          "description": "sculpture blanche cinétique",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "sculpture blanche cinétique",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Éole Lausanne architecture photos"
+        },
+        {
+          "id": "S02-A05",
+          "name": "Musée Olympique",
+          "description": "terrasses claires et parc en pente",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "terrasses claires et parc en pente",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Musée Olympique Lausanne architecture photos"
+        },
+        {
+          "id": "S02-A06",
+          "name": "Port de plaisance",
+          "description": "mâts, pontons, digues",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "mâts, pontons, digues",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Port de plaisance Lausanne architecture photos"
+        },
+        {
+          "id": "S02-A07",
+          "name": "Hôtel d’Angleterre",
+          "description": "façade historique à relever",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "façade historique à relever",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Hôtel d’Angleterre Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S03",
+      "name": "Gare et Sous-Gare",
+      "streets": [
+        "Place de la Gare",
+        "Petit-Chêne",
+        "Boulevard de Grancy",
+        "Rue du Simplon",
+        "Avenue William-Fraisse"
+      ],
+      "terrain": "Faisceau ferroviaire distinct des rues; tenir compte des travaux datés; Petit-Chêne piéton selon statut à vérifier.",
+      "assets": [
+        {
+          "id": "S03-A01",
+          "name": "Gare CFF",
+          "description": "façade symétrique, horloge, grandes baies",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "façade symétrique, horloge, grandes baies",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Gare CFF Lausanne architecture photos"
+        },
+        {
+          "id": "S03-A02",
+          "name": "Marquises",
+          "description": "structure métallique et verrière",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "structure métallique et verrière",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Marquises Lausanne architecture photos"
+        },
+        {
+          "id": "S03-A03",
+          "name": "Gare du m2",
+          "description": "accès publics et signalétique",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "accès publics et signalétique",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Gare du m2 Lausanne architecture photos"
+        },
+        {
+          "id": "S03-A04",
+          "name": "Immeubles Grancy",
+          "description": "balcons, corniches, commerces",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "balcons, corniches, commerces",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Immeubles Grancy Lausanne architecture photos"
+        },
+        {
+          "id": "S03-A05",
+          "name": "Plateforme 10",
+          "description": "volumes culturels contemporains",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "volumes culturels contemporains",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Plateforme 10 Lausanne architecture photos"
+        },
+        {
+          "id": "S03-A06",
+          "name": "MCBA",
+          "description": "long volume de brique et rythme vertical",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "long volume de brique et rythme vertical",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "MCBA Lausanne architecture photos"
+        },
+        {
+          "id": "S03-A07",
+          "name": "Photo Elysée et mudac",
+          "description": "volume clair à fente horizontale",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "volume clair à fente horizontale",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Photo Elysée et mudac Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S04",
+      "name": "Riponne",
+      "streets": [
+        "Place de la Riponne",
+        "Rue Haldimand",
+        "Rue Madeleine",
+        "Rue de l’Université"
+      ],
+      "terrain": "Esplanade minérale au pied de la Cité, marché et mobilier mobile.",
+      "assets": [
+        {
+          "id": "S04-A01",
+          "name": "Palais de Rumine",
+          "description": "composition monumentale, escaliers et sculptures",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "composition monumentale, escaliers et sculptures",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Palais de Rumine Lausanne architecture photos"
+        },
+        {
+          "id": "S04-A02",
+          "name": "Rip’on",
+          "description": "auvent en bois à documenter selon millésime",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "auvent en bois à documenter selon millésime",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Rip’on Lausanne architecture photos"
+        },
+        {
+          "id": "S04-A03",
+          "name": "Accès m2",
+          "description": "édicules publics",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "édicules publics",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Accès m2 Lausanne architecture photos"
+        },
+        {
+          "id": "S04-A04",
+          "name": "Bâtiments de rive",
+          "description": "socles commerciaux et façades mitoyennes",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "socles commerciaux et façades mitoyennes",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Bâtiments de rive Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S05",
+      "name": "Saint-François",
+      "streets": [
+        "Place Saint-François",
+        "Rue de Bourg",
+        "Rue du Grand-Chêne",
+        "Avenue du Théâtre",
+        "Rue Centrale"
+      ],
+      "terrain": "Ne pas supposer un rond-point permanent; vérifier circulation et espaces piétons. Caves réelles non identifiées.",
+      "assets": [
+        {
+          "id": "S05-A01",
+          "name": "Église Saint-François",
+          "description": "nef gothique, contreforts, clocher",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "nef gothique, contreforts, clocher",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Église Saint-François Lausanne architecture photos"
+        },
+        {
+          "id": "S05-A02",
+          "name": "Hôtel des Postes",
+          "description": "façade monumentale et ouvertures cintrées",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "façade monumentale et ouvertures cintrées",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Hôtel des Postes Lausanne architecture photos"
+        },
+        {
+          "id": "S05-A03",
+          "name": "BCV",
+          "description": "façade institutionnelle",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "façade institutionnelle",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "BCV Lausanne architecture photos"
+        },
+        {
+          "id": "S05-A04",
+          "name": "Lausanne Palace",
+          "description": "architecture hôtelière historique",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "architecture hôtelière historique",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Lausanne Palace Lausanne architecture photos"
+        },
+        {
+          "id": "S05-A05",
+          "name": "Galeries Saint-François",
+          "description": "vitrines et passages publics",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "vitrines et passages publics",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Galeries Saint-François Lausanne architecture photos"
+        },
+        {
+          "id": "S05-A06",
+          "name": "Caves fictives",
+          "description": "voûtes de pierre, éclairage indirect, portes non géolocalisées",
+          "status": "fiction",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "voûtes de pierre, éclairage indirect, portes non géolocalisées",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Caves fictives Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S06",
+      "name": "Montbenon et Chauderon",
+      "streets": [
+        "Allée Ernest-Ansermet",
+        "Place Chauderon",
+        "Avenue Louis-Ruchonnet",
+        "Avenue Jules-Gonin"
+      ],
+      "terrain": "Terrasse panoramique et murs de soutènement; pont distinct du terrain.",
+      "assets": [
+        {
+          "id": "S06-A01",
+          "name": "Casino de Montbenon",
+          "description": "façade monumentale, terrasses",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "façade monumentale, terrasses",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Casino de Montbenon Lausanne architecture photos"
+        },
+        {
+          "id": "S06-A02",
+          "name": "Palais de justice",
+          "description": "composition classique, escaliers et toiture à relever",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "composition classique, escaliers et toiture à relever",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Palais de justice Lausanne architecture photos"
+        },
+        {
+          "id": "S06-A03",
+          "name": "Esplanade",
+          "description": "pelouses, allées, belvédère",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "pelouses, allées, belvédère",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Esplanade Lausanne architecture photos"
+        },
+        {
+          "id": "S06-A04",
+          "name": "Pont Chauderon",
+          "description": "ouvrage à arches, garde-corps et piliers à relever",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "ouvrage à arches, garde-corps et piliers à relever",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Pont Chauderon Lausanne architecture photos"
+        },
+        {
+          "id": "S06-A05",
+          "name": "Bibliothèque Chauderon",
+          "description": "volume public à relever",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "volume public à relever",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Bibliothèque Chauderon Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S07",
+      "name": "Cité et Palud",
+      "streets": [
+        "Escaliers du Marché",
+        "Rue Cité-Devant",
+        "Rue Cité-Derrière",
+        "Place de la Palud",
+        "Rue Mercerie"
+      ],
+      "terrain": "Ruelles médiévales, marches et ruptures de pente; aucun raccourci automobile dans les escaliers.",
+      "assets": [
+        {
+          "id": "S07-A01",
+          "name": "Cathédrale",
+          "description": "arcs gothiques, rosace, contreforts, tours",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "arcs gothiques, rosace, contreforts, tours",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Cathédrale Lausanne architecture photos"
+        },
+        {
+          "id": "S07-A02",
+          "name": "Château Saint-Maire",
+          "description": "masse fortifiée, maçonnerie et couronnement",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "masse fortifiée, maçonnerie et couronnement",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Château Saint-Maire Lausanne architecture photos"
+        },
+        {
+          "id": "S07-A03",
+          "name": "Hôtel de Ville",
+          "description": "façade historique et arcades",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "façade historique et arcades",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Hôtel de Ville Lausanne architecture photos"
+        },
+        {
+          "id": "S07-A04",
+          "name": "Fontaine de Justice",
+          "description": "bassin et statue",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "bassin et statue",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Fontaine de Justice Lausanne architecture photos"
+        },
+        {
+          "id": "S07-A05",
+          "name": "Escaliers du Marché",
+          "description": "marches et couverture bois",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "marches et couverture bois",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Escaliers du Marché Lausanne architecture photos"
+        },
+        {
+          "id": "S07-A06",
+          "name": "Ancien Évêché",
+          "description": "ensemble historique",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "ensemble historique",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Ancien Évêché Lausanne architecture photos"
+        },
+        {
+          "id": "S07-A07",
+          "name": "Pont Bessières",
+          "description": "tablier et traversée du métro sur ouvrage distinct",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "tablier et traversée du métro sur ouvrage distinct",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Pont Bessières Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S08",
+      "name": "Malley et Sébeillon",
+      "streets": [
+        "Avenue du Chablais",
+        "Route de Genève",
+        "Avenue de Provence",
+        "Rue de Sébeillon"
+      ],
+      "terrain": "Secteur intercommunal; vérifier limites et raccords routiers plutôt que présumer un échangeur.",
+      "assets": [
+        {
+          "id": "S08-A01",
+          "name": "Vaudoise aréna",
+          "description": "grand volume sportif contemporain",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "grand volume sportif contemporain",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Vaudoise aréna Lausanne architecture photos"
+        },
+        {
+          "id": "S08-A02",
+          "name": "Halles de Sébeillon",
+          "description": "trames industrielles",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "trames industrielles",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Halles de Sébeillon Lausanne architecture photos"
+        },
+        {
+          "id": "S08-A03",
+          "name": "Malley-Gare",
+          "description": "immeubles récents et socles mixtes",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "immeubles récents et socles mixtes",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Malley-Gare Lausanne architecture photos"
+        },
+        {
+          "id": "S08-A04",
+          "name": "Gare de Prilly-Malley",
+          "description": "quais et accès publics",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "quais et accès publics",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Gare de Prilly-Malley Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S09",
+      "name": "Vidy et Bellerive",
+      "streets": [
+        "Avenue de Rhodanie",
+        "Route de Vidy",
+        "Promenade de Vidy"
+      ],
+      "terrain": "Prairies, plages, sentiers, arbres et ouvertures lacustres.",
+      "assets": [
+        {
+          "id": "S09-A01",
+          "name": "Théâtre de Vidy",
+          "description": "pavillons culturels",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "pavillons culturels",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Théâtre de Vidy Lausanne architecture photos"
+        },
+        {
+          "id": "S09-A02",
+          "name": "Ruines romaines",
+          "description": "vestiges bas et panneaux",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "vestiges bas et panneaux",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Ruines romaines Lausanne architecture photos"
+        },
+        {
+          "id": "S09-A03",
+          "name": "Piscine de Bellerive",
+          "description": "bassins et architecture de loisirs",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "bassins et architecture de loisirs",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Piscine de Bellerive Lausanne architecture photos"
+        },
+        {
+          "id": "S09-A04",
+          "name": "Siège du CIO",
+          "description": "volume contemporain et parc",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "volume contemporain et parc",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Siège du CIO Lausanne architecture photos"
+        },
+        {
+          "id": "S09-A05",
+          "name": "Port de Vidy",
+          "description": "digues et pontons",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "digues et pontons",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Port de Vidy Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S10",
+      "name": "Sauvabelin et Signal",
+      "streets": [
+        "Route de la Clochatte",
+        "Route du Signal"
+      ],
+      "terrain": "Forêt dense, chemins et clairières, relief issu du MNT.",
+      "assets": [
+        {
+          "id": "S10-A01",
+          "name": "Tour de Sauvabelin",
+          "description": "structure bois et escalier hélicoïdal",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "structure bois et escalier hélicoïdal",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Tour de Sauvabelin Lausanne architecture photos"
+        },
+        {
+          "id": "S10-A02",
+          "name": "Lac de Sauvabelin",
+          "description": "petit plan d’eau forestier",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "petit plan d’eau forestier",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Lac de Sauvabelin Lausanne architecture photos"
+        },
+        {
+          "id": "S10-A03",
+          "name": "Belvédère du Signal",
+          "description": "terrasse et horizon",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "terrasse et horizon",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Belvédère du Signal Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S11",
+      "name": "Sallaz et CHUV",
+      "streets": [
+        "Place de la Sallaz",
+        "Rue du Bugnon",
+        "Route de Berne"
+      ],
+      "terrain": "Circulation publique seulement; transitions résidentielles et hospitalières.",
+      "assets": [
+        {
+          "id": "S11-A01",
+          "name": "CHUV",
+          "description": "grands volumes hospitaliers extérieurs",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "grands volumes hospitaliers extérieurs",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "CHUV Lausanne architecture photos"
+        },
+        {
+          "id": "S11-A02",
+          "name": "Place de la Sallaz",
+          "description": "espace public et station",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "espace public et station",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Place de la Sallaz Lausanne architecture photos"
+        },
+        {
+          "id": "S11-A03",
+          "name": "Biopôle",
+          "description": "ensemble contemporain périphérique à vérifier",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "ensemble contemporain périphérique à vérifier",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Biopôle Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S12",
+      "name": "Chailly et Béthusy",
+      "streets": [
+        "Avenue de Chailly",
+        "Avenue de Béthusy",
+        "Avenue du Léman"
+      ],
+      "terrain": "Quartier résidentiel, rues arborées et fronts bâtis discontinus.",
+      "assets": [
+        {
+          "id": "S12-A01",
+          "name": "Place de Chailly",
+          "description": "commerces et carrefour",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "commerces et carrefour",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Place de Chailly Lausanne architecture photos"
+        },
+        {
+          "id": "S12-A02",
+          "name": "Église de Chailly",
+          "description": "silhouette à relever",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "silhouette à relever",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Église de Chailly Lausanne architecture photos"
+        },
+        {
+          "id": "S12-A03",
+          "name": "Villas de Béthusy",
+          "description": "jardins, clôtures et toits inclinés",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "jardins, clôtures et toits inclinés",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Villas de Béthusy Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S13",
+      "name": "Beaulieu et Vinet",
+      "streets": [
+        "Avenue des Bergières",
+        "Avenue Vinet",
+        "Avenue Jomini"
+      ],
+      "terrain": "Transitions entre grands équipements et rues résidentielles.",
+      "assets": [
+        {
+          "id": "S13-A01",
+          "name": "Palais de Beaulieu",
+          "description": "halles et grands volumes",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "halles et grands volumes",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Palais de Beaulieu Lausanne architecture photos"
+        },
+        {
+          "id": "S13-A02",
+          "name": "Théâtre de Beaulieu",
+          "description": "entrée et parvis",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "entrée et parvis",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Théâtre de Beaulieu Lausanne architecture photos"
+        },
+        {
+          "id": "S13-A03",
+          "name": "Église Saint-Laurent",
+          "description": "façade historique dans le secteur central voisin",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "façade historique dans le secteur central voisin",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Église Saint-Laurent Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S14",
+      "name": "Pontaise et Blécherette",
+      "streets": [
+        "Route des Plaines-du-Loup",
+        "Avenue du Vélodrome"
+      ],
+      "terrain": "Quartier sportif et résidentiel; millésime essentiel.",
+      "assets": [
+        {
+          "id": "S14-A01",
+          "name": "Stade olympique de la Pontaise",
+          "description": "gradins et enceinte",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "gradins et enceinte",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Stade olympique de la Pontaise Lausanne architecture photos"
+        },
+        {
+          "id": "S14-A02",
+          "name": "Plaines-du-Loup",
+          "description": "îlots récents et espaces partagés",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "îlots récents et espaces partagés",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Plaines-du-Loup Lausanne architecture photos"
+        },
+        {
+          "id": "S14-A03",
+          "name": "Aéroport de la Blécherette",
+          "description": "silhouette extérieure distante",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "silhouette extérieure distante",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Aéroport de la Blécherette Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S15",
+      "name": "Bourdonnette et Dorigny",
+      "streets": [
+        "Route de Chavannes",
+        "Route de la Chamberonne"
+      ],
+      "terrain": "Extension hors Lausanne selon limites administratives; liaisons m1 et chemins.",
+      "assets": [
+        {
+          "id": "S15-A01",
+          "name": "Station Bourdonnette",
+          "description": "quais m1",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "quais m1",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Station Bourdonnette Lausanne architecture photos"
+        },
+        {
+          "id": "S15-A02",
+          "name": "Campus UNIL",
+          "description": "pavillons et espaces verts",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "pavillons et espaces verts",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Campus UNIL Lausanne architecture photos"
+        },
+        {
+          "id": "S15-A03",
+          "name": "Rolex Learning Center",
+          "description": "surface ondulée, cours et vitrage",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "surface ondulée, cours et vitrage",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Rolex Learning Center Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S16",
+      "name": "Bessières et Caroline",
+      "streets": [
+        "Rue Caroline",
+        "Rue Saint-Martin",
+        "Rue Marterey"
+      ],
+      "terrain": "Vallon encaissé et connexions piétonnes verticales.",
+      "assets": [
+        {
+          "id": "S16-A01",
+          "name": "Pont Bessières",
+          "description": "arches et tabliers superposés",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "arches et tabliers superposés",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Pont Bessières Lausanne architecture photos"
+        },
+        {
+          "id": "S16-A02",
+          "name": "Station Bessières",
+          "description": "accès publics",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "accès publics",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Station Bessières Lausanne architecture photos"
+        },
+        {
+          "id": "S16-A03",
+          "name": "Immeubles Marterey",
+          "description": "vitrines, corniches et pignons",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "vitrines, corniches et pignons",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Immeubles Marterey Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S17",
+      "name": "Mon-Repos et Georgette",
+      "streets": [
+        "Avenue Mon-Repos",
+        "Avenue du Théâtre",
+        "Place Georgette"
+      ],
+      "terrain": "Parc en pente et boulevards urbains.",
+      "assets": [
+        {
+          "id": "S17-A01",
+          "name": "Parc de Mon-Repos",
+          "description": "arbres anciens et allées",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "arbres anciens et allées",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Parc de Mon-Repos Lausanne architecture photos"
+        },
+        {
+          "id": "S17-A02",
+          "name": "Villa Mon-Repos",
+          "description": "volume historique",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "volume historique",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Villa Mon-Repos Lausanne architecture photos"
+        },
+        {
+          "id": "S17-A03",
+          "name": "Opéra de Lausanne",
+          "description": "façade culturelle et extension contemporaine",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "façade culturelle et extension contemporaine",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Opéra de Lausanne Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S18",
+      "name": "Bellevaux et Borde",
+      "streets": [
+        "Rue de la Borde",
+        "Route Aloys-Fauquez"
+      ],
+      "terrain": "Relief prononcé, transitions entre artères et habitat.",
+      "assets": [
+        {
+          "id": "S18-A01",
+          "name": "Immeubles de la Borde",
+          "description": "fronts résidentiels",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "fronts résidentiels",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Immeubles de la Borde Lausanne architecture photos"
+        },
+        {
+          "id": "S18-A02",
+          "name": "Centre de quartier",
+          "description": "commerce de proximité à relever",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "commerce de proximité à relever",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Centre de quartier Lausanne architecture photos"
+        },
+        {
+          "id": "S18-A03",
+          "name": "Vallon",
+          "description": "murs et végétation",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "murs et végétation",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Vallon Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S19",
+      "name": "Montchoisi et Florimont",
+      "streets": [
+        "Avenue de Montchoisi",
+        "Avenue de Florimont"
+      ],
+      "terrain": "Résidentiel en pente vers Ouchy.",
+      "assets": [
+        {
+          "id": "S19-A01",
+          "name": "Piscine de Montchoisi",
+          "description": "équipement de loisirs",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "équipement de loisirs",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Piscine de Montchoisi Lausanne architecture photos"
+        },
+        {
+          "id": "S19-A02",
+          "name": "Immeubles Florimont",
+          "description": "balcons, jardins et toitures",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "balcons, jardins et toitures",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Immeubles Florimont Lausanne architecture photos"
+        },
+        {
+          "id": "S19-A03",
+          "name": "Équipements olympiques",
+          "description": "signalétique à vérifier",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "signalétique à vérifier",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Équipements olympiques Lausanne architecture photos"
+        }
+      ]
+    },
+    {
+      "id": "S20",
+      "name": "Prélaz et Renens",
+      "streets": [
+        "Avenue de Morges",
+        "Route de Prilly"
+      ],
+      "terrain": "Extension ouest optionnelle, limites communales à conserver.",
+      "assets": [
+        {
+          "id": "S20-A01",
+          "name": "Quartier de Prélaz",
+          "description": "immeubles mixtes et places",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "immeubles mixtes et places",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Quartier de Prélaz Lausanne architecture photos"
+        },
+        {
+          "id": "S20-A02",
+          "name": "Gare de Renens",
+          "description": "pôle ferroviaire périphérique",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "pôle ferroviaire périphérique",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Gare de Renens Lausanne architecture photos"
+        },
+        {
+          "id": "S20-A03",
+          "name": "Ateliers et halles",
+          "description": "volumes industriels à relever",
+          "status": "reference qualitative à vérifier",
+          "geometry": {
+            "source": "swissBUILDINGS3D ou relevé public",
+            "footprint": null,
+            "height_m": null,
+            "position_lv95": null
+          },
+          "modeling": {
+            "silhouette": "volumes industriels à relever",
+            "details": "Relever les quatre faces visibles, toiture, socle, ouvertures et raccord au sol; modéliser séparément les détails saillants.",
+            "lod": [
+              "LOD0 silhouette et détails proches",
+              "LOD1 ouvertures simplifiées",
+              "LOD2 volume et toiture",
+              "LOD3 proxy lointain"
+            ],
+            "collision": "proxy simplifié; accès publics uniquement"
+          },
+          "reference_query": "Ateliers et halles Lausanne architecture photos"
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "swisstopo_3d": "https://www.swisstopo.admin.ch/fr/la-suisse-en-3d",
+    "terrain": "https://www.swisstopo.admin.ch/fr/modele-altimetrique-swissalti3d",
+    "packages": "https://www.swisstopo.admin.ch/fr/paquets-de-donnees-3d",
+    "cadastre": "https://www.geoportail.vd.ch/",
+    "archives_flon": "https://museris.lausanne.ch/SGDO/Consultation.aspx?Source=search_result.aspx&id=142",
+    "history": "https://www.lausanne-tourisme.ch/fr/the-lausanner/articles/lausanne-histoire-architecture-et-design/",
+    "subsoil": "https://www.vd.ch/fileadmin/user_upload/themes/territoire/cadastres/Etudes_section_Geologie/Rapport_DeepCity_Lausanne__2014_.pdf",
+    "map": "https://map.geo.admin.ch/"
+  },
+  "coordinate_policy": {
+    "crs": "EPSG:2056",
+    "vertical": "NF02",
+    "origin": "à déterminer depuis géodonnées; ne pas reprendre les coordonnées historiques sans contrôle",
+    "threejs": "X=E-E0, Y=H-H0, Z=-(N-N0)"
+  },
+  "materials": [
+    {
+      "name": "molasse",
+      "color": "#b8ad91",
+      "roughness": 0.85,
+      "metallic": 0,
+      "status": "valeur artistique initiale"
+    },
+    {
+      "name": "granite",
+      "color": "#777677",
+      "roughness": 0.84,
+      "metallic": 0,
+      "status": "valeur artistique initiale"
+    },
+    {
+      "name": "ardoise",
+      "color": "#42484d",
+      "roughness": 0.76,
+      "metallic": 0,
+      "status": "valeur artistique initiale"
+    },
+    {
+      "name": "cuivre patiné",
+      "color": "#527369",
+      "roughness": 0.65,
+      "metallic": 0.7,
+      "status": "valeur artistique initiale"
+    },
+    {
+      "name": "verre",
+      "color": "#91a8b4",
+      "roughness": 0.12,
+      "metallic": 0,
+      "status": "valeur artistique initiale"
+    },
+    {
+      "name": "acier peint",
+      "color": "#35423b",
+      "roughness": 0.42,
+      "metallic": 0.65,
+      "status": "valeur artistique initiale"
+    },
+    {
+      "name": "corten",
+      "color": "#975033",
+      "roughness": 0.83,
+      "metallic": 0.3,
+      "status": "valeur artistique initiale"
+    },
+    {
+      "name": "enduit crème",
+      "color": "#dfd5bd",
+      "roughness": 0.88,
+      "metallic": 0,
+      "status": "valeur artistique initiale"
+    },
+    {
+      "name": "brique",
+      "color": "#985b47",
+      "roughness": 0.87,
+      "metallic": 0,
+      "status": "valeur artistique initiale"
+    },
+    {
+      "name": "béton",
+      "color": "#a3a19a",
+      "roughness": 0.83,
+      "metallic": 0,
+      "status": "valeur artistique initiale"
+    },
+    {
+      "name": "asphalte",
+      "color": "#33363a",
+      "roughness": 0.85,
+      "metallic": 0,
+      "status": "valeur artistique initiale"
+    },
+    {
+      "name": "bois",
+      "color": "#98704c",
+      "roughness": 0.75,
+      "metallic": 0,
+      "status": "valeur artistique initiale"
+    },
+    {
+      "name": "eau",
+      "color": "#397d9b",
+      "roughness": 0.1,
+      "metallic": 0,
+      "status": "valeur artistique initiale"
+    },
+    {
+      "name": "pavés",
+      "color": "#777b80",
+      "roughness": 0.86,
+      "metallic": 0,
+      "status": "valeur artistique initiale"
+    }
+  ],
+  "prop_kits": {
+    "voirie": [
+      "bordure",
+      "avaloir",
+      "passage jaune",
+      "feu",
+      "panneau",
+      "borne",
+      "marquage bus"
+    ],
+    "facades": [
+      "corniche",
+      "linteau",
+      "volet",
+      "balcon",
+      "garde-corps",
+      "vitrine",
+      "store",
+      "descente pluviale"
+    ],
+    "parcs": [
+      "banc",
+      "fontaine",
+      "arbre",
+      "massif",
+      "lampadaire",
+      "clôture"
+    ],
+    "lac": [
+      "pontons",
+      "bouées",
+      "mâts",
+      "amarres",
+      "digues"
+    ],
+    "transit": [
+      "abri TL",
+      "caténaire double",
+      "arrêt",
+      "rame m2",
+      "rame m1",
+      "train CFF"
+    ],
+    "souterrain_fictif": [
+      "voûte",
+      "arc",
+      "mur humide",
+      "lampe",
+      "porte fictive"
+    ]
+  }
+}

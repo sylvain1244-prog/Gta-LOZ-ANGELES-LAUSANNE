@@ -21,7 +21,7 @@ export const SECTORS = [
     look: 'Esplanade minérale, Palais de Rumine en molasse, ruelles médiévales pavées de la Cité, Cathédrale gothique' },
   { id: 'stf', name: 'Saint-François et Rue de Bourg', E: 2538350, N: 1152180, inMap: true,
     look: 'Immeubles bancaires en pierre de taille, toits mansardés en ardoise, église au centre du rond-point' },
-  { id: 'montbenon', name: 'Montbenon et Chauderon', E: 2537620, N: 1152250, inMap: false,
+  { id: 'montbenon', name: 'Montbenon et Chauderon', E: 2537620, N: 1152250, inMap: true,
     look: 'Esplanade en terrasse, Palais de Justice à dôme, Casino, belvédère sur le Léman' },
   { id: 'gare', name: 'Gare et Sous-Gare', E: 2538180, N: 1151750, inMap: false,
     look: 'Gare CFF 1916 en pierre claire, marquises vert foncé, immeubles bourgeois 1900' },
@@ -32,9 +32,14 @@ export const SECTORS = [
 ];
 
 // quartiers de la zone jouable, dans le repère local du jeu (x vers l'est, z vers le sud), calés sur les vraies rues
-// code : 0 centre, 1 Flon, 2 Cité, 3 Riponne, 4 Bourg / Saint-François, 5 Bel-Air, 6 Grand-Chêne, 7 Palud / Rôtillon
+// code : 0 centre, 1 Flon, 2 Cité, 3 Riponne, 4 Bourg / Saint-François, 5 Bel-Air, 6 Grand-Chêne, 7 Palud / Rôtillon,
+// 8 Montbenon, 9 Chauderon (V12)
 export const DISTRICTS = [
   { code: 1, name: 'Flon', rect: [-330, -95, 40, 235] },
+  // V12 : prolongement ouest (Voie du Chariot, Port-Franc, Côtes-de-Montbenon), Montbenon et Chauderon
+  { code: 1, name: 'Flon', rect: [-620, -380, -60, 125] },
+  { code: 8, name: 'Montbenon', rect: [-660, -330, 125, 340] },
+  { code: 9, name: 'Chauderon', rect: [-780, -380, -270, -60] },
   { code: 2, name: 'Cité', rect: [150, 330, -330, -20] },
   { code: 3, name: 'Riponne', circle: [-25, -195, 80] },
   { code: 4, name: 'Saint-François', rect: [-40, 340, 150, 330] },
@@ -53,6 +58,8 @@ export const STYLE = {
   5: { molasse: .45, slate: .45, shutters: .25, house: [14, 12] },
   6: { molasse: .5, slate: .6, shutters: .4, house: [12, 10] },
   7: { molasse: .2, slate: .3, shutters: .7, house: [7, 6] },
+  8: { molasse: .7, slate: .6, shutters: .35, house: [18, 14] },
+  9: { molasse: .3, slate: .3, shutters: .3, house: [16, 12] },
 };
 export function districtAt(x, z) {
   for (const d of DISTRICTS) {

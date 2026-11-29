@@ -1,7 +1,7 @@
 // Événements aléatoires en ville : voleur à rattraper, enveloppe perdue, embuscade d'une bande rivale.
 // Un seul événement à la fois, jamais pendant une quête, un contrat, un petit boulot ou une prise de ruelle.
 import { THREE, scene, rand, pick } from './core.js';
-import { W, edgePoint, groundAt } from './world.js';
+import { W, edgePoint, groundAt, inPlay } from './world.js';
 import { makeHuman, animate } from './human.js';
 import { S, addMoney, addRep } from './game.js';
 import { rewardMul } from './chars.js';
@@ -15,7 +15,7 @@ export const EVENTS = { get cur() { return ev; }, set nextT(v) { nextT = v; } };
 export function initEvents(api) { A = api; }
 function walkNear(x, z, r0, r1) {
   const G = W.walkGraph;
-  for (let k = 0; k < 60; k++) { const e = pick(G.edges), t = rand(0, e.len), q = edgePoint(e, t), d = Math.hypot(q.x - x, q.z - z); if (d > r0 && d < r1 && Math.abs(q.x) < W.play && Math.abs(q.z) < W.play) return { ...q, e, t }; }
+  for (let k = 0; k < 60; k++) { const e = pick(G.edges), t = rand(0, e.len), q = edgePoint(e, t), d = Math.hypot(q.x - x, q.z - z); if (d > r0 && d < r1 && inPlay(q.x, q.z)) return { ...q, e, t }; }
   return null;
 }
 const free = () => !A.busy() && !job && !__gang.capture && !__gang.attack && !A.dialogOpen();

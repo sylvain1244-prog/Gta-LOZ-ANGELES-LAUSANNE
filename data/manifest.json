@@ -1,0 +1,82 @@
+{
+ "generated": "2026-11-29T20:00:10Z",
+ "crs": "EPSG:2056 (LV95)",
+ "vertical": "altitudes swisstopo (LN02 / NF02)",
+ "origin": {
+  "E0": 2538150.0,
+  "N0": 1152600.0,
+  "H0": 450.0
+ },
+ "threejs": "X=E-E0, Y=H-H0, Z=-(N-N0)",
+ "bounds_local": [
+  -900.0,
+  400.0,
+  -400.0,
+  450.0
+ ],
+ "play_local": [
+  -760.0,
+  250.0,
+  -250.0,
+  320.0
+ ],
+ "licence": "Géodonnées ouvertes swisstopo (OGD), utilisation libre avec mention « © swisstopo »",
+ "attribution": "© swisstopo",
+ "files": [
+  {
+   "dataset": "swissALTI3D 0.5 m",
+   "tile": "2537-1152",
+   "year": 2021,
+   "url": "https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_2021_2537-1152/swissalti3d_2021_2537-1152_0.5_2056_5728.tif",
+   "bytes": 16883551,
+   "sha256": "8ed5ccf4b3eeba492b60ff595e5303fb910c6521f1a064007bf72225c5d616f0"
+  },
+  {
+   "dataset": "swissALTI3D 0.5 m",
+   "tile": "2537-1153",
+   "year": 2021,
+   "url": "https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_2021_2537-1153/swissalti3d_2021_2537-1153_0.5_2056_5728.tif",
+   "bytes": 16306139,
+   "sha256": "206b53393154d638b20a76e42f7ffb5e96e227e9e3749e7c7f7dfa570fdc184d"
+  },
+  {
+   "dataset": "swissALTI3D 0.5 m",
+   "tile": "2538-1152",
+   "year": 2021,
+   "url": "https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_2021_2538-1152/swissalti3d_2021_2538-1152_0.5_2056_5728.tif",
+   "bytes": 17220197,
+   "sha256": "25c8204a01d26e6392f9a295ca372142babb6c12781b00b88644689cc72552a1"
+  },
+  {
+   "dataset": "swissALTI3D 0.5 m",
+   "tile": "2538-1153",
+   "year": 2021,
+   "url": "https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_2021_2538-1153/swissalti3d_2021_2538-1153_0.5_2056_5728.tif",
+   "bytes": 17354410,
+   "sha256": "99a660ef6505d8e000d6c5a44aa0ff9a57d17973d41a55d0224b08d5d7bc2abd"
+  },
+  {
+   "dataset": "swissBUILDINGS3D 3.0",
+   "tile": "1243-14",
+   "year": 2020,
+   "url": "https://data.geo.admin.ch/ch.swisstopo.swissbuildings3d_3_0/swissbuildings3d_3_0_2020_1243-14/swissbuildings3d_3_0_2020_1243-14_2056_5728.gdb.zip",
+   "bytes": 47529106,
+   "sha256": "56cf825178412e4f5cd20c0803e340288436e59604b7fd68c7474b37139529e4"
+  },
+  {
+   "dataset": "swissBUILDINGS3D 3.0",
+   "tile": "1243-32",
+   "year": 2020,
+   "url": "https://data.geo.admin.ch/ch.swisstopo.swissbuildings3d_3_0/swissbuildings3d_3_0_2020_1243-32/swissbuildings3d_3_0_2020_1243-32_2056_5728.gdb.zip",
+   "bytes": 24534931,
+   "sha256": "35a52f111384c2895e3581aba6d816f14e103b993994578b55b7145fe454fa6e"
+  },
+  {
+   "dataset": "swissTLM3D routes et chemins",
+   "tile": "identify 2537250.0,1152150.0,2538550.0,1153000.0",
+   "year": null,
+   "url": "https://api3.geo.admin.ch/rest/services/all/MapServer/identify (ch.swisstopo.swisstlm3d-strassen)",
+   "features": 1062
+  }
+ ]
+}

@@ -67,3 +67,10 @@ V3 Immersion : quatre découvertes rémunérées, trois résidences achetables (
 - Bâtiments : attribut `ds` (quartier, style Flon 0 béton / 1 verre miroir / 2 Corten) par bloc ; le shader découpe chaque façade en maisons mitoyennes (teinte, fenêtres, pilastre). Les blocs swissBUILDINGS3D regroupent souvent plusieurs immeubles (225 identifiants dans la carte) : impossible d'isoler la Tour Bel-Air ou le Palais de Rumine sans réimport.
 - `addObstacle` (world.js) ajoute un petit solide (fontaines) dans la partition des collisions ; ces entrées de `W.foot` ont `prop: true`.
 - Test WebGL (SwiftShader headless, MEDIUM et LOW) : captures avant/après, aucune erreur console. Vrai téléphone : à faire par Toledo.
+
+## V12 (2026-11-29) — GeoData, lot 1
+- Archive de Toledo `LOZ_ANGELES_Atlas_3D.zip` : atlas.json (copié dans `data/atlas.json`), PROMPT_CLAUDE.md (pipeline de référence), index.html, original.html. Pas de `import_geodata.py` ni de `PIPELINE_3D.md` dedans.
+- `tools/import_geodata.py` (dépendances : numpy, tifffile, imagecodecs, shapely, gdal-bin) régénère `data/` : terrain.bin (en-tête 32 octets : E0, N0, H0, pas, nx, nz, x0, z0), buildings.bin, footprints.json, roads.json, meta.json (`bounds`, `playBox`), manifest.json, inventory.json. Puis encoder en base64 : `base64 -w 0 terrain.bin > data/terrain.bin.b64.txt` (idem buildings).
+- swissBUILDINGS3D : seules les éditions 2020 sont découpées par feuille (1243-14, 1243-32) ; les éditions 2023–2026 sont nationales (trop lourdes). EGID vide dans ces tuiles.
+- Emprise locale x −900…400, z −400…450 ; zone jouable x −760…250, z −250…320. `inPlay` et `inBounds` (world.js) remplacent les tests carrés `Math.abs(x) < W.play`.
+- Ordre de livraison de Toledo : Flon–Saint-François–Montbenon (fait, V12) ; puis Gare–Grancy–Ouchy ; puis Riponne–Cité–Bessières.
