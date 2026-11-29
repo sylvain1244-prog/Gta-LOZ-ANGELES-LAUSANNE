@@ -82,7 +82,7 @@ export function updateEnv(dt, focus) {
   scene.fog.density = fogW ? .009 : wet ? .0038 : .0014;
   renderer.toneMappingExposure = lerp(1.0, 1.1, night);
   if (W.farWin) { W.farWin.visible = night > .3; W.farWin.material.opacity = night * .8; }
-  if (W.lampMeshes) { W.lampMeshes[1].visible = night > .12; W.lampMeshes[1].material.opacity = clamp((night - .12) / .65, 0, 1); W.lampMeshes[0].material.emissiveIntensity = lerp(.1, 2.2, night); }
+  if (W.lampMeshes) { W.lampMeshes[1].visible = night > .3; W.lampMeshes[0].material.emissiveIntensity = night > .3 ? 2.2 : .1; }
   if (W.alps) W.alps.material.color.setScalar(lerp(1, .18, night) * dim);
   sky.position.copy(camera.position); stars.position.copy(camera.position);
   rain.visible = wet; if (wet) { rain.position.set(camera.position.x, camera.position.y - 20, camera.position.z); rain.position.y -= (WORLD.time.value * 30) % 0.7; }

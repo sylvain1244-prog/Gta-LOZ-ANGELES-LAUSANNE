@@ -49,6 +49,14 @@ export function renderWeapon() {
 
 // ------------------------------------------------------------------ hostiles fictifs (planque des North Ghosts, bas du Flon)
 let spawnT = 0;
+// hostile générique (bandes de rue) : brassard à la couleur de la bande
+export function makeHostile(x, y, z, col, o = {}) {
+  const hm = makeHuman(o.look || { skin: rand(0, 6) | 0, hair: 3, hairCol: 0, beard: 0, build: 2, outfit: 2, shoes: 0, watch: false, chain: true });
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(.065, .065, .06, 10), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .35 })); band.position.y = -.12; hm.R.el.add(band);
+  hm.g.position.set(x, y, z); hm.g.rotation.y = rand(0, 6.28); scene.add(hm.g);
+  const h = { hm, x, z, y, hp: 100, alert: false, fireT: rand(.5, 1.5), dead: false, deadT: 0, ...o }; delete h.look; HOSTILES.push(h); return h;
+}
+export function removeHostile(h) { const i = HOSTILES.indexOf(h); if (i >= 0) HOSTILES.splice(i, 1); scene.remove(h.hm.g); }
 function spawnHostiles() {
   const f = PL.flon, G = W.walkGraph;
   for (let i = 0; i < 3; i++) {
@@ -63,14 +71,15 @@ function spawnHostiles() {
 }
 export function updateHostiles(dt, focus) {
   const pl = A.pl;
-  if (!HOSTILES.length) { spawnT -= dt; if (spawnT <= 0 && Math.hypot(pl.x - PL.flon.x + 60, pl.z - PL.flon.z - 10) < 140) spawnHostiles(); }
+  if (!HOSTILES.some(h => !h.gang)) { spawnT -= dt; if (spawnT <= 0 && Math.hypot(pl.x - PL.flon.x + 60, pl.z - PL.flon.z - 10) < 140) spawnHostiles(); }
   let alive = 0;
   for (const h of HOSTILES) {
     if (h.dead) { h.deadT += dt; continue; }
     alive++;
     const dx = pl.x - h.x, dz = pl.z - h.z, d = Math.hypot(dx, dz);
     h.hm.g.visible = d < 160;
-    if (d < 22 || (h.alert && d < 45)) {
+    const calm = h.calm && h.calm();
+    if ((!calm && d < 22) || (h.alert && d < 45)) {
       h.alert = true; h.hm.g.rotation.y = Math.atan2(dx, dz); animate(h.hm, 'point_down', dt);
       h.fireT -= dt;
       if (h.fireT <= 0 && d < 40 && clearLine(h.x, h.y + 1.4, h.z, pl.x, pl.y + 1.2, pl.z)) {
@@ -79,7 +88,7 @@ export function updateHostiles(dt, focus) {
       }
     } else animate(h.hm, Math.sin(h.hm.ph * .4) > .5 ? 'phone' : 'talk', dt);
   }
-  if (HOSTILES.length && !alive && HOSTILES.every(h => h.deadT > 25)) { for (const h of HOSTILES) scene.remove(h.hm.g); HOSTILES.length = 0; spawnT = 180; }
+  const ng = HOSTILES.filter(h => !h.gang); if (ng.length && ng.every(h => h.dead && h.deadT > 25)) { ng.forEach(removeHostile); spawnT = 180; }
   for (let i = tracers.length - 1; i >= 0; i--) { const t = tracers[i]; t.life -= dt; t.m.material.opacity = Math.max(0, t.life * 8); if (t.life <= 0) { scene.remove(t.m); tracers.splice(i, 1); } }
 }
 
@@ -129,7 +138,7 @@ export function fire(aiming) {
   cd = 1 / W0.cad;
   if (W0.melee) {
     const t = autoAim(W0.range + .5); bang(.15, 0);
-    if (t) hit(t, W0.dmg, W0, true);
+    if (t) hit(t, W0.dmg * (A.dmgMul ? A.dmgMul() : 1), W0, true);
     return true;
   }
   if ((w.mag[w.cur] || 0) <= 0) { reload(); return false; }
@@ -153,7 +162,7 @@ export function fire(aiming) {
   const hx = pl.x - Math.sin(A.yaw()) * .5 + Math.cos(A.yaw()) * .25, hz = pl.z - Math.cos(A.yaw()) * .5 - Math.sin(A.yaw()) * .25;
   shotFx(hx, pl.y + 1.35, hz, end.x, end.y, end.z);
   bang(W0.loud ? 1 : .25, 0);
-  if (t) hit(t, W0.dmg, W0, false);
+  if (t) hit(t, W0.dmg * (A.dmgMul ? A.dmgMul() : 1), W0, false);
   // bruit : les tirs non silencieux près de témoins déclenchent la recherche
   if (W0.loud && Math.random() < (W0.loud === 2 ? .5 : .35) * (1 - (A.stealth ? A.stealth() * .15 : 0))) addWanted(1, 'coups de feu signalés');
   scareCivilians(pl.x, pl.z, W0.loud ? 30 : 8);
@@ -167,9 +176,9 @@ function hit(t, dmg, W0, melee) {
     o.hp -= dmg; o.alert = true;
     if (o.hp <= 0 && !o.dead) {
       o.dead = true; o.hm.g.rotation.z = Math.PI / 2; o.hm.g.position.y = o.y + .25;
-      addRep('ng', -3); addRep('bl', 1); addMoney(120, 'Butin sur un homme de main');
-      A.toast('Homme de main des North Ghosts neutralisé · +120 CHF');
-      for (const h of HOSTILES) if (Math.hypot(h.x - o.x, h.z - o.z) < 40) h.alert = true;
+      if (o.onKill) o.onKill(o); else { addRep('ng', -3); addRep('bl', 1); addMoney(120, 'Butin sur un homme de main');
+      A.toast('Homme de main des North Ghosts neutralisé · +120 CHF'); }
+      for (const h of HOSTILES) if (h.gang === o.gang && Math.hypot(h.x - o.x, h.z - o.z) < 40) h.alert = true;
     }
     return;
   }

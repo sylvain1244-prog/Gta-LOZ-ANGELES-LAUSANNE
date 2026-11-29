@@ -1,28 +1,36 @@
 // NPCManager + TrafficManager : piétons à destination, routines simples, circulation sur le graphe routier réel,
 // niveaux de simulation selon la distance (proche : animé ; moyen : déplacé sans animation ; loin : caché)
-import { THREE, scene, Q, pick, rand, clamp, lerp } from './core.js';
+import { THREE, scene, Q, QKEY, pick, rand, clamp, lerp } from './core.js';
 import { W, edgePoint, groundAt } from './world.js';
 import { makeHuman, animate, OUTFITS } from './human.js';
 import { spawnCar, driveCar, CARS } from './vehicle.js';
+// circulation : modèles courants pondérés (taxis, citadines, compactes, utilitaires, quelques berlines et SUV)
+const TRAFFIC_KINDS = ['taxi', 'taxi', 'citadine', 'citadine', 'citadine', 'valmont', 'volta', 'ruelle', 'ruelle', 'volta', 'break', 'berline', 'berline', 'suv', 'fourgon', 'minibus', 'camion', 'ouchy'];
 
 export const PEDS = [];
 const ROLES = [
-  { id: 'passant', w: 5, outfit: [2, 3, 4] }, { id: 'touriste', w: 2, outfit: [4, 3], cam: true },
-  { id: 'employe', w: 2, outfit: [0, 1] }, { id: 'commercant', w: 1, outfit: [3], stand: true },
+  { id: 'passant', w: 5, outfit: [2, 3, 4, 5, 6, 10, 12] }, { id: 'touriste', w: 2, outfit: [11, 5, 4], cam: true },
+  { id: 'employe', w: 2, outfit: [0, 1] }, { id: 'commercant', w: 1, outfit: [3, 5], stand: true },
+  { id: 'ouvrier', w: 1, outfit: [9] }, { id: 'etudiant', w: 2, outfit: [6, 5, 10] }, { id: 'senior', w: 1, outfit: [12, 1, 3], old: true },
 ];
 function roleRoll() { const t = ROLES.reduce((a, r) => a + r.w, 0); let x = Math.random() * t; for (const r of ROLES) if ((x -= r.w) < 0) return r; return ROLES[0]; }
 
+// population variée : hommes et femmes, tous les teints, coiffures, âges, tenues, couvre-chefs et lunettes
 function randomLook(role) {
-  return { skin: Math.random() * 6 | 0, hair: Math.random() * 4 | 0, hairCol: Math.random() * 5 | 0, beard: Math.random() < .3 ? 1 : 0, build: Math.random() * 3 | 0, outfit: pick(role.outfit), shoes: Math.random() * 3 | 0, watch: Math.random() < .3, chain: false };
+  const fem = Math.random() < .5, old = role.old;
+  let outfit = pick(role.outfit); if (!fem && (outfit === 7 || outfit === 8)) outfit = pick([1, 5, 12]); if (fem && Math.random() < .25 && role.id !== 'ouvrier') outfit = pick([7, 8]);
+  return { face: QKEY === 'high', body: fem ? 1 : 0, skin: Math.random() * 6 | 0, hair: fem ? pick([4, 4, 5, 6, 7, 2, 0]) : pick([0, 1, 2, 3, 6, 0]), hairCol: old ? pick([4, 7]) : Math.random() < .12 ? 5 + (Math.random() * 4 | 0) : Math.random() * 4 | 0,
+    beard: !fem && Math.random() < .35 ? 1 + (Math.random() < .4 ? 1 : 0) : 0, build: Math.random() * 3 | 0, outfit, shoes: Math.random() * 3 | 0, watch: Math.random() < .3, chain: false,
+    hat: Math.random() < .14 ? 1 + (Math.random() * 3 | 0) : 0, glasses: Math.random() < (old ? .6 : .18) ? 1 : 0 };
 }
 
 export function spawnPeds(n) {
   const G = W.walkGraph; if (!G.edges.length) return;
   for (let i = 0; i < n; i++) {
-    const role = roleRoll(), hm = makeHuman(randomLook(role));
+    const role = roleRoll(), look = randomLook(role), hm = makeHuman(look);
     if (role.cam) { const cam = new THREE.Mesh(new THREE.BoxGeometry(.12, .08, .06), new THREE.MeshStandardMaterial({ color: 0x111111 })); cam.position.set(0, -.28, .06); hm.R.el.add(cam); }
     scene.add(hm.g);
-    const e = pick(G.edges), p = { hm, role, e, t: rand(0, e.len), dir: Math.random() < .5 ? 1 : -1, speed: rand(1.1, 1.6), side: rand(-1, 1), wait: 0, state: 'walk', x: 0, z: 0, y: 0 };
+    const e = pick(G.edges), p = { hm, look, role, e, t: rand(0, e.len), dir: Math.random() < .5 ? 1 : -1, speed: role.old ? rand(.7, 1) : rand(1.1, 1.6), side: rand(-1, 1), wait: 0, state: 'walk', x: 0, z: 0, y: 0 };
     if (role.stand) { p.state = 'stand'; p.speed = 0; }
     PEDS.push(p); stepPed(p, 0);
   }
@@ -48,7 +56,7 @@ export function updatePeds(dt, focus, playerCar) {
     p.hm.g.visible = lod < 2;
     // évitement : s'écarte d'une voiture qui arrive
     if (playerCar && Math.abs(playerCar.speed) > 3 && Math.hypot(p.x - playerCar.x, p.z - playerCar.z) < 9) { p.side = clamp(p.side + (p.side >= 0 ? 1 : -1) * dt * 3, -1.4, 1.4); p.state = p.role.stand ? 'stand' : 'run'; }
-    else { if (p.state === 'run') p.state = 'walk'; p.side = lerp(p.side, p.side < 0 ? -1 : 1, Math.min(1,dt*.6)); }
+    else if (p.state === 'run') p.state = 'walk';
     if (p.state !== 'stand') stepPed(p, dt * (p.state === 'run' ? 2.6 : 1));
     if (lod === 2) continue;
     p.hm.g.position.set(p.x, p.y, p.z); p.hm.g.rotation.y = p.h;
@@ -62,9 +70,8 @@ export function spawnTraffic(n) {
   const G = W.carGraph; if (!G.edges.length) return;
   const cols = [0x1a1d22, 0xd8d8d8, 0x6b0f14, 0x1e3048, 0x8a8f96, 0x2d4a32, 0xc9b994];
   for (let i = 0; i < n; i++) {
-    const eligible = G.edges.filter(e => e.r.w >= 5);
-    const e = pick(eligible.length ? eligible : G.edges), t = rand(0, e.len), q = edgePoint(e, t);
-    const c = spawnCar(Math.random() < .2 ? 'taxi' : Math.random() < .5 ? 'citadine' : 'valmont', q.x, q.z, q.h, { color: Math.random() < .2 ? 0xe8c040 : pick(cols), ai: { e, t, dir: 1, v: rand(6, 10) } });
+    const e = pick(G.edges.filter(e => e.r.w >= 5)), t = rand(0, e.len), q = edgePoint(e, t);
+    const c = spawnCar(pick(TRAFFIC_KINDS), q.x, q.z, q.h, { color: Math.random() < .2 ? 0xe8c040 : pick(cols), ai: { e, t, dir: 1, v: rand(6, 10) } });
     if (c.kind === 'taxi') c.paint.color.set(0xe8c040);
     TRAFFIC.push(c);
   }
@@ -79,9 +86,7 @@ export function updateTraffic(dt, focus) {
     const fx = Math.sin(c.h), fz = Math.cos(c.h);
     for (const o of CARS) if (o !== c) { const dx = o.x - c.x, dz = o.z - c.z; const f = dx * fx + dz * fz; if (f > 0 && f < 9 && Math.abs(dx * fz - dz * fx) < 2.2) block = true; }
     for (const p of PEDS) { const dx = p.x - c.x, dz = p.z - c.z; const f = dx * fx + dz * fz; if (f > 0 && f < 6 && Math.abs(dx * fz - dz * fx) < 1.6) block = true; }
-    const remaining = a.dir > 0 ? a.e.len-a.t : a.t;
-    const target = Math.min(a.v, 3.5 + Math.max(0,remaining)*.7);
-    a.cur = lerp(a.cur ?? a.v, block ? 0 : target, Math.min(1, dt * (block ? 4 : 1)));
+    a.cur = lerp(a.cur ?? a.v, block ? 0 : a.v, Math.min(1, dt * (block ? 4 : 1)));
     a.t += a.dir * a.cur * dt;
     if (a.t > a.e.len || a.t < 0) {
       const nd = G.nodes[a.t > a.e.len ? a.e.b : a.e.a], opts = nd.e.filter(i => i !== a.e.i && G.edges[i].r.w >= 4);

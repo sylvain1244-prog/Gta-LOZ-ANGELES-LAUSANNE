@@ -1,3 +1,52 @@
+# CHANGELOG
+
+## V8 — 2026-11-29
+- Itinéraire GPS : chemin le plus court sur les vraies rues (A* sur un graphe fin de tous les sommets swissTLM3D), routes carrossables en voiture, tout le réseau à pied. Tracé sur la mini-carte et la grande carte, distance affichée sous la mini-carte, flèches lumineuses animées au sol devant la voiture. Recalcul automatique quand on change de route ou de cible.
+- Nouvelle carte : relief ombré, vrais toits des bâtiments vus du ciel (tuiles rouges, ardoise, toits plats) avec ombre portée, routes avec bordure, chemins piétons en pointillés, ponts, noms des rues. Grande carte : zoom (+/−, molette, pincement), déplacement au doigt, bouton « Moi », toucher = poser un repère GPS, bouton « Effacer ».
+- Bugs de textures corrigés : les routes clignotaient aux carrefours (combat de profondeur entre rubans superposés), les fenêtres scintillaient et formaient du bruit au loin (anti-crénelage dans le shader), les anneaux des ruelles et des repères flottaient en l'air dans les rues en pente (ils suivent maintenant le sol).
+- Vitres : reflet du ciel le jour.
+- Repris du dépôt ChatGPT (adapté) : visages détaillés (yeux avec iris, clignement, nez, oreilles, lèvres qui bougent en parlant, revers de veste) pour le joueur, les contacts et la foule en HIGH ; mobilier urbain (potelets, poubelles, bacs à fleurs, plaques d'égout), halo des lampadaires, nuages, 2 lumières dynamiques autour du joueur la nuit en HIGH.
+
+## V7 — 2026-11-29
+- Personnages : femmes et hommes dans la foule (morphologie féminine), 4 nouvelles coiffures, 8 nouvelles tenues (jean, sweat à capuche, robe, tailleur, gilet de chantier, survêtement, touriste, manteau long), couvre-chefs, lunettes, nouvelles couleurs de cheveux. Rôles des passants : touristes avec appareil photo, employés, commerçants, ouvriers, étudiants, seniors plus lents. L'éditeur propose couvre-chef et lunettes.
+- Véhicules : 5 nouveaux modèles aux noms inventés (Volta électrique, Compacte Ruelle, Cabriolet Ouchy, Minibus Navette, Camion caisse), vendus chez les concessionnaires. La circulation mélange maintenant 13 modèles.
+- Téléphone, Messages : phrases enregistrées qui agissent dans la ville (« Amène-moi ma voiture », « T'as un boulot ? », « Quelle ruelle on prend ? », « Couvre-moi » contre 500 CHF, « On en est où ? », « On se voit ? »). Texte libre : le jeu repère l'intention (voiture, boulot, ruelle, police…) et lance l'action, puis le contact répond. Réponse écrite par une mini IA (capacité « sample » de l'artefact, accord demandé au premier message) ou, sans IA, par des réponses enregistrées. Bouton pour couper l'IA.
+- Téléphone, nouvelles applis : Taxi Léman (déplacement immédiat vers les lieux, concessions, ruelles tenues et le repère GPS, prix selon la distance, refusé quand on est recherché ou en plein boulot), Photo (capture de la vue, galerie, enregistrement sur l'appareil quand la plateforme le permet), Météo (temps actuel, conseil route, prochain changement).
+- Correctif : les contacts sans famille (chef de ta bande) faisaient planter les listes Messages et Contacts.
+- Sauvegarde de la v6 dans `backups/v6/`.
+
+## V6 — 2026-11-29
+- Façades : soubassement, bandeau d'étage, corniche, encadrements et appuis de fenêtres, volets peints, enseignes au-dessus des vitrines (allumées la nuit), ombre dans les baies. Tout est dessiné par le shader des bâtiments, sans coût en géométrie.
+- Relief (`facades.js`) : stores de toile au-dessus des vitrines qui donnent sur une rue, balcons en pierre à garde-corps en fer forgé (inspirés des maisons XVIIe–XVIIIe de la rue de Bourg). Calés exactement sur la grille de fenêtres.
+- Le Flon : style béton armé à toit plat, grandes baies en bandeau, pas de volets ni de balcons (d'après Lausanne Tourisme : quartier d'entrepôts bâti 1874–1915, béton armé, toits plats, plan orthogonal).
+- Qualité graphique choisie selon la puce graphique (Adreno 7xx, Xclipse, Mali récents → MEDIUM/HIGH) au lieu de la largeur d'écran : un Galaxy S22 Ultra passait en LOW.
+- Correctifs repris de l'épisode 01 ChatGPT : commandes relâchées au changement d'application, sauvegarde et pause quand l'onglet est caché, images/s mesurées en temps réel, message clair si le jeu ne démarre pas.
+
+## V5 — 2026-11-28
+- Audit de la V3 Android de ChatGPT : c'est notre v2 empaquetée en un fichier, avec quelques ajouts. Notre v4 reste la base ; ses ajouts sont repris.
+- Écran Empire : carrière (distance, distance au volant, réparations), 4 défis, exploration de 12 lieux réels (+100 CHF par découverte), réparation du véhicule, export et import de la sauvegarde en JSON, confirmation avant effacement.
+- Manette (API Gamepad standard) : déplacement, regard, conduite à la gâchette, tir et visée, menus.
+- Événements aléatoires après le premier chapitre : voleur à rattraper, enveloppe perdue, embuscade d'une bande rivale.
+- Correctif : « Nouvelle partie » remet à zéro les ruelles, le respect des bandes et la carrière.
+- Sauvegarde de la v4 dans `backups/v4/`.
+
+## V4 — 2026-11-28
+- 6 bandes de rue et 16 ruelles à prendre sur les vrais noms de rues ; revenus, gardes, contre-attaques, respect.
+- Correctif tactile : les choix de dialogue étaient recouverts par la couche tactile.
+
+## V3 — 2026-11-28
+- Fusion avec « Loz'Angeles city » : 4 personnages, catalogue de véhicules et motos, 3 concessions, peinture, 5 commerces, petits boulots.
+
+## V2 — 2026-11-28
+- Quête annexe « La Descente des Dossiers », répliques des PNJ, recherche 5 niveaux, armes arcade, équipement, téléphone LEMAN-OS.
+
+## V1 — 2026-11-28
+- Zone pilote Flon / Riponne / Saint-François / Cité sur données swisstopo, mission « Le retour », 6 familles, 10 rangs.
+
+---
+
+# Historique ChatGPT (avant la fusion)
+
 # Mémoire commune ChatGPT / Claude Code
 Base : ZIP original 54 fichiers, 17 modules JS. Three.js r160, géodonnées swisstopo, textures Poly Haven. Préserver les licences, missions, factions, téléphone et sauvegarde v1.
 Épisode 01 : mesure FPS sur temps réel plutôt que delta simulation plafonné, borne résolution dynamique, remise à zéro des commandes au changement de focus, pause et sauvegarde lorsque l’onglet devient invisible, confirmation avant effacement, export JSON, message d’erreur au chargement du module. Contrôle syntaxique et imports locaux. Aucun test graphique interactif effectué.

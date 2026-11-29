@@ -10,6 +10,7 @@ import { QUESTS, FACTION_KEY, SKILL_KEY, ANIM_KEY } from './content.js';
 import { PL } from './mission.js';
 import { addWanted, WANTED } from './wanted.js';
 import { rewardBonus } from './equipment.js';
+import { rewardMul } from './chars.js';
 
 const Q1 = QUESTS.SQ_01_DESCENTE_DOSSIERS;
 let A = null; // API fournie par main.js
@@ -149,7 +150,7 @@ function sayAnimated(lines, cb) { // pose du donneur selon la réplique (animati
 function finishQuest() {
   const D = Q1.dialogues, col = FACTIONS.bl.col, s = sideState();
   sayAnimated(D.outro.map(l => ({ who: l.speaker, col, txt: l.text, anim: l.animation })), () => {
-    const R = Q1.rewards, cash = Math.round((R.currency + (s.bonus || 0)) * (1 + rewardBonus()));
+    const R = Q1.rewards, cash = Math.round((R.currency + (s.bonus || 0)) * (1 + rewardBonus()) * rewardMul());
     addMoney(cash, 'Quête : ' + Q1.title);
     for (const k in R.reputation) addRep(FACTION_KEY[k], R.reputation[k]);
     for (const k in R.skillXp) skillUp(SKILL_KEY[k], 1); // +100 XP Conduite = +1 niveau (texte de la quête)
