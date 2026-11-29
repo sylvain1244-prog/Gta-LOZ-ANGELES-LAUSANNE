@@ -150,14 +150,14 @@ export function closePhone() { PHONE.open = false; $('phone').classList.add('hid
 function go(a, th) { if (a !== 'photo') photoSel = null; app = a; thread = th === undefined ? thread : th; if (a !== 'msgs') thread = null; render(); }
 function badge() { const n = unread(); document.querySelectorAll('.ph-badge').forEach(b => { b.textContent = n || ''; b.classList.toggle('on', n > 0); }); }
 
-const APPS = [['msgs', 'Messages', '✉'], ['contacts', 'Contacts', '☏'], ['gps', 'GPS', '⌖'], ['taxi', 'Taxi Léman', '🚕'], ['bank', 'Banque & Empire', '₣'], ['garage', 'Garage', '⛟'], ['equip', 'Équipement', '◈'], ['arms', 'Armes', '⌁'], ['photo', 'Photo', '◉'], ['meteo', 'Météo', '☁']];
+const APPS = [['msgs', 'Messages', '✉'], ['contacts', 'Contacts', '☏'], ['gps', 'GPS', '⌖'], ['taxi', 'Taxi Léman', '🚕'], ['voyage', 'Voyage rapide', '⇆'], ['bank', 'Banque & Empire', '₣'], ['garage', 'Garage', '⛟'], ['equip', 'Équipement', '◈'], ['arms', 'Armes', '⌁'], ['photo', 'Photo', '◉'], ['meteo', 'Météo', '☁']];
 function render() {
   if (!PHONE.open) return;
   const b = $('ph-body'), P = phoneState();
   $('ph-clock').textContent = A.clock();
   $('ph-back').style.visibility = app === 'home' ? 'hidden' : 'visible';
   const D = DEALERS.find(d => d.id === sel);
-  const T = { dealer: D ? D.name : 'Concession', paint: 'Atelier peinture', home: 'Accueil', msgs: thread ? CONTACTS[thread].name : 'Messages', contacts: 'Contacts', gps: 'GPS · Loz’Angeles', bank: 'Banque & Empire', garage: 'Garage', equip: 'Équipement', arms: 'Armes', taxi: 'Taxi Léman', photo: photoSel !== null ? 'Photo ' + (photoSel + 1) : 'Photo', meteo: 'Météo Lémanique' };
+  const T = { dealer: D ? D.name : 'Concession', paint: 'Atelier peinture', home: 'Accueil', msgs: thread ? CONTACTS[thread].name : 'Messages', contacts: 'Contacts', gps: 'GPS · Loz’Angeles', bank: 'Banque & Empire', garage: 'Garage', equip: 'Équipement', arms: 'Armes', taxi: 'Taxi Léman', voyage: 'Voyage rapide', photo: photoSel !== null ? 'Photo ' + (photoSel + 1) : 'Photo', meteo: 'Météo Lémanique' };
   $('ph-title').textContent = T[app];
   let h = '';
   if (app === 'home') {
@@ -244,6 +244,7 @@ function composer() {
 let photos = [], photoSel = null, dl = null;
 function initDl() { try { const p = window.claude && window.claude.use ? window.claude.use('downloads') : null; p && p.then(d => { dl = d; }, () => {}); } catch (e) { } }
 function taxiBlock() {
+  if (A.inside()) return 'Sors d’abord du bâtiment pour appeler un taxi.';
   if (WANTED.level) return 'Aucun taxi ne prend un client recherché par la Garde Lémanique.';
   if (S.mission.id && A.busy()) return 'Termine d’abord ta course en cours.';
   if (A.busy() || job || __gang.capture || __gang.attack || (EVENTS.cur && EVENTS.cur.type !== 'env')) return 'Pas de taxi pendant un boulot, un contrat ou une bagarre de ruelles.';
@@ -257,7 +258,32 @@ function taxiDests() {
   const m = A.marker(); if (m) L.push({ id: 'mk', name: 'Repère GPS actuel', x: m.x, z: m.z });
   return L.map(p => { const d = Math.hypot(p.x - A.pl.x, p.z - A.pl.z); return { ...p, d, fare: Math.round((12 + d * .45) / 5) * 5 }; }).filter(p => p.d > 25);
 }
+// V10 : voyage rapide gratuit, seulement vers les lieux d'une mission déjà accomplie
+function c1Past(step) { return S.mission.done.includes('c1m1') || (S.mission.id === 'c1m1' && S.mission.step > step); }
+export function fastDests() {
+  const L = [], sq = (S.side && S.side.done) || [];
+  const add = (id, name, x, z, ok, need) => L.push({ id, name, x, z, ok: !!ok, need });
+  if (PL.riponne) add('riponne', PL.riponne.name, PL.riponne.x, PL.riponne.z, c1Past(3), 'Le retour : rejoindre Aurelio');
+  if (PL.stf) add('stf', PL.stf.name, PL.stf.x, PL.stf.z, c1Past(6), 'Le retour : voir Madame Orsini');
+  if (PL.cath) add('cath', PL.cath.name, PL.cath.x, PL.cath.z, c1Past(8), 'Le retour : livrer le Notaire');
+  if (PL.flon) add('flon', PL.flon.name, PL.flon.x, PL.flon.z, S.mission.done.includes('c1m1'), 'Terminer la mission « Le retour »');
+  const v = A.places.vaucher; if (v) add('vaucher', v.name, v.x, v.z, sq.includes('SQ_01_DESCENTE_DOSSIERS'), 'Quête annexe « La Descente des Dossiers »');
+  for (const r of RUELLES) add('r_' + r.id, 'Ruelle ' + r.id + ' · ' + r.name, r.x, r.z, S.ru?.[r.id] === 'me', 'Prendre cette ruelle');
+  return L.map(p => ({ ...p, d: Math.hypot(p.x - A.pl.x, p.z - A.pl.z) }));
+}
+function fastBlock() {
+  if (A.inside()) return 'Sors d’abord du bâtiment.';
+  if (WANTED.level) return 'Impossible pendant une recherche de la Garde Lémanique.';
+  if (A.busy() || job || __gang.capture || __gang.attack || (EVENTS.cur && EVENTS.cur.type !== 'env')) return 'Impossible pendant une mission, un boulot ou une bagarre de ruelles.';
+  const st = S.mission.id && A.step && A.step(); if (st && (st.t === 'timed' || st.t === 'drive' || st.t === 'car')) return 'Termine d’abord l’étape de mission en cours.';
+  return null;
+}
 function appExtra(P) {
+  if (app === 'voyage') {
+    const bl = fastBlock(), D = fastDests().sort((a, b) => b.ok - a.ok), n = D.filter(p => p.ok).length;
+    return `<div class="ph-card big"><small>Voyage rapide · gratuit</small><span>${bl ? '<span class="neg">' + bl + '</span>' : n ? 'Tu peux revenir d’un coup aux lieux de tes missions accomplies.' : 'Aucun lieu débloqué : termine une mission pour pouvoir y revenir d’un coup.'}</span></div>` +
+      D.map(p => `<div class="ph-card${p.ok ? '' : ' dim'}"><div><b>${esc(p.name)}</b><span>${p.ok ? Math.round(p.d) + ' m' : '🔒 ' + esc(p.need)}</span></div>${p.ok ? `<button class="ph-btn" data-fast="${p.id}" ${bl || p.d < 25 ? 'disabled' : ''} type="button">Y aller</button>` : ''}</div>`).join('');
+  }
   if (app === 'taxi') {
     const bl = taxiBlock();
     return `<div class="ph-card big"><small>Taxi Léman · 24 h/24</small><span>${bl ? '<span class="neg">' + bl + '</span>' : 'Choisis une destination : le taxi te dépose aussitôt. Prix selon la distance.'}</span></div>` +
@@ -298,6 +324,7 @@ function bind(b) {
   on('[data-buyw]', d => { const w = WEAPONS[d.buyw]; if (S.money < cost(w.price)) return; addMoney(-cost(w.price), 'Achat : ' + w.name); const Wp = weapState(); Wp.owned.push(d.buyw); Wp.mag[d.buyw] = w.mag; Wp.ammo[d.buyw] = w.mag; selectWeapon(d.buyw); save(A.pl, A.pl.car); render(); });
   on('[data-ammo]', d => { const w = WEAPONS[d.ammo], pack = w.mag * 2, pp = cost(pack * w.ammoPrice); if (S.money < pp) return; addMoney(-pp, 'Munitions : ' + w.name.split(' (')[0]); const Wp = weapState(); Wp.ammo[d.ammo] = (Wp.ammo[d.ammo] || 0) + pack; renderWeapon(); render(); });
   on('[data-sel]', d => { selectWeapon(d.sel); render(); });
+  on('[data-fast]', d => { const p = fastDests().find(p => p.id === d.fast); if (!p || !p.ok || fastBlock()) return; closePhone(); A.teleport(p.x, p.z); A.toast('Voyage rapide : ' + p.name); });
   on('[data-taxi]', d => { const p = taxiDests().find(p => p.id === d.taxi); if (!p || taxiBlock() || S.money < p.fare) return; addMoney(-p.fare, 'Taxi Léman : ' + p.name); closePhone(); A.teleport(p.x, p.z); A.toast('Le taxi te dépose : ' + p.name + ' · −' + p.fare + ' CHF'); });
   on('[data-shoot]', () => { closePhone(); setTimeout(() => { try { const url = A.snapshot(); photos.unshift({ url, where: A.district(), t: A.clock() }); photos = photos.slice(0, 12); A.toast('Photo prise · galerie du téléphone'); } catch (e) { A.toast('Photo impossible sur cet appareil', true); } }, 250); });
   on('[data-pv]', d => { photoSel = +d.pv; render(); });

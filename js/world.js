@@ -35,6 +35,8 @@ export function terrainH(x, z) {
 }
 // sol réel sous un point, en tenant compte des tabliers de ponts (py = hauteur précédente)
 export function groundAt(x, z, py) {
+  const I = W.inside; // V10 : intérieur visité (salle sous la porte)
+  if (I && py !== undefined && py < I.y + 8 && Math.abs(x - I.x) < I.hw + 1 && Math.abs(z - I.z) < I.hd + 1) return I.y;
   let h = terrainH(x, z);
   for (const b of W.bridges) {
     const d = b.deckAt(x, z);
@@ -131,10 +133,12 @@ function buildBridges() {
 // ---------------------------------------------------------------- routes, places et chemins
 export const LAMPS = [];
 function roadY(r, x, z) { return r.bridge ? r.bridge.deckAt(x, z) ?? terrainH(x, z) : terrainH(x, z); }
+// V10 : rues pavées de la Cité (pavés réels, chaussée partagée sans trottoir)
+const COBBLE_STREETS = new Set(['Place de la Cathédrale', 'Rue Cité-Devant', 'Rue Cité-Derrière', "Rue de l'Académie"]);
 function buildRoads() {
-  const buckets = { asphalt: [], cobble: [], path: [] };
+  const buckets = { asphalt: [], cobble: [], path: [], trottoir: [] };
   for (const r of W.roads) {
-    const kind = r.car && r.k !== 8 ? 'asphalt' : (r.k === 8 || r.k === 12 || r.k === 10 || r.k === 11 || r.k === 4) ? 'cobble' : 'path';
+    const kind = r.car && r.k !== 8 && !COBBLE_STREETS.has(r.n) ? 'asphalt' : COBBLE_STREETS.has(r.n) ? 'cobble' : (r.k === 8 || r.k === 12 || r.k === 10 || r.k === 11 || r.k === 4) ? 'cobble' : 'path';
     const P = [];
     for (let i = 0; i < r.p.length - 1; i++) {
       const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(l / 2));
@@ -154,9 +158,24 @@ function buildRoads() {
         const y = r.bridge ? (r.bridge.deckAt(x, z) ?? terrainH(ex, ez)) : Math.max(terrainH(ex, ez), terrainH(x, z) - 0.4);
         pos.push(ex, y + 0.1, ez); uv.push(s * hw, along);
       }
-      if (i) { const o = (i - 1) * 2; idx.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); }
+      if (i) { const o = (i - 1) * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
     }
     buckets[kind].push({ pos, uv, idx });
+    // V10 : trottoirs avec bordure (17 cm) le long des routes carrossables ; dessinés sous l'asphalte et les pavés,
+    // si bien qu'aux carrefours la chaussée transversale les recouvre proprement
+    if (kind === 'asphalt' && r.w >= 5 && !r.bridge) for (const s of [-1, 1]) {
+      const tp = [], tu = [], ti = []; let al = 0;
+      const prof = [[0, 0], [.02, .17], [.2, .17], [1.95, .15], [2.1, 0]]; // décalage depuis le bord, hauteur
+      for (let i = 0; i < P.length; i++) {
+        const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
+        let tx = b[0] - a[0], tz = b[1] - a[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+        const nx = -tz * s, nz = tx * s, [x, z] = P[i]; if (i) al += Math.hypot(x - P[i - 1][0], z - P[i - 1][1]);
+        const y0 = Math.max(terrainH(x + nx * hw, z + nz * hw), terrainH(x, z) - 0.4) + .1;
+        for (const [o, h] of prof) { const ex = x + nx * (hw + o), ez = z + nz * (hw + o); tp.push(ex, Math.max(y0, terrainH(ex, ez) + .1) + h, ez); tu.push(o, al); }
+        if (i) { const q = (i - 1) * 5; for (let k = 0; k < 4; k++) { const a0 = q + k, b0 = q + 5 + k; s > 0 ? ti.push(a0, a0 + 1, b0, a0 + 1, b0 + 1, b0) : ti.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1); } }
+      }
+      buckets.trottoir.push({ pos: tp, uv: tu, idx: ti });
+    }
     // lampadaires le long des rues
     if (r.w >= 4 && kind !== 'path') for (let t = 0; t < P.length; t += 14) {
       const i = Math.min(P.length - 1, t + (hash(t + r.p[0][0]) * 4 | 0)), a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
@@ -172,11 +191,11 @@ function buildRoads() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, k === 'asphalt' ? MAT.asphalt : k === 'cobble' ? MAT.cobble : MAT.path);
+    const m = new THREE.Mesh(g, k === 'asphalt' ? MAT.asphalt : k === 'cobble' ? MAT.cobble : k === 'trottoir' ? MAT.trottoir : MAT.path);
     // anti-scintillement : les rubans de routes se chevauchent aux carrefours (mêmes hauteurs) ; sans écriture de profondeur,
     // l'ordre de rendu fixe tranche (chemins < pavés < asphalte) au lieu d'un combat de profondeur qui clignote
     const mt = m.material; mt.depthWrite = false; mt.polygonOffset = true; mt.polygonOffsetFactor = -2; mt.polygonOffsetUnits = -4;
-    m.receiveShadow = true; m.renderOrder = k === 'asphalt' ? 3 : k === 'cobble' ? 2 : 1; scene.add(m);
+    m.receiveShadow = true; m.renderOrder = k === 'asphalt' ? 3 : k === 'cobble' ? 2 : k === 'trottoir' ? 1.5 : 1; scene.add(m);
   }
   // marquages au sol (ligne centrale) sur les routes larges
   const mk = [];
@@ -189,6 +208,39 @@ function buildRoads() {
   im.renderOrder = 4;
   const o = new THREE.Object3D();
   mk.forEach((m, i) => { o.position.set(m.x, m.y, m.z); o.rotation.set(0, m.a, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+  scene.add(im);
+  buildCrossings();
+}
+// V10 : passages piétons jaunes (norme suisse : bandes jaunes parallèles à la chaussée, 0,5 m, 4 m de long)
+// à l'entrée des carrefours entre routes carrossables
+export const CROSSINGS = [];
+function buildCrossings() {
+  const car = W.roads.filter(r => r.car && !r.bridge && r.w >= 5 && !COBBLE_STREETS.has(r.n));
+  const G = new Map(), C = 6, cell = (x, z) => Math.floor(x / C) + ',' + Math.floor(z / C);
+  car.forEach((r, ri) => { for (let i = 0; i < r.p.length - 1; i++) { const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(l / 3)); for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, key = cell(x, z); if (!G.has(key)) G.set(key, []); G.get(key).push([x, z, ri]); } } });
+  const otherNear = (x, z, ri) => { let w = 0; const gx = Math.floor(x / C), gz = Math.floor(z / C); for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const [px, pz, rj] of G.get((gx + dx) + ',' + (gz + dz)) || []) if (rj !== ri && (px - x) ** 2 + (pz - z) ** 2 < 9) w = Math.max(w, car[rj].w); return w; };
+  const bars = [], seen = [];
+  car.forEach((r, ri) => {
+    for (const end of [0, 1]) {
+      const P = end ? [...r.p].reverse() : r.p, [x0, z0] = P[0], w2 = otherNear(x0, z0, ri); if (!w2) continue;
+      // avance le long de la route jusqu'à sortir du carrefour
+      const d = w2 / 2 + 3.2; let acc = 0, x = x0, z = z0, tx = 0, tz = 1, ok = false;
+      for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], l = Math.hypot(bx - ax, bz - az); if (acc + l >= d) { const t = (d - acc) / l; x = ax + (bx - ax) * t; z = az + (bz - az) * t; tx = (bx - ax) / l; tz = (bz - az) / l; ok = true; break; } acc += l; }
+      if (!ok || Math.abs(x) > W.play + 60 || Math.abs(z) > W.play + 60 || hash(x * .37 + z * 1.3) > .8) continue;
+      if (seen.some(([sx, sz]) => (sx - x) ** 2 + (sz - z) ** 2 < 100)) continue; seen.push([x, z]);
+      const nx = -tz, nz = tx, hw = r.w / 2 - .25, a = Math.atan2(tx, tz);
+      const yF = terrainH(x + tx * 2, z + tz * 2), yB = terrainH(x - tx * 2, z - tz * 2), pitch = -Math.atan2(yF - yB, 4);
+      for (let o = -hw + .25; o <= hw - .25 + 1e-3; o += 1) { const bx = x + nx * o, bz = z + nz * o; bars.push({ x: bx, z: bz, y: Math.max(terrainH(bx, bz), terrainH(x, z) - .4) + .12, a, pitch }); }
+      CROSSINGS.push({ x, z, a, w: r.w });
+      W.crossings = CROSSINGS;
+    }
+  });
+  if (!bars.length) return;
+  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.5, 4).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0xf2c418, roughness: .55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -8 }), bars.length);
+  im.renderOrder = 4; im.receiveShadow = true;
+  const o = new THREE.Object3D(); o.rotation.order = 'YXZ';
+  bars.forEach((b, i) => { o.position.set(b.x, b.y, b.z); o.rotation.set(b.pitch, b.a, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
   scene.add(im);
 }
 
@@ -381,6 +433,8 @@ function inPoly(p, x, z) {
   return c;
 }
 export function solidAt(x, z, y) {
+  const I = W.inside;
+  if (I && y < I.y + 8 && y > I.y - 5) { if (Math.abs(x - I.x) > I.hw - .05 || Math.abs(z - I.z) > I.hd - .05 || y > I.y + 3.15) return true; for (const [a, b, c, d] of I.solids) if (x > a + .25 && x < b - .25 && z > c + .25 && z < d - .25 && y < I.y + 1.2) return true; return false; }
   for (const i of near(x, z)) { const f = W.foot[i]; if (y < f.top && y > f.y - 3 && x >= f.bb[0] && x <= f.bb[1] && z >= f.bb[2] && z <= f.bb[3] && inPoly(f.p, x, z)) return true; }
   return false;
 }

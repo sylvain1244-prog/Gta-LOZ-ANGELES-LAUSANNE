@@ -82,7 +82,7 @@ export function updateHostiles(dt, focus) {
     if ((!calm && d < 22) || (h.alert && d < 45)) {
       h.alert = true; h.hm.g.rotation.y = Math.atan2(dx, dz); animate(h.hm, 'point_down', dt);
       h.fireT -= dt;
-      if (h.fireT <= 0 && d < 40 && clearLine(h.x, h.y + 1.4, h.z, pl.x, pl.y + 1.2, pl.z)) {
+      if (h.fireT <= 0 && d < 40 && !W.inside && clearLine(h.x, h.y + 1.4, h.z, pl.x, pl.y + 1.2, pl.z)) {
         h.fireT = rand(.9, 1.6); shotFx(h.x, h.y + 1.35, h.z, pl.x + rand(-.6, .6), pl.y + 1.1, pl.z + rand(-.6, .6), 0xff8a5a); bang(.5, d);
         if (Math.random() < (pl.car ? .35 : .55) - (A.stealth ? A.stealth() * .1 : 0)) A.hurt(9);
       }

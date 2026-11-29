@@ -23,7 +23,7 @@ export const S = {
 const KEY = 'loza-save-v1';
 export function save(pl, car) {
   try {
-    S.pos = pl ? { x: pl.x, z: pl.z } : S.pos; S.carDamage = car ? car.damage : S.carDamage;
+    S.pos = pl ? (pl.saveAt || { x: pl.x, z: pl.z }) : S.pos; S.carDamage = car ? car.damage : S.carDamage;
     localStorage.setItem(KEY, JSON.stringify({ v: 1, money: S.money, rank: S.rank, rep: S.rep, skills: S.skills, xp: S.xp, look: S.look, ch: S.ch, mission: S.mission, side: S.side, eq: S.eq, weap: S.weap, phone: S.phone, ru: S.ru, gr: S.gr, career: S.career, pos: S.pos, carDamage: S.carDamage, ledger: S.ledger.slice(-30), t: Date.now() }));
     return true;
   } catch (e) { return false; }
