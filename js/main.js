@@ -385,7 +385,7 @@ function toggleCam() { if (pl.car) carCamInside = !carCamInside; else fp = !fp; 
 function openPause() {
   if (S.state !== 'play') return; resetInputs(); S.state = 'pause'; document.exitPointerLock?.();
   $('pause').classList.remove('hidden');
-  $('emp-career').textContent = `Exploration : ${(S.career.distance/1000).toFixed(2)} km · conduite : ${(S.career.driven/1000).toFixed(2)} km · défis : ${S.career.milestones.length}/3 · réparations : ${S.career.repairs}`;
+  $('emp-career').textContent = `Exploration : ${(S.career.distance/1000).toFixed(2)} km · conduite : ${(S.career.driven/1000).toFixed(2)} km · défis : ${S.career.milestones.length}/6 · réparations : ${S.career.repairs}`;
   $('btn-repair').disabled = !pl.car || pl.car.damage < 1 || S.money < Math.ceil(pl.car.damage*5);
   $('btn-repair').textContent = pl.car ? 'Réparer · CHF '+Math.ceil(pl.car.damage*5) : 'Réparation (en véhicule)';
   renderImmersion();
@@ -562,7 +562,7 @@ function frame(now) {
     updatePlayer(dt);
     const moved=Math.hypot(pl.x-oldX,pl.z-oldZ);
     if(moved<5){S.career.distance+=moved;if(wasDriving&&pl.car)S.career.driven+=moved;}
-    for(const [id,key,goal,reward] of [["explorer","distance",1000,150],["driver","driven",2000,250],["veteran","distance",5000,500]]){if(S.career[key]>=goal&&!S.career.milestones.includes(id)){S.career.milestones.push(id);addMoney(reward,"Défi "+id);toast("Défi accompli + CHF "+reward);}}
+    for(const [id,key,goal,reward] of [["explorer","distance",1000,150],["driver","driven",2000,250],["veteran","distance",5000,500],["grand-tour","distance",12000,900],["road-master","driven",10000,750],["mechanic","repairs",3,350]]){if(S.career[key]>=goal&&!S.career.milestones.includes(id)){S.career.milestones.push(id);addMoney(reward,"Défi "+id);toast("Défi accompli + CHF "+reward);}}
     for(const hit of discover(S.immersion,PL,pl.x,pl.z)){addMoney(hit.reward,'Découverte '+PL[hit.id].name);toast('Lieu découvert : '+PL[hit.id].name+' · + CHF '+hit.reward);save(pl,pl.car);}
     missionTick(dt); updateChaser(dt); sideTick(dt, !!S.mission.id);
     weaponTick(dt); aimHold -= dt;
