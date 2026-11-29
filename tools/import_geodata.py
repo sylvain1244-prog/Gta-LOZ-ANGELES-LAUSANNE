@@ -33,7 +33,7 @@ os.makedirs(CACHE, exist_ok=True); os.makedirs(OUT, exist_ok=True)
 E0, N0, H0 = 2538150.0, 1152600.0, 450.0
 # emprise rendue (repère local, x vers l'est, z vers le sud) et zone jouable
 X0, X1, Z0, Z1 = -900.0, 400.0, -400.0, 450.0
-PX0, PX1, PZ0, PZ1 = -760.0, 250.0, -250.0, 320.0
+PX0, PX1, PZ0, PZ1 = -760.0, 340.0, -250.0, 320.0
 GRID = 2.0
 STAC = 'https://data.geo.admin.ch/api/stac/v0.9/collections/'
 UA = {'User-Agent': 'lozangeles-geodata-importer'}

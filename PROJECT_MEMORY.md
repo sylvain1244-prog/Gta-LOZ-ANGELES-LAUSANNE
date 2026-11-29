@@ -74,3 +74,7 @@ V3 Immersion : quatre découvertes rémunérées, trois résidences achetables (
 - swissBUILDINGS3D : seules les éditions 2020 sont découpées par feuille (1243-14, 1243-32) ; les éditions 2023–2026 sont nationales (trop lourdes). EGID vide dans ces tuiles.
 - Emprise locale x −900…400, z −400…450 ; zone jouable x −760…250, z −250…320. `inPlay` et `inBounds` (world.js) remplacent les tests carrés `Math.abs(x) < W.play`.
 - Ordre de livraison de Toledo : Flon–Saint-François–Montbenon (fait, V12) ; puis Gare–Grancy–Ouchy ; puis Riponne–Cité–Bessières.
+
+
+## V12.1 (2026-11-29)
+GPS : graphe limité à la zone jouable (EDGE 30 m dans js/route.js). playBox élargie à x 340 (tools/import_geodata.py PX1) pour le Pont Bessières et la rue Caroline. Toute route GPS de mission doit rester dans pbox ± 40 (bord physique).
