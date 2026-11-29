@@ -16,6 +16,7 @@ import { initChat, chatSend, presetsFor, isTyping, aiLabel, aiAvailable } from '
 import { ENV } from './env.js';
 import { job } from './city.js';
 import { EVENTS } from './events.js';
+import { W } from './world.js';
 
 let A = null, app = 'home', thread = null, sel = null;
 export const PHONE = { open: false };
@@ -339,9 +340,11 @@ function equip(k) {
 }
 let gpsPts = [];
 function drawGps() {
-  const cv = $('ph-map'), c = cv.getContext('2d'), s = cv.width, half = 280; // ±280 m autour du centre
-  const P = (x, z) => [(x + half) / (half * 2) * s, (z + half) / (half * 2) * s];
-  c.drawImage(A.mapCanvas, 650 - half * A.MS, 650 - half * A.MS, half * 2 * A.MS, half * 2 * A.MS, 0, 0, s, s);
+  // V12 : centré sur la zone jouable (du Flon à Montbenon et Chauderon)
+  const cv = $('ph-map'), c = cv.getContext('2d'), s = cv.width, O = A.MAPO(), b = W.pbox, cx = (b[0] + b[1]) / 2, cz = (b[2] + b[3]) / 2, half = Math.max(b[1] - b[0], b[3] - b[2]) / 2 + 20;
+  const P = (x, z) => [(x - cx + half) / (half * 2) * s, (z - cz + half) / (half * 2) * s];
+  c.fillStyle = '#1b2228'; c.fillRect(0, 0, s, s);
+  c.drawImage(A.mapCanvas, O.x + (cx - half) * A.MS, O.z + (cz - half) * A.MS, half * 2 * A.MS, half * 2 * A.MS, 0, 0, s, s);
   gpsPts = [];
   const dot = (x, z, col, label, r = 5) => { const [u, v] = P(x, z); c.fillStyle = col; c.beginPath(); c.arc(u, v, r, 0, 7); c.fill(); if (label) { c.font = '600 11px Barlow Condensed, sans-serif'; c.fillStyle = '#efe6d6'; c.textAlign = 'center'; c.fillText(label, u, v - 8); } gpsPts.push({ u, v, x, z, label }); };
   for (const k in PL) dot(PL[k].x, PL[k].z, '#9fb4c8', PL[k].name, 3.5);

@@ -16,20 +16,29 @@ export async function loadGeo(progress) {
   W.meta = await get('data/meta.json'); progress(0.1);
   const tb = await get('data/terrain.bin', 'bin'); progress(0.3);
   const hd = new DataView(tb);
-  W.grid = hd.getFloat32(12, true); W.n = hd.getInt32(16, true);
-  W.H = new Float32Array(W.n * W.n);
-  const raw = new Int16Array(tb, 24, W.n * W.n);
+  W.grid = hd.getFloat32(12, true); W.n = W.nx = hd.getInt32(16, true);
+  // V12 : emprise rectangulaire (en-tête de 32 octets : nx, nz, coin nord-ouest) ; ancien format carré centré accepté
+  const rect = !!W.meta.bounds;
+  W.nz = rect ? hd.getInt32(20, true) : W.nx;
+  W.x0 = rect ? hd.getFloat32(24, true) : -(W.nx - 1) * W.grid / 2; W.z0 = rect ? hd.getFloat32(28, true) : W.x0;
+  W.x1 = W.x0 + (W.nx - 1) * W.grid; W.z1 = W.z0 + (W.nz - 1) * W.grid;
+  W.H = new Float32Array(W.nx * W.nz);
+  const raw = new Int16Array(tb, rect ? 32 : 24, W.nx * W.nz);
   for (let i = 0; i < raw.length; i++) W.H[i] = raw[i] / 100;
-  W.ring = (W.n - 1) * W.grid / 2; W.play = W.meta.play;
+  W.ring = Math.max(-W.x0, W.x1, -W.z0, W.z1); W.play = W.meta.play;
+  W.pbox = W.meta.playBox || [-W.play, W.play, -W.play, W.play];
   W.bld = await get('data/buildings.bin', 'bin'); progress(0.6);
   W.foot = await get('data/footprints.json'); progress(0.7);
   W.roads = await get('data/roads.json'); progress(0.8);
 }
 
+// V12 : zone jouable et emprise rendue, rectangulaires (marge m en mètres, négative = vers l'intérieur)
+export function inPlay(x, z, m = 0) { const b = W.pbox; return x >= b[0] - m && x <= b[1] + m && z >= b[2] - m && z <= b[3] + m; }
+export function inBounds(x, z, m = 0) { return x >= W.x0 - m && x <= W.x1 + m && z >= W.z0 - m && z <= W.z1 + m; }
 // ---------------------------------------------------------------- relief
 export function terrainH(x, z) {
-  const g = W.grid, n = W.n;
-  const fx = clamp((x + W.ring) / g, 0, n - 1.001), fz = clamp((z + W.ring) / g, 0, n - 1.001);
+  const g = W.grid, n = W.nx;
+  const fx = clamp((x - W.x0) / g, 0, W.nx - 1.001), fz = clamp((z - W.z0) / g, 0, W.nz - 1.001);
   const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, H = W.H;
   const a = H[j * n + i], b = H[j * n + i + 1], c = H[(j + 1) * n + i], d = H[(j + 1) * n + i + 1];
   return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
@@ -56,30 +65,42 @@ export function groundRing(r0, r1, x, y, z, seg = 40, lift = .15) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+// V12 : relief découpé en cellules d'environ 440 m (élimination hors champ par cellule) avec niveau de détail :
+// pas de 2 m dans la zone jouable (4 m en LOW), 8 m pour le décor autour ; jupes sous les bords contre les fissures
+// entre cellules de pas différents ; normales calculées sur le relief (pas de couture d'éclairage entre cellules)
 function buildTerrain() {
-  const n = W.n, step = Q().pr < 1 ? 2 : 1, m = Math.floor((n - 1) / step);
-  const g = new THREE.PlaneGeometry(W.ring * 2, W.ring * 2, m, m); g.rotateX(-Math.PI / 2);
-  const pos = g.attributes.position, uv = g.attributes.uv;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i);
-    pos.setY(i, terrainH(x, z)); uv.setXY(i, x, z);
+  const CS = 440, fine = Q().pr < 1 ? 2 : 1, group = new THREE.Group(); group.name = 'relief';
+  let tris = 0;
+  for (let cz0 = W.z0; cz0 < W.z1 - 1e-3; cz0 += CS) for (let cx0 = W.x0; cx0 < W.x1 - 1e-3; cx0 += CS) {
+    const cx1 = Math.min(W.x1, cx0 + CS), cz1 = Math.min(W.z1, cz0 + CS);
+    const near = inPlay(Math.max(cx0, Math.min(cx1, (W.pbox[0] + W.pbox[1]) / 2)), Math.max(cz0, Math.min(cz1, (W.pbox[2] + W.pbox[3]) / 2)), 60)
+      || inPlay(cx0, cz0, 60) || inPlay(cx1, cz0, 60) || inPlay(cx0, cz1, 60) || inPlay(cx1, cz1, 60);
+    const st = W.grid * (near ? fine : 4), nx = Math.max(1, Math.round((cx1 - cx0) / st)), nz = Math.max(1, Math.round((cz1 - cz0) / st));
+    const pos = [], nrm = [], uv = [], paved = [], green = [];
+    const vert = (x, z, dy) => { const h = terrainH(x, z), hx = terrainH(x + 2, z) - terrainH(x - 2, z), hz = terrainH(x, z + 2) - terrainH(x, z - 2), l = Math.hypot(hx / 4, 1, hz / 4);
+      pos.push(x, h - dy, z); nrm.push(-hx / 4 / l, 1 / l, -hz / 4 / l); uv.push(x, z); return pos.length / 3 - 1; };
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) vert(cx0 + (cx1 - cx0) * i / nx, cz0 + (cz1 - cz0) * j / nz, 0);
+    const V = (i, j) => j * (nx + 1) + i;
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const a = V(i, j), b = V(i + 1, j), c = V(i, j + 1), d = V(i + 1, j + 1);
+      const ny = (nrm[a * 3 + 1] + nrm[b * 3 + 1] + nrm[c * 3 + 1] + nrm[d * 3 + 1]) / 4, x = pos[a * 3], z = pos[a * 3 + 2];
+      const L = ny < 0.86 || (!inPlay(x, z, 60) && hash(Math.floor(x / 40) * 7 + Math.floor(z / 40)) > 0.6) ? green : paved;
+      L.push(a, c, b, b, c, d);
+    }
+    // jupe : bande verticale de 3 m sous le pourtour de la cellule
+    const edge = []; for (let i = 0; i <= nx; i++) edge.push(V(i, 0)); for (let j = 1; j <= nz; j++) edge.push(V(nx, j)); for (let i = nx - 1; i >= 0; i--) edge.push(V(i, nz)); for (let j = nz - 1; j >= 1; j--) edge.push(V(0, j)); edge.push(V(0, 0));
+    for (let k = 0; k < edge.length - 1; k++) { const a = edge[k], b = edge[k + 1], a2 = vert(pos[a * 3], pos[a * 3 + 2], 3), b2 = vert(pos[b * 3], pos[b * 3 + 2], 3); green.push(a, b, a2, b, b2, a2, a, a2, b, b, a2, b2); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex([...paved, ...green]); g.addGroup(0, paved.length, 0); g.addGroup(paved.length, green.length, 1); g.computeBoundingSphere();
+    const mesh = new THREE.Mesh(g, [MAT.sidewalk, MAT.grass]); mesh.receiveShadow = true; group.add(mesh); tris += (paved.length + green.length) / 3;
   }
-  g.computeVertexNormals();
-  // pentes fortes et talus en herbe, le reste pavé
-  const idx = g.index.array, nrm = g.attributes.normal, paved = [], green = [];
-  for (let t = 0; t < idx.length; t += 3) {
-    const ny = (nrm.getY(idx[t]) + nrm.getY(idx[t + 1]) + nrm.getY(idx[t + 2])) / 3;
-    const x = pos.getX(idx[t]), z = pos.getZ(idx[t]);
-    const out = Math.abs(x) > W.play + 60 || Math.abs(z) > W.play + 60;
-    (ny < 0.86 || (out && hash(Math.floor(x / 40) * 7 + Math.floor(z / 40)) > 0.6) ? green : paved).push(idx[t], idx[t + 1], idx[t + 2]);
-  }
-  g.setIndex([...paved, ...green]); g.clearGroups(); g.addGroup(0, paved.length, 0); g.addGroup(paved.length, green.length, 1);
-  const mesh = new THREE.Mesh(g, [MAT.sidewalk, MAT.grass]); mesh.receiveShadow = true; scene.add(mesh);
-  return mesh;
+  scene.add(group); W.terrainStats = { cells: group.children.length, tris };
+  return group;
 }
 
 // ---------------------------------------------------------------- ponts (tabliers interpolés entre les culées)
-const BRIDGE_NAMES = { 'Rue du Grand-Pont': 'Grand-Pont', 'Pont Charles-Bessières': 'Pont Bessières' };
+const BRIDGE_NAMES = { 'Rue du Grand-Pont': 'Grand-Pont', 'Pont Charles-Bessières': 'Pont Bessières', 'Pont Chauderon': 'Pont Chauderon' }; // noms swissTLM3D
 function buildBridges() {
   const groups = {};
   for (const r of W.roads) if (BRIDGE_NAMES[r.n]) (groups[r.n] = groups[r.n] || []).push(r);
@@ -164,7 +185,7 @@ function buildRoads() {
     buckets[kind].push({ pos, uv, idx });
     // V10 : trottoirs avec bordure (17 cm) le long des routes carrossables ; dessinés sous l'asphalte et les pavés,
     // si bien qu'aux carrefours la chaussée transversale les recouvre proprement
-    if (kind === 'asphalt' && r.w >= 5 && !r.bridge) for (const s of [-1, 1]) {
+    if (kind === 'asphalt' && r.w >= 5 && !r.bridge && r.p.some(([x, z]) => inPlay(x, z, 80))) for (const s of [-1, 1]) { // V12 : trottoirs seulement près de la zone jouable
       const tp = [], tu = [], ti = []; let al = 0;
       const prof = [[0, 0], [.02, .17], [.2, .17], [1.95, .15], [2.1, 0]]; // décalage depuis le bord, hauteur
       for (let i = 0; i < P.length; i++) {
@@ -182,7 +203,7 @@ function buildRoads() {
       const i = Math.min(P.length - 1, t + (hash(t + r.p[0][0]) * 4 | 0)), a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
       let tx = b[0] - a[0], tz = b[1] - a[1]; const tl = Math.hypot(tx, tz) || 1; const s = hash(i + r.p[0][1]) < .5 ? 1 : -1;
       const x = P[i][0] - tz / tl * (hw + 0.8) * s, z = P[i][1] + tx / tl * (hw + 0.8) * s;
-      if (Math.abs(x) < W.ring - 20 && Math.abs(z) < W.ring - 20 && !solidAt(x, z, terrainH(x, z) + 1)) LAMPS.push({ x, z, y: roadY(r, P[i][0], P[i][1]) });
+      if (inBounds(x, z, -20) && !solidAt(x, z, terrainH(x, z) + 1)) LAMPS.push({ x, z, y: roadY(r, P[i][0], P[i][1]) });
     }
   }
   for (const k in buckets) {
@@ -227,7 +248,7 @@ function buildCrossings() {
       // avance le long de la route jusqu'à sortir du carrefour
       const d = w2 / 2 + 3.2; let acc = 0, x = x0, z = z0, tx = 0, tz = 1, ok = false;
       for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], l = Math.hypot(bx - ax, bz - az); if (acc + l >= d) { const t = (d - acc) / l; x = ax + (bx - ax) * t; z = az + (bz - az) * t; tx = (bx - ax) / l; tz = (bz - az) / l; ok = true; break; } acc += l; }
-      if (!ok || Math.abs(x) > W.play + 60 || Math.abs(z) > W.play + 60 || hash(x * .37 + z * 1.3) > .8) continue;
+      if (!ok || !inPlay(x, z, 60) || hash(x * .37 + z * 1.3) > .8) continue;
       if (seen.some(([sx, sz]) => (sx - x) ** 2 + (sz - z) ** 2 < 100)) continue; seen.push([x, z]);
       const nx = -tz, nz = tx, hw = r.w / 2 - .25, a = Math.atan2(tx, tz);
       const yF = terrainH(x + tx * 2, z + tz * 2), yB = terrainH(x - tx * 2, z - tz * 2), pitch = -Math.atan2(yF - yB, 4);
@@ -304,8 +325,8 @@ function buildBuildings() {
       const gy = terrainH(p.x, p.z);
       L.push(p.x, p.y, p.z, wall ? (p.x * tx + p.z * tz) / tl : p.x, wall ? p.y : p.z, col.r, col.g, col.b, gy, h, kind === 1 ? 1 : 0, wt, dc, dst);
     }
-    if (!wall && kind !== 1 && Math.abs(nn.y) > .25 && Math.abs(a.x) < W.play + 60 && Math.abs(a.z) < W.play + 60) roofs.push(bid, a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, bucket === 'flat' ? 0 : 1, h);
-    if (wall && kind !== 1 && Math.abs(nn.y) < .2 && Math.abs(a.x) < W.play + 50 && Math.abs(a.z) < W.play + 50) windowCands(a, b, c, tx / tl, tz / tl, nn, h, wt, cands);
+    if (!wall && kind !== 1 && Math.abs(nn.y) > .25 && inPlay(a.x, a.z, 60)) roofs.push(bid, a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, bucket === 'flat' ? 0 : 1, h);
+    if (wall && kind !== 1 && Math.abs(nn.y) < .2 && inPlay(a.x, a.z, 50)) windowCands(a, b, c, tx / tl, tz / tl, nn, h, wt, cands);
   }
   const meshes = [];
   for (const k in out) {
@@ -361,14 +382,14 @@ function windows(m, stoneWall) {
         float dc=floor(vDS.x+.5), fst=floor(vDS.y+.5);
         float flon=1.-step(.5,abs(dc-1.)), mirror=flon*(1.-step(.5,abs(fst-1.))), corten=flon*(1.-step(.5,abs(fst-2.)));
         // une façade de bloc = plusieurs maisons mitoyennes, de largeur typique du quartier (en travées de 2,7 m)
-        float hwMin=dc<.5?9.:dc<1.5?20.:dc<2.5?6.:dc<3.5?16.:dc<4.5?11.:dc<5.5?14.:dc<6.5?12.:7.;
-        float hwR=dc<.5?8.:dc<1.5?20.:dc<2.5?5.:dc<3.5?14.:dc<4.5?9.:dc<5.5?12.:dc<6.5?10.:6.;
-        float shP=dc<.5?.58:dc<1.5?0.:dc<2.5?.85:dc<3.5?.2:dc<4.5?.3:dc<5.5?.25:dc<6.5?.4:.7;
+        float hwMin=dc<.5?9.:dc<1.5?20.:dc<2.5?6.:dc<3.5?16.:dc<4.5?11.:dc<5.5?14.:dc<6.5?12.:dc<7.5?7.:dc<8.5?18.:16.;
+        float hwR=dc<.5?8.:dc<1.5?20.:dc<2.5?5.:dc<3.5?14.:dc<4.5?9.:dc<5.5?12.:dc<6.5?10.:dc<7.5?6.:dc<8.5?14.:12.;
+        float shP=dc<.5?.58:dc<1.5?0.:dc<2.5?.85:dc<3.5?.2:dc<4.5?.3:dc<5.5?.25:dc<6.5?.4:dc<7.5?.7:dc<8.5?.35:.3;
         float nCol=max(2.,floor((hwMin+hwR*fract(vWB.y*7.77+cu*0.))/2.7+.5));
         float cOff=cu+floor(fract(vWB.y*3.1)*nCol), hi=floor(cOff/nCol), li=cOff-hi*nCol;
         float hh=wH(vec2(hi,vWB.y*17.)), hh2=wH(vec2(hi*1.7,vWB.y*5.+2.));
         // teinte de chaque maison : pastels vaudois (Cité, Palud), pierre et blancs (Bourg, Riponne, Bel-Air)
-        int pi=int(floor(hh*10.)); if(dc>2.5&&dc<6.5){int Q5[5]=int[5](0,1,4,7,9); pi=Q5[int(floor(hh*5.))];}
+        int pi=int(floor(hh*10.)); if((dc>2.5&&dc<6.5)||(dc>7.5&&dc<8.5)){int Q5[5]=int[5](0,1,4,7,9); pi=Q5[int(floor(hh*5.))];}
         vec3 tint=mix(vColor,LZPAL[pi]*1.08,${stoneWall ? '.32' : '.85'})*(.94+.12*hh2);
         diffuseColor.rgb*=tint;
         vec2 wsz=mix(mix(vec2(.46,.5),vec2(.8,.72),shop),mix(vec2(.86,.48),vec2(.9,.74),shop),flon);
@@ -514,9 +535,9 @@ export function resolve(p, r, y) {
     }
   }
   // bord de la zone jouable
-  const lim = W.play + 40;
-  if (Math.abs(p.x) > lim) { p.x = Math.sign(p.x) * lim; hit = true; }
-  if (Math.abs(p.z) > lim) { p.z = Math.sign(p.z) * lim; hit = true; }
+  const b = W.pbox, m = 40;
+  if (p.x < b[0] - m) { p.x = b[0] - m; hit = true; } if (p.x > b[1] + m) { p.x = b[1] + m; hit = true; }
+  if (p.z < b[2] - m) { p.z = b[2] - m; hit = true; } if (p.z > b[3] + m) { p.z = b[3] + m; hit = true; }
   return hit;
 }
 
@@ -539,10 +560,10 @@ function buildLamps() {
 }
 function buildTrees() {
   const T = [];
-  for (let k = 0; k < 900 && T.length < 260; k++) {
-    const x = (srand() - .5) * 2 * (W.ring - 20), z = (srand() - .5) * 2 * (W.ring - 20), y = terrainH(x, z);
+  for (let k = 0; k < 1500 && T.length < 380; k++) {
+    const x = W.x0 + 20 + srand() * (W.x1 - W.x0 - 40), z = W.z0 + 20 + srand() * (W.z1 - W.z0 - 40), y = terrainH(x, z);
     const s = Math.max(Math.abs(terrainH(x + 2, z) - y), Math.abs(terrainH(x, z + 2) - y));
-    if (s < 0.5 && Math.abs(x) < W.play && Math.abs(z) < W.play && srand() < .8) continue;
+    if (s < 0.5 && inPlay(x, z) && srand() < .8) continue;
     if (solidAt(x, z, y + 1) || nearRoad(x, z) < 3) continue;
     T.push({ x, y, z, s: 0.8 + srand() * 0.6 });
   }
@@ -585,18 +606,18 @@ function buildLakeAndHorizon() {
   for (let i = 0; i < fp.count; i++) {
     const x = fp.getX(i), z = fp.getZ(i);
     let y;
-    if (Math.abs(x) <= W.ring && Math.abs(z) <= W.ring) y = terrainH(x, z) - 0.5;
+    if (inBounds(x, z)) y = terrainH(x, z) - 0.5;
     else {
-      const ez = clamp(z, -W.ring, W.ring), ex = clamp(x, -W.ring, W.ring), edge = terrainH(ex, ez);
-      const south = Math.max(0, z - W.ring), north = Math.max(0, -z - W.ring);
+      const ez = clamp(z, W.z0, W.z1), ex = clamp(x, W.x0, W.x1), edge = terrainH(ex, ez);
+      const south = Math.max(0, z - W.z1), north = Math.max(0, W.z0 - z);
       y = edge + (lakeY - 3 - edge) * clamp(south / 900, 0, 1) + north * 0.08 + Math.sin(x * .002) * 6 * clamp(north / 400, 0, 1);
       if (z > 900) y = Math.min(y, lakeY - 2);
     }
     fp.setY(i, y);
   }
   // trou au centre : le relief détaillé prend le relais (pas de recouvrement dans la vallée du Flon)
-  { const ix = fg.index.array, keep = [], R = W.ring - 1;
-    for (let t = 0; t < ix.length; t += 3) { let inside = true; for (let k = 0; k < 3; k++) { if (Math.abs(fp.getX(ix[t + k])) > R || Math.abs(fp.getZ(ix[t + k])) > R) inside = false; } if (!inside) keep.push(ix[t], ix[t + 1], ix[t + 2]); }
+  { const ix = fg.index.array, keep = [];
+    for (let t = 0; t < ix.length; t += 3) { let inside = true; for (let k = 0; k < 3; k++) { if (!inBounds(fp.getX(ix[t + k]), fp.getZ(ix[t + k]), -1)) inside = false; } if (!inside) keep.push(ix[t], ix[t + 1], ix[t + 2]); }
     fg.setIndex(keep); }
   fg.computeVertexNormals();
   scene.add(new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ color: 0x3a4a34, roughness: 1 })));
@@ -604,13 +625,13 @@ function buildLakeAndHorizon() {
   const far = [], o = new THREE.Object3D();
   for (let k = 0; k < 3000 && far.length < 1400; k++) {
     const x = (srand() - .5) * 5000, z = -2400 + srand() * 3400;
-    if (Math.abs(x) < W.ring + 30 && Math.abs(z) < W.ring + 30) continue;
+    if (inBounds(x, z, 30)) continue;
     if (z > 1100) continue; far.push({ x, z, h: 8 + srand() * 18, w: 9 + srand() * 14 });
   }
   const fb = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), new THREE.MeshStandardMaterial({ color: 0xd2c8b4, roughness: .9 }), far.length);
   const fr = new THREE.InstancedMesh(new THREE.ConeGeometry(.75, .35, 4).rotateY(Math.PI / 4).translate(0, 1.17, 0), new THREE.MeshStandardMaterial({ color: 0x8a3a26, roughness: .9 }), far.length);
   const fw = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffcf8a, transparent: true, opacity: .75 }), far.length);
-  const gy = (x, z) => { const ez = clamp(z, -W.ring, W.ring), ex = clamp(x, -W.ring, W.ring), edge = terrainH(ex, ez); const s = Math.max(0, z - W.ring), nn = Math.max(0, -z - W.ring); return edge + (lakeY - 3 - edge) * clamp(s / 900, 0, 1) + nn * .08; };
+  const gy = (x, z) => { const ez = clamp(z, W.z0, W.z1), ex = clamp(x, W.x0, W.x1), edge = terrainH(ex, ez); const s = Math.max(0, z - W.z1), nn = Math.max(0, W.z0 - z); return edge + (lakeY - 3 - edge) * clamp(s / 900, 0, 1) + nn * .08; };
   far.forEach((b, i) => {
     const y = gy(b.x, b.z); o.position.set(b.x, y - 2, b.z); o.scale.set(b.w, b.h, b.w * .8); o.rotation.set(0, srand() * 3, 0); o.updateMatrix(); fb.setMatrixAt(i, o.matrix); o.scale.set(b.w, b.h * .85, b.w * .8); o.position.y = y - 2 + b.h * .15; o.updateMatrix(); fr.setMatrixAt(i, o.matrix);
     o.position.set(b.x, y + b.h * .5, b.z); o.scale.set(b.w * .8, b.h * .6, 1); o.updateMatrix(); fw.setMatrixAt(i, o.matrix);

@@ -2,7 +2,7 @@
 // potelets, poubelles, bacs à fleurs, plaques d'égout (instanciés), halo des lampadaires, nuages,
 // et 2 lumières dynamiques réutilisées autour du joueur la nuit (qualité HIGH seulement).
 import { THREE, scene, Q, QKEY, hash } from './core.js';
-import { W, LAMPS, terrainH, solidAt, addObstacle } from './world.js';
+import { W, LAMPS, terrainH, solidAt, addObstacle, inPlay } from './world.js';
 import { PROPS, FOUNTAINS, TROLLEY_STREETS } from './lausanne.js';
 import { ENV } from './env.js';
 
@@ -20,7 +20,7 @@ function buildFountains(onRoad) {
   const stone = mat(0xc8bfa8, .82), water = new THREE.MeshStandardMaterial({ color: 0x3f7f9a, roughness: .08, metalness: .1, transparent: true, opacity: .85 });
   const basins = [], cols = [], tops = [], justice = [];
   for (const f of FOUNTAINS) {
-    if (Math.abs(f.x) > W.play + 40 || Math.abs(f.z) > W.play + 40) continue;
+    if (!inPlay(f.x, f.z, 40)) continue;
     // cherche un emplacement libre (ni chaussée, ni bâtiment) en spirale autour du centre de la place
     let p = null;
     for (let r = 0; r < 24 && !p; r += 1.5) for (let k = 0; k < 12 && !p; k++) { const a = k / 12 * Math.PI * 2, x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r; if ([[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([dx, dz]) => free(onRoad, x + dx, z + dz))) p = { x, z }; }
@@ -55,7 +55,7 @@ function buildTrolleyWires() {
     for (let i = 1; i < r.p.length; i++) {
       const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i], L = Math.hypot(bx - ax, bz - az); if (L < .5) continue;
       const ux = (bx - ax) / L, uz = (bz - az) / L, nx = -uz, nz = ux, n = Math.max(1, Math.ceil(L / 6));
-      if (Math.abs(ax) > W.play + 60 || Math.abs(az) > W.play + 60) continue;
+      if (!inPlay(ax, az, 60)) continue;
       for (let k = 0; k < n; k++) {
         const t0 = k * L / n, t1 = (k + 1) * L / n, x0 = ax + ux * t0, z0 = az + uz * t0, x1 = ax + ux * t1, z1 = az + uz * t1;
         const y0 = yAt(r, x0, z0) + 5.9, y1 = yAt(r, x1, z1) + 5.9;
@@ -87,7 +87,7 @@ function buildBlueZones(onRoad) {
       const ux = (bx - ax) / L, uz = (bz - az) / L, s = hash(bx + bz) < .5 ? 1 : -1, nx = -uz * s, nz = ux * s;
       for (let t = 6; t < L - 6; t += 5.2) {
         const px = ax + ux * t + nx * (r.w / 2 - 1.1), pz = az + uz * t + nz * (r.w / 2 - 1.1);
-        if (Math.abs(px) > W.play + 30 || Math.abs(pz) > W.play + 30) continue;
+        if (!inPlay(px, pz, 30)) continue;
         const yF = terrainH(px + ux * 2, pz + uz * 2), yB = terrainH(px - ux * 2, pz - uz * 2);
         list.push({ x: px, z: pz, y: terrainH(px, pz) + .13, a: Math.atan2(ux, uz), pitch: -Math.atan2(yF - yB, 4) });
       }
@@ -126,11 +126,11 @@ export function buildUrban() {
       // V11 : borne hydrante tous les ~60 m environ, au bord du trottoir
       for (let t = 9 + hash(ax + bz) * 20; t < L - 3; t += 60) {
         const s2 = hash(ax * 2.3 + t) < .5 ? 1 : -1, hx = ax + dx * t / L + dz / L * (r.w / 2 + 1.7) * s2, hz = az + dz * t / L - dx / L * (r.w / 2 + 1.7) * s2;
-        if (Math.abs(hx) < W.play + 40 && Math.abs(hz) < W.play + 40 && !onRoad(hx, hz) && !solidAt(hx, hz, terrainH(hx, hz) + 1)) hyd.push({ x: hx, y: terrainH(hx, hz), z: hz, a: Math.atan2(dx, dz) });
+        if (inPlay(hx, hz, 40) && !onRoad(hx, hz) && !solidAt(hx, hz, terrainH(hx, hz) + 1)) hyd.push({ x: hx, y: terrainH(hx, hz), z: hz, a: Math.atan2(dx, dz) });
       }
       for (let t = 4; t < L - 3; t += low ? 20 : 12) {
         const x = ax + dx * t / L, z = az + dz * t / L, a = Math.atan2(dx, dz);
-        if (Math.abs(x) > W.play + 40 || Math.abs(z) > W.play + 40) continue;
+        if (!inPlay(x, z, 40)) continue;
         if (hash(x + z) < .3) covers.push({ x, y: terrainH(x, z) + .115, z, a });
         const side = hash(x * 1.7 - z) < .5 ? 1 : -1, px = x + dz / L * (r.w / 2 + 1.1) * side, pz = z - dx / L * (r.w / 2 + 1.1) * side, py = terrainH(px, pz), key = Math.round(px / 4) + ':' + Math.round(pz / 4);
         if (used.has(key) || onRoad(px, pz) || solidAt(px, pz, py + 1)) continue; used.add(key);

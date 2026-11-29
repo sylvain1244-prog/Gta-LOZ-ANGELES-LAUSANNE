@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## V12 — 2026-11-29 · GeoData, lot 1 (Flon, Saint-François, Montbenon, Chauderon)
+- Demande de Toledo : phase « LOZ'ANGELES V4 — GeoData » avec l'archive `LOZ_ANGELES_Atlas_3D.zip` (atlas.json, PROMPT_CLAUDE.md, index.html, original.html). L'archive ne contenait ni `import_geodata.py` ni `PIPELINE_3D.md` : `PROMPT_CLAUDE.md` sert de référence de pipeline, et `tools/import_geodata.py` a été écrit à partir de l'importeur de la phase 1.
+- `tools/import_geodata.py` : télécharge les géodonnées officielles swisstopo (swissALTI3D 0,5 m, swissBUILDINGS3D 3.0, swissTLM3D), emprise rectangulaire, et écrit `data/manifest.json` (licence, millésime, URL, tuile, taille, SHA-256) et `data/inventory.json` (un enregistrement par objet swissBUILDINGS3D : UUID, genre, emprise, hauteurs, origine et année de saisie ; EGID absent des tuiles 2020 utilisées, laissé vide).
+- Carte agrandie vers l'ouest, sur données officielles uniquement : emprise 1300 × 850 m (E 2 537 250 – 2 538 550, N 1 152 150 – 1 153 000), zone jouable 1010 × 570 m. Nouveaux lieux réels : Esplanade de Montbenon, Allée Ernest-Ansermet, Place Chauderon, Pont Chauderon, Voie du Chariot, Rue du Port-Franc, Rue des Côtes-de-Montbenon, Avenue Jules-Gonin, Rue de Genève (ouest). Même origine locale qu'avant : missions, ruelles et sauvegardes restent valables.
+- Pont Chauderon : tablier, parapets et piles construits sur le tracé swissTLM3D du « Pont Chauderon », au-dessus de la Voie du Chariot (on peut passer dessous et dessus).
+- Moteur : relief rectangulaire (nouvel en-tête du fichier, ancien format toujours lu), découpé en 6 cellules avec niveau de détail (2 m en zone jouable, 8 m dans le décor, jupes contre les fissures, normales continues) ; collisions, mini-carte, grande carte et GPS du téléphone calés sur la nouvelle emprise ; trottoirs seulement près de la zone jouable.
+- Quartiers : Montbenon (molasse, ardoise, grands immeubles) et Chauderon ; le Flon se prolonge jusqu'au Pont Chauderon. Trois nouveaux lieux à découvrir (Esplanade Montbenon, Place Chauderon, Voie du Chariot) plus le Pont Chauderon.
+- `data/atlas.json` : catalogue de 20 secteurs fourni par Toledo, gardé comme référence (statut « non cadastre exhaustif »).
+- Pas fait dans ce lot (voir `docs/RAPPORT_V12.md`) : monuments modélisés à partir de vues (Palais de justice, Casino), GLB par cellule de 128 m, textures KTX2, mesures sur un vrai téléphone, couverture du sol (pelouses de Montbenon) depuis swissTLM3D.
+
 ## V11 — 2026-11-29 · Lausanne réelle (bible de Toledo)
 - Source : « GTA Lausanne — Master World-Building Bible » (7 secteurs, palette PBR, transports TL/M2, mobilier suisse), copiée dans `data/lausanne-bible.json`, exploitée par `js/lausanne.js`. Ses coordonnées sont approximatives : dans la carte, les rues swissTLM3D et les bâtiments swissBUILDINGS3D font toujours foi.
 - Quartiers calés sur les vraies rues : Flon, Cité, Riponne, Saint-François/Bourg, Bel-Air, Grand-Chêne, Palud/Rôtillon. Le nom du quartier s'affiche sous l'heure.

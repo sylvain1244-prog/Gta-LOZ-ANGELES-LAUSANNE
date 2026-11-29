@@ -1,7 +1,7 @@
 // Repris de « Loz'Angeles city » : concessions physiques (voitures, prestige, motos) et petits boulots aléatoires,
 // adaptés aux vrais lieux de la zone pilote.
 import { THREE, scene, rand, pick } from './core.js';
-import { W, edgePoint, groundAt } from './world.js';
+import { W, edgePoint, groundAt, inPlay } from './world.js';
 import { makeHuman, animate } from './human.js';
 import { S, addMoney } from './game.js';
 import { PL } from './mission.js';
@@ -37,7 +37,7 @@ export const GIVERS = []; export let job = null;
 let spawnT = 5;
 function walkPointNear(x, z, rmin, rmax) {
   const G = W.walkGraph;
-  for (let k = 0; k < 40; k++) { const e = pick(G.edges), q = edgePoint(e, rand(0, e.len)), d = Math.hypot(q.x - x, q.z - z); if (d > rmin && d < rmax && Math.abs(q.x) < W.play && Math.abs(q.z) < W.play) return { ...q, e }; }
+  for (let k = 0; k < 40; k++) { const e = pick(G.edges), q = edgePoint(e, rand(0, e.len)), d = Math.hypot(q.x - x, q.z - z); if (d > rmin && d < rmax && inPlay(q.x, q.z)) return { ...q, e }; }
   return null;
 }
 function free() { return !S.mission.id && !A.busy(); }

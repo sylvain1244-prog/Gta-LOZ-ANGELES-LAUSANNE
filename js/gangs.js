@@ -1,7 +1,7 @@
 // Bandes de rue et ruelles à prendre, repris de « Loz'Angeles city » et posés sur les vraies ruelles du centre.
 // Les 6 familles restent au sommet ; les bandes tiennent le pavé, ruelle par ruelle. Tout est fictif.
 import { THREE, scene, rand, pick } from './core.js';
-import { W, groundAt, edgePoint, groundRing } from './world.js';
+import { W, groundAt, edgePoint, groundRing, inPlay } from './world.js';
 import { S, addMoney, save } from './game.js';
 import { PL } from './mission.js';
 import { charOf, perk } from './chars.js';
@@ -53,7 +53,7 @@ export function initGangs(api) {
   A = api;
   const pts = [];
   for (const n of NAMES) {
-    const P = []; for (const r of W.roads) if (r.n === n) for (const p of r.p) if (Math.abs(p[0]) < W.play - 15 && Math.abs(p[1]) < W.play - 15) P.push(p);
+    const P = []; for (const r of W.roads) if (r.n === n) for (const p of r.p) if (inPlay(p[0], p[1], -15)) P.push(p);
     if (!P.length) continue; const m = P[P.length >> 1], q = A.snapToWalk(m[0], m[1]);
     if (pts.some(o => Math.hypot(o.x - q.x, o.z - q.z) < 38)) continue;
     pts.push({ n, x: q.x, z: q.z, y: q.y });
