@@ -27,6 +27,7 @@ import { sideActive } from './sidequest.js';
 import { MODELS } from './vehicle.js';
 import { buildRouteGraph, routeTick, drawRoute, ROUTE } from './route.js';
 import { buildUrban, updateUrban } from './urban.js';
+import { districtAt } from './lausanne.js';
 
 const loadBar = $('loadbar'), loadTxt = $('loadtxt');
 const prog = v => { loadBar.style.width = Math.round(v * 100) + '%'; };
@@ -244,6 +245,8 @@ function runStep(st) {
 function districtName() {
   const D = [['flon', 'Flon'], ['riponne', 'Riponne'], ['stf', 'Saint-François'], ['cath', 'Cité']];
   for (const b of W.bridges) for (const [p0, q] of b.segs) { const ex = q[0] - p0[0], ez = q[1] - p0[1], l2 = ex * ex + ez * ez || 1, t = clamp(((pl.x - p0[0]) * ex + (pl.z - p0[1]) * ez) / l2, 0, 1); if (Math.hypot(pl.x - p0[0] - ex * t, pl.z - p0[1] - ez * t) < 14) return b.name; }
+  // V11 : quartiers de la bible de Lausanne, calés sur les vraies rues ; repli sur le lieu le plus proche
+  const dd = districtAt(pl.x, pl.z); if (dd.code) return dd.name;
   let best = 'Lausanne-Centre', bd = 140; for (const [k, n] of D) { const p = PL[k]; if (!p) continue; const d = Math.hypot(pl.x - p.x, pl.z - p.z); if (d < bd) { bd = d; best = n; } }
   return best;
 }

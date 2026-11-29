@@ -97,6 +97,7 @@ function office(R) {
 function findDoor(ref, rad) {
   let best = null, bd = 1e9;
   for (const f of W.foot) {
+    if (f.prop) continue;
     if (f.bb[1] < ref.x - rad || f.bb[0] > ref.x + rad || f.bb[3] < ref.z - rad || f.bb[2] > ref.z + rad) continue;
     for (let k = 0, j = f.p.length - 1; k < f.p.length; j = k++) {
       const [ax, az] = f.p[j], [cx, cz] = f.p[k], ex = cx - ax, ez = cz - az, l = Math.hypot(ex, ez); if (l < 4) continue;

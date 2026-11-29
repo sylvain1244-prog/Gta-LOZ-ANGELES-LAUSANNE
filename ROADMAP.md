@@ -13,4 +13,6 @@ Versions jouables successives. Chaque version part de la précédente.
 | V13 | Économie : métiers, appartements avec intérieur, garages privés, commerces où entrer | — |
 | Continu | Police qui suit les routes, tir depuis un véhicule, campagne (chapitres 2+) | — |
 
+Bible de Lausanne (V11, `data/lausanne-bible.json`) : les secteurs Ouchy, Gare, Montbenon et Malley y sont décrits (repères, matériaux, gameplay) et servent de cahier des charges pour l'extension de la carte.
+
 Références visuelles de l'auteur (images ChatGPT « Ma vision pour LOZ'ANGELES V3 ») : Lausanne HD, immobilier et appartements, garages privés, vie nocturne, personnages articulés, extension du monde ouvert. Elles guident V6 à V11 ; aucune n'est intégrée telle quelle.

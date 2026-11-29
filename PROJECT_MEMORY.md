@@ -60,3 +60,10 @@ V3 Immersion : quatre découvertes rémunérées, trois résidences achetables (
 - Intérieurs (`js/interiors.js`) : salles fermées 40 m sous la porte, branchées sur groundAt/solidAt via `W.inside`.
 - Voyage rapide gratuit (appli téléphone) limité aux lieux de missions accomplies.
 - Test WebGL fait en SwiftShader (headless). Test sur vrai téléphone : à faire par Toledo.
+
+## V11 (2026-11-29) — bible de Lausanne
+- Toledo a fourni une « bible » (Gemini) : `data/lausanne-bible.json` (7 secteurs, palette PBR, mobilier suisse). Coordonnées approximatives : ne pas les préférer aux données swisstopo.
+- `js/lausanne.js` : palette, secteurs, quartiers locaux (`districtAt`), styles par quartier, fontaines, rues des trolleybus.
+- Bâtiments : attribut `ds` (quartier, style Flon 0 béton / 1 verre miroir / 2 Corten) par bloc ; le shader découpe chaque façade en maisons mitoyennes (teinte, fenêtres, pilastre). Les blocs swissBUILDINGS3D regroupent souvent plusieurs immeubles (225 identifiants dans la carte) : impossible d'isoler la Tour Bel-Air ou le Palais de Rumine sans réimport.
+- `addObstacle` (world.js) ajoute un petit solide (fontaines) dans la partition des collisions ; ces entrées de `W.foot` ont `prop: true`.
+- Test WebGL (SwiftShader headless, MEDIUM et LOW) : captures avant/après, aucune erreur console. Vrai téléphone : à faire par Toledo.
