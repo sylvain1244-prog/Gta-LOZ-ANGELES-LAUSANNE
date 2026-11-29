@@ -1,3 +1,4 @@
+import { buildUrban, updateUrban } from './urban-detail.js';
 import { SITES, freshImmersion, discover, purchase } from './immersion.js';
 // LOZ'ANGELES · point d'entrée : PlayerController, CameraController, HUD, menus, boucle de jeu
 import { THREE, scene, camera, renderer, $, clamp, lerp, TOUCH, QUALITIES, QKEY, setQuality, perf, perfTick } from './core.js';
@@ -37,6 +38,7 @@ async function boot() {
     await new Promise(r => setTimeout(r, 30));
     buildWorld(v => prog(0.8 + v * 0.15));
     buildEnv();
+    buildUrban();
     initPlaces(W.meta);
     spawnPeds(Q().npc); spawnTraffic(Q().traffic); spawnFactionPeds();
     initSide(API); initWanted(API); initWeapons(API); initPhone(API);
@@ -542,7 +544,7 @@ function frame(now) {
   const previousFrame = last; const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; T += dt;
   perfTick(Math.max(0.001, (now - previousFrame) / 1000));
   const focus = pl.hm && S.state !== 'title' && S.state !== 'editor' ? new THREE.Vector3(pl.x, pl.y, pl.z) : new THREE.Vector3(PL.riponne?.x || 0, 30, PL.riponne?.z || 0);
-  if(S.state !== "pause" && S.state !== "map"){updateEnv(dt, focus); updatePeds(dt, focus, pl.car); updateTraffic(dt, focus);}
+  if(S.state !== "pause" && S.state !== "map"){updateEnv(dt, focus); updateUrban(dt, focus); updatePeds(dt, focus, pl.car); updateTraffic(dt, focus);}
   if (S.state === 'title' || S.state === 'editor') {
     menuT += dt;
     if (S.state === 'editor' && preview) { const p = preview.g.position; camera.position.set(p.x + Math.sin(menuT * .3) * 3.2, p.y + 1.6, p.z + Math.cos(menuT * .3) * 3.2); camera.lookAt(p.x, p.y + 1.1, p.z); animate(preview, 'idle', dt); }
