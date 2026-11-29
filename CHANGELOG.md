@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## V11 — 2026-11-29 · Lausanne réelle (bible de Toledo)
+- Source : « GTA Lausanne — Master World-Building Bible » (7 secteurs, palette PBR, transports TL/M2, mobilier suisse), copiée dans `data/lausanne-bible.json`, exploitée par `js/lausanne.js`. Ses coordonnées sont approximatives : dans la carte, les rues swissTLM3D et les bâtiments swissBUILDINGS3D font toujours foi.
+- Quartiers calés sur les vraies rues : Flon, Cité, Riponne, Saint-François/Bourg, Bel-Air, Grand-Chêne, Palud/Rôtillon. Le nom du quartier s'affiche sous l'heure.
+- Façades : chaque bloc swissBUILDINGS3D est découpé en maisons mitoyennes (6 à 11 m dans la Cité et à la Palud, 11 à 20 m à Saint-François et à la Riponne), chacune avec sa teinte (pastels vaudois dans la vieille ville, pierre et blancs autour des banques), ses fenêtres un peu différentes et un pilastre en pierre entre deux maisons. Volets plus fréquents dans la Cité, rares autour de Saint-François.
+- Matériaux par quartier : molasse majoritaire autour de la Riponne et de Saint-François, ardoise sur les toits de Saint-François (mansardes), tuiles dans la Cité. Toits des églises et de la Cathédrale en cuivre patiné (bible : #3E524B), sans cheminées.
+- Flon : Les Miroirs, cubes en verre miroir bleu (#334E68) autour de la Place de l'Europe, avec meneaux, reflet du ciel le jour et bureaux allumés la nuit ; un bloc sur cinq environ en bardage d'acier Corten (#8C4227) ; le reste en béton ou brique.
+- Mobilier suisse : poubelles en fonte vert foncé (#14532D), bornes hydrantes jaunes, boîtes aux lettres jaunes, 11 fontaines en molasse sur les vraies places (Fontaine de la Justice à la Palud avec statue polychrome), places en zone bleue, lignes aériennes doubles des trolleybus TL sur les grands axes (environ 2,2 km, poteaux et portiques), plaques d'immatriculation VD avec écussons suisse et vaudois. Les fontaines sont solides (collisions).
+- Passages piétons au jaune exact de la bible (#FACC15).
+- Pas encore fait (hors carte actuelle de 800 m) : Ouchy, Gare, Montbenon, Malley. Tour Bel-Air et Palais de Rumine sans style propre : swissBUILDINGS3D les fusionne dans de grands blocs.
+
 ## V10 — 2026-11-29
 - Routes : l'asphalte des routes carrossables était invisible vu d'en haut depuis le début (faces du ruban tournées vers le bas, donc éliminées) ; on ne voyait que le sol dallé. Corrigé : asphalte, pavés et chemins s'affichent vraiment.
 - Trottoirs : de chaque côté des routes carrossables, trottoir dallé de 1,9 m avec bordure de 17 cm. Aux carrefours, la chaussée transversale passe par-dessus.

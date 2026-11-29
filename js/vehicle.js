@@ -61,6 +61,21 @@ function body(len, wid, shape, prof) {
   g.translate(0, 0, -wid / 2); g.rotateY(-Math.PI / 2); // avant vers +z
   return g;
 }
+// V11 (bible) : plaques suisses du canton de Vaud (blanches, lettres noires, écusson suisse et écusson vaudois vert et blanc)
+const PLATES = [];
+function plateMat() {
+  if (PLATES.length < 6) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 56; const x = c.getContext('2d');
+    x.fillStyle = '#f4f4f0'; x.fillRect(0, 0, 256, 56); x.strokeStyle = '#111'; x.lineWidth = 3; x.strokeRect(2, 2, 252, 52);
+    x.fillStyle = '#d52b1e'; x.fillRect(10, 12, 26, 30); x.fillStyle = '#fff'; x.fillRect(20, 16, 6, 22); x.fillRect(13, 24, 20, 6); // écusson suisse
+    x.fillStyle = '#fff'; x.fillRect(220, 12, 26, 30); x.fillStyle = '#1f8a3a'; x.fillRect(220, 27, 26, 15); x.strokeStyle = '#111'; x.lineWidth = 1.5; x.strokeRect(220, 12, 26, 30); // écusson vaudois
+    x.fillStyle = '#111'; x.font = 'bold 34px Arial, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'center';
+    x.fillText('VD ' + (100000 + Math.floor(Math.random() * 899999)), 128, 30);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    PLATES.push(new THREE.MeshStandardMaterial({ map: t, roughness: .4 }));
+  }
+  return PLATES[(Math.random() * PLATES.length) | 0];
+}
 export function makeCar(kind = 'valmont', color = 0x0d0f12) {
   const M = MODELS[kind]; if (M.bike) return makeBike(kind, color);
   const g = new THREE.Group(), chassis = new THREE.Group(); g.add(chassis);
@@ -80,6 +95,9 @@ export function makeCar(kind = 'valmont', color = 0x0d0f12) {
     const tl = new THREE.Mesh(new THREE.BoxGeometry(.42, .12, .05), tailM); tl.position.set(s * (M.wid / 2 - .28), .82, -M.len / 2 - .03); chassis.add(tl);
     const mir = new THREE.Mesh(new THREE.BoxGeometry(.18, .1, .12), paint); mir.position.set(s * (M.wid / 2 + .08), 1.05, M.len * .14); chassis.add(mir);
   }
+  { const pm = plateMat(), pg = new THREE.PlaneGeometry(.5, .11);
+    const rear = new THREE.Mesh(pg, pm); rear.position.set(0, .55, -M.len / 2 - .07); rear.rotation.y = Math.PI; chassis.add(rear);
+    const front = new THREE.Mesh(pg, pm); front.position.set(0, .45, M.len / 2 + .08); chassis.add(front); }
   if (SH && SH.open) { const rb = new THREE.Mesh(new THREE.TorusGeometry(.42, .05, 6, 12, Math.PI), MAT.chrome); rb.position.set(0, .92, -.85); chassis.add(rb); }
   if (kind === 'taxi') { const sign = new THREE.Mesh(new THREE.BoxGeometry(.6, .18, .25), new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffc040, emissiveIntensity: .8 })); sign.position.set(0, 1.62, -.3); chassis.add(sign); }
   // intérieur : sièges et volant (caméra intérieure)

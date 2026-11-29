@@ -68,6 +68,8 @@ export function buildMaterials() {
   MAT.molasse = pbr('molasse', 3, { side: THREE.DoubleSide, color: 0xe6dfc4, vertexColors: true, dirt: .3, streaks: true, normal: 1.2 });
   MAT.rooftile = pbr('rooftile', 3, { side: THREE.DoubleSide, color: 0xd88a6a, dirt: .35 });
   MAT.slate = pbr('slate', 3, { side: THREE.DoubleSide, color: 0x8a919a, dirt: .25 });
+  // V11 (bible) : toits des monuments en cuivre patiné (#3E524B), pour la Cathédrale et les églises
+  MAT.copper = pbr('slate', 3, { side: THREE.DoubleSide, color: 0x7fa898, dirt: .2, normal: .6 }); MAT.copper.metalness = .35;
   MAT.flatroof = pbr('flatroof', 5, { side: THREE.DoubleSide, dirt: .4 });
   // matériaux procéduraux (sans texture)
   MAT.glass = refl(new THREE.MeshStandardMaterial({ color: 0x223040, roughness: .05, metalness: .9 }), 1);
