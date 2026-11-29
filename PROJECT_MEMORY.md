@@ -78,3 +78,6 @@ V3 Immersion : quatre découvertes rémunérées, trois résidences achetables (
 
 ## V12.1 (2026-11-29)
 GPS : graphe limité à la zone jouable (EDGE 30 m dans js/route.js). playBox élargie à x 340 (tools/import_geodata.py PX1) pour le Pont Bessières et la rue Caroline. Toute route GPS de mission doit rester dans pbox ± 40 (bord physique).
+
+## V13 (2026-11-29)
+Vie de rue : js/streetlife.js (appelé par buildUrban), utilise W.facades.awn / .cands / .bal. LIFE.spots = positions des terrasses (tests). La préversion V20 externe est basée sur une version antérieure à la V11 : ne jamais la fusionner telle quelle (elle remplace immersion.js et les données V12).

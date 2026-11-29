@@ -5,6 +5,7 @@ import { THREE, scene, Q, QKEY, hash } from './core.js';
 import { W, LAMPS, terrainH, solidAt, addObstacle, inPlay } from './world.js';
 import { PROPS, FOUNTAINS, TROLLEY_STREETS } from './lausanne.js';
 import { ENV } from './env.js';
+import { buildStreetLife, updateStreetLife } from './streetlife.js';
 
 let root = null, glow = null, clouds = null, lights = [], clock = 0, el = 0;
 const dummy = new THREE.Object3D();
@@ -156,6 +157,7 @@ export function buildUrban() {
   batch(new THREE.IcosahedronGeometry(.46, 1), mat(0x416b35, .9), leaves, !low);
   batch(new THREE.CylinderGeometry(.32, .32, .02, 14), mat(0x41454b, .6, .6), covers);
   const fn = buildFountains(onRoad), tl = buildTrolleyWires(), bz = buildBlueZones(onRoad);
+  let life = null; try { life = buildStreetLife(root); } catch (e) { console.warn('vie de rue', e); }
   // halo autour de la tête des lampadaires (visible la nuit)
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0, 'rgba(255,220,155,.9)'); g.addColorStop(.2, 'rgba(255,183,85,.4)'); g.addColorStop(1, 'rgba(255,170,60,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
@@ -168,12 +170,12 @@ export function buildUrban() {
   clouds = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)), new THREE.PointsMaterial({ map: new THREE.CanvasTexture(cc), size: 180, transparent: true, depthWrite: false, opacity: .35, fog: false }));
   clouds.frustumCulled = false; root.add(clouds);
   if (Q().bloom) for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffc38a, 0, 23, 2); root.add(l); lights.push(l); } // toujours visibles (intensité 0) : pas de recompilation des shaders
-  return { posts: posts.length, bins: bins.length, planters: planters.length, covers: covers.length, hydrants: hyd.length, mailboxes: posta.length, fountains: fn, trolleyKm: tl, blueZones: bz };
+  return { posts: posts.length, bins: bins.length, planters: planters.length, covers: covers.length, hydrants: hyd.length, mailboxes: posta.length, fountains: fn, trolleyKm: tl, blueZones: bz, life };
 }
 export function updateUrban(dt, focus) {
   if (!root) return; el += dt; clock += dt;
   const night = Math.max(0, Math.min(1, (Math.abs(ENV.hour - 12) - 5) / 3));
-  glow.material.opacity = night * .8;
+  glow.material.opacity = night * .8; updateStreetLife(el, night);
   clouds.material.opacity = (ENV.weather === 'clair' ? .32 : .55) * (1 - night * .8); clouds.rotation.y = el * .0008;
   if (clock < .35 || !lights.length) return; clock = 0;
   const near = night > .15 ? LAMPS.map(p => ({ p, d: (p.x - focus.x) ** 2 + (p.z - focus.z) ** 2 })).filter(v => v.d < 2500).sort((a, b) => a.d - b.d).slice(0, lights.length) : [];
