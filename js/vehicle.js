@@ -40,15 +40,45 @@ export function makeCar(kind = 'valmont', color = 0x0d0f12) {
     const mir = new THREE.Mesh(new THREE.BoxGeometry(.18, .1, .12), paint); mir.position.set(s * (M.wid / 2 + .08), 1.05, M.len * .14); chassis.add(mir);
   }
   if (kind === 'taxi') { const sign = new THREE.Mesh(new THREE.BoxGeometry(.6, .18, .25), new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffc040, emissiveIntensity: .8 })); sign.position.set(0, 1.62, -.3); chassis.add(sign); }
+  // Détails extérieurs partagés par les trois modèles.
+  const dark = new THREE.MeshStandardMaterial({color:0x16191d,roughness:.65});
+  const trim = new THREE.MeshStandardMaterial({color:0x9ca4ad,metalness:.8,roughness:.3});
+  const addBox=(w,h,d,m,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);chassis.add(mesh);return mesh;};
+  addBox(M.wid*.85,.14,.12,dark,0,.43,M.len/2+.05);
+  addBox(M.wid*.85,.14,.12,dark,0,.43,-M.len/2-.05);
+  for(let i=0;i<5;i++)addBox(M.wid*.54,.012,.025,dark,0,.55+i*.035,M.len/2+.075);
+  for(const side of [-1,1]){
+    for(const z of [-M.len*.18,M.len*.12])addBox(.045,.045,.19,trim,side*(M.wid/2+.065),.93,z);
+    addBox(.045,.075,M.len*.68,dark,side*(M.wid/2+.045),.43,0);
+    addBox(.12,.07,.07,trim,side*M.wid*.32,.48,-M.len/2-.12);
+  }
+  const plateCanvas=document.createElement('canvas');plateCanvas.width=256;plateCanvas.height=64;
+  const ctx=plateCanvas.getContext('2d');ctx.fillStyle='#f4f4ef';ctx.fillRect(0,0,256,64);ctx.fillStyle='#202329';ctx.font='bold 38px sans-serif';ctx.textAlign='center';ctx.fillText('LOZ  2026',128,46);
+  const plateTex=new THREE.CanvasTexture(plateCanvas);plateTex.colorSpace=THREE.SRGBColorSpace;
+  const plateMat=new THREE.MeshStandardMaterial({map:plateTex,roughness:.6});
+  for(const side of [-1,1]){const plate=new THREE.Mesh(new THREE.PlaneGeometry(.44,.11),plateMat);plate.position.set(0,.52,side*(M.len/2+.13));plate.rotation.y=side<0?Math.PI:0;chassis.add(plate);}
   // intérieur : sièges et volant (caméra intérieure)
   for (const s of [-1, 1]) { const seat = new THREE.Mesh(new THREE.BoxGeometry(.5, .5, .5), MAT.leather); seat.position.set(s * .4, .75, -.1); chassis.add(seat); }
   const wheelS = new THREE.Mesh(new THREE.TorusGeometry(.17, .025, 6, 16), MAT.rubber); wheelS.position.set(.4, 1.05, .55); wheelS.rotation.x = -.5; chassis.add(wheelS);
+  addBox(M.wid*.82,.14,.32,dark,0,1.04,.72);
+  addBox(.22,.18,.55,dark,0,.82,.03);
+  for(const side of [-1,1]){
+    addBox(.43,.42,.12,MAT.leather,side*.4,1.01,-.34);
+    addBox(.23,.15,.13,MAT.leather,side*.4,1.28,-.34);
+  }
+  const dashGlow=new THREE.MeshStandardMaterial({color:0x94cfff,emissive:0x3186dc,emissiveIntensity:.8});
+  addBox(.27,.08,.025,dashGlow,.4,1.13,.55);
   // roues
   const wg = new THREE.CylinderGeometry(.36, .36, .26, 16).rotateZ(Math.PI / 2), wheels = [];
   for (const [x, z] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
     const w = new THREE.Group(); w.position.set(x * (M.wid / 2 - .1), .36, z * (M.len / 2 - .85));
     const tyre = new THREE.Mesh(wg, MAT.rubber); tyre.castShadow = true; w.add(tyre);
     const rim = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .27, 10).rotateZ(Math.PI / 2), MAT.chrome); w.add(rim);
+    // Les rayons sont enfants de la jante et suivent sa rotation.
+    const spokes=new THREE.InstancedMesh(new THREE.BoxGeometry(.018,.035,.17),trim,10);
+    const d=new THREE.Object3D();
+    for(let j=0;j<10;j++){const a=j*Math.PI/5;d.position.set(x*.143,Math.sin(a)*.09,Math.cos(a)*.09);d.rotation.set(-a,0,0);d.updateMatrix();spokes.setMatrixAt(j,d.matrix);}
+    spokes.instanceMatrix.needsUpdate=true;rim.add(spokes);
     g.add(w); wheels.push(w);
   }
   const smoke = new THREE.Mesh(new THREE.SphereGeometry(.5, 8, 6), new THREE.MeshBasicMaterial({ color: 0x333333, transparent: true, opacity: 0, depthWrite: false })); smoke.position.set(0, 1.2, M.len / 2 - .4); chassis.add(smoke);
