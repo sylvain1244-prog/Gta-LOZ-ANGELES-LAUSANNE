@@ -16,7 +16,7 @@ export function buildStorefronts(){
  const batches=new Map();const o=new THREE.Object3D();
  function part(g,m,x,y,z,a,w,h,d){let key=m.uuid+g.uuid;if(!batches.has(key))batches.set(key,{g,m,matrices:[]});o.position.set(x,y,z);o.rotation.set(0,a,0);o.scale.set(w,h,d);o.updateMatrix();batches.get(key).matrices.push(o.matrix.clone());}
  let count=0;
- for(const f of W.foot){if(count>=100||!f.p||f.p.length<3)break;let best=null;
+ for(const f of W.foot){if(count>=100)break;if(!f.p||f.p.length<3)continue;let best=null;
  for(let i=0;i<f.p.length;i++){const [ax,az]=f.p[i], [bx,bz]=f.p[(i+1)%f.p.length],dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz);if(L<5)continue;const x=(ax+bx)/2,z=(az+bz)/2,y=terrainH(x,z);if(f.top-y<4.5)continue;
  for(const side of [-1,1]){const nx=-dz/L*side,nz=dx/L*side,px=x+nx*.55,pz=z+nz*.55;if(solidAt(px,pz,y+1.8))continue;const dist=nearRoad(px,pz);if(dist<.4||dist>9)continue;if(!best||dist<best.dist)best={x,z,y,nx,nz,L,dist};}}
  if(!best||hash(best.x*7+best.z)>.58)continue;
