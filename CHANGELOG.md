@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## V9 — 2026-11-29
+- Toits (`roofs.js`), posés sur les vrais toits swissBUILDINGS3D : environ 390 cheminées en molasse avec chapeau et pot près du faîte des toits en tuiles et en ardoise ; sur les toits plats, blocs techniques de ventilation, cages d'escalier, lanterneaux vitrés et antennes. Tout est instancié, nombre réduit en MEDIUM et LOW.
+- Façades : portes d'entrée en bois à panneaux avec imposte vitrée au rez-de-chaussée (environ une travée sur cinq hors Flon), sans enseigne au-dessus.
+- Carte : talus en herbe (mêmes pentes que le terrain 3D) et arbres vus du ciel.
+
+
 ## V8 — 2026-11-29
 - Itinéraire GPS : chemin le plus court sur les vraies rues (A* sur un graphe fin de tous les sommets swissTLM3D), routes carrossables en voiture, tout le réseau à pied. Tracé sur la mini-carte et la grande carte, distance affichée sous la mini-carte, flèches lumineuses animées au sol devant la voiture. Recalcul automatique quand on change de route ou de cible.
 - Nouvelle carte : relief ombré, vrais toits des bâtiments vus du ciel (tuiles rouges, ardoise, toits plats) avec ombre portée, routes avec bordure, chemins piétons en pointillés, ponts, noms des rues. Grande carte : zoom (+/−, molette, pincement), déplacement au doigt, bouton « Moi », toucher = poser un repère GPS, bouton « Effacer ».

@@ -293,7 +293,8 @@ function drawMapBase() {
   for (let v = 0; v < 1300; v += st) for (let u = 0; u < 1300; u += st) {
     const x = (u - o) / MS, z = (v - o) / MS, h = terrainH(x, z), hx = terrainH(x + 2, z) - h, hz = terrainH(x, z + 2) - h;
     const sh = Math.max(0, Math.min(1, .62 + (-hx - hz) * .22)), e = (h - hmin) / (hmax - hmin || 1);
-    const r = (14 + e * 16) * (.55 + sh * .7), g = (22 + e * 18) * (.55 + sh * .7), bl = (24 + e * 10) * (.55 + sh * .7);
+    const ny = 1 / Math.sqrt(1 + (hx / 2) ** 2 + (hz / 2) ** 2), grass = ny < .86 ? 1 : 0; // mêmes talus en herbe que le terrain 3D
+    const L = .55 + sh * .7, r = (grass ? 26 : 14 + e * 16) * L, g = (grass ? 52 : 22 + e * 18) * L, bl = (grass ? 26 : 24 + e * 10) * L;
     for (let dv = 0; dv < st; dv++) for (let du = 0; du < st; du++) { const k = ((v + dv) * 1300 + u + du) * 4; D[k] = r; D[k + 1] = g; D[k + 2] = bl; D[k + 3] = 255; }
   }
   c.putImageData(im, 0, 0);
@@ -321,6 +322,8 @@ function drawMapBase() {
       c.beginPath(); c.moveTo(X(T[0]), X(T[1])); c.lineTo(X(T[2]), X(T[3])); c.lineTo(X(T[4]), X(T[5])); c.closePath(); c.fill(); c.strokeStyle = c.fillStyle; c.lineWidth = .6; c.stroke();
     }
   } catch (e) { c.fillStyle = '#2a333a'; for (const f of W.foot) { c.beginPath(); f.p.forEach(([x, z], i) => i ? c.lineTo(X(x), X(z)) : c.moveTo(X(x), X(z))); c.fill(); } }
+  // arbres (couronnes vues du ciel)
+  for (const t of W.trees || []) { const r = 2.6 * t.s * MS; c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(X(t.x) + 1.5, X(t.z) + 1.5, r, 0, 7); c.fill(); c.fillStyle = '#2f5a2a'; c.beginPath(); c.arc(X(t.x), X(t.z), r, 0, 7); c.fill(); c.fillStyle = '#4f7f3c'; c.beginPath(); c.arc(X(t.x) - r * .3, X(t.z) - r * .3, r * .5, 0, 7); c.fill(); }
   // routes : bordure sombre puis chaussée ; chemins piétons en pointillés
   c.lineCap = c.lineJoin = 'round';
   const path = r => { c.beginPath(); r.p.forEach(([x, z], i) => i ? c.lineTo(X(x), X(z)) : c.moveTo(X(x), X(z))); };

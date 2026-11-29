@@ -20,6 +20,7 @@ Jeu web en modules ES (`web/js/`), three.js r160 chargé par importmap depuis js
 | equipment.js | équipement et effets | core, game, materials |
 | phone.js | téléphone LEMAN-OS (messages, contacts, GPS, taxi, banque, garage, équipement, armes, photo, météo, concessions) | nombreux |
 | route.js | itinéraire GPS : graphe fin des routes, A*, ruban au sol, tracé 2D | core, world |
+| roofs.js | cheminées, blocs techniques, cages d'escalier, lanterneaux, antennes sur les toits réels | core, materials |
 | urban.js | mobilier urbain instancié, halos, nuages, lumières proches | core, world, env |
 | chat.js | messagerie intelligente : phrases enregistrées → actions (voiture, boulot, ruelle, avocat, objectif, rendez-vous), intention du texte libre, réponse mini IA (`claude.use('sample')`) ou enregistrée | game, phone, chars, city, wanted, gangs, mission |
 | chars.js | 4 personnages et bonus | game |

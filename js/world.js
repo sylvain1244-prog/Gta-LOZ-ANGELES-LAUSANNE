@@ -3,6 +3,7 @@ import { THREE, scene, Q, hash, srand, clamp, lerp } from './core.js';
 import { MAT, WORLD, refl } from './materials.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildFacadeDetails, FAC } from './facades.js';
+import { buildRoofDetails } from './roofs.js';
 
 // binaires servis en base64 (.b64.txt), décodés ici
 export function b64buf(t) { const s = atob(t.trim()); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
@@ -218,7 +219,7 @@ const FACADE = [0xefe6d2, 0xe9dcc0, 0xf2ead8, 0xdcc9a3, 0xe8d2b0, 0xd9d4c8, 0xe6
 function buildBuildings() {
   const dv = new DataView(W.bld), n = dv.getInt32(0, true);
   const P = new Int16Array(W.bld, 4, n * 3), B = new Uint16Array(W.bld.slice(4 + n * 6, 4 + n * 8)), F = new Uint8Array(W.bld, 4 + n * 8, n);
-  const out = { plaster: [], molasse: [], tile: [], slate: [], flat: [] }, cands = [];
+  const out = { plaster: [], molasse: [], tile: [], slate: [], flat: [] }, cands = [], roofs = [];
   const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), nn = new THREE.Vector3();
   for (let t = 0; t < n; t += 3) {
     a.set(P[t * 3] / 20, P[t * 3 + 1] / 20, P[t * 3 + 2] / 20);
@@ -239,6 +240,7 @@ function buildBuildings() {
       const gy = terrainH(p.x, p.z);
       L.push(p.x, p.y, p.z, wall ? (p.x * tx + p.z * tz) / tl : p.x, wall ? p.y : p.z, col.r, col.g, col.b, gy, h, kind === 1 ? 1 : 0, wt);
     }
+    if (!wall && Math.abs(nn.y) > .25 && Math.abs(a.x) < W.play + 60 && Math.abs(a.z) < W.play + 60) roofs.push(bid, a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, bucket === 'flat' ? 0 : 1, h);
     if (wall && kind !== 1 && Math.abs(nn.y) < .2 && Math.abs(a.x) < W.play + 50 && Math.abs(a.z) < W.play + 50) windowCands(a, b, c, tx / tl, tz / tl, nn, h, wt, cands);
   }
   const meshes = [];
@@ -255,6 +257,7 @@ function buildBuildings() {
     const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); meshes.push(m);
   }
   W.facades = buildFacadeDetails(cands, W.roads);
+  W.roofs = buildRoofDetails(roofs);
   return meshes;
 }
 // centres des fenêtres d'un triangle de façade, dans l'espace (u, hauteur au-dessus du sol) du shader
@@ -291,7 +294,10 @@ function windows(m) {
         float flon=step(-330.,vXZ.x)*step(vXZ.x,-95.)*step(40.,vXZ.y)*step(vXZ.y,235.);
         vec2 wsz=mix(mix(vec2(.46,.5),vec2(.8,.72),shop),mix(vec2(.86,.48),vec2(.9,.74),shop),flon);
         vec2 wc=mix(vec2(.5,.55),vec2(.5,.45),shop);
-        float win=step(abs(cell.x-wc.x),wsz.x*.5)*step(abs(cell.y-wc.y),wsz.y*.5)*step(.6,hgt)*(1.-vWB.z);
+        // portes d'entrée en bois au rez-de-chaussée (vieille ville), avec imposte vitrée
+        float door=shop*(1.-flon)*step(wH(vec2(cu*1.7+vWB.y*31.,5.)),.22);
+        wsz=mix(wsz,vec2(.36,.78),door); wc=mix(wc,vec2(.5,.405),door);
+        float win=step(abs(cell.x-wc.x),wsz.x*.5)*step(abs(cell.y-wc.y),wsz.y*.5)*mix(step(.6,hgt),step(.05,hgt),door)*(1.-vWB.z);
         float fr=win*(1.-step(abs(cell.x-wc.x),wsz.x*.5-.04)*step(abs(cell.y-wc.y),wsz.y*.5-.04));
         float lit=step(mix(.58,.35,shop),wH(vec2(cu+vWB.y*91.,fl+vWB.y*13.)));
         vec3 glass=mix(mix(vec3(.2,.25,.3),vec3(.32,.38,.44),wH(vec2(cu,fl))),vec3(.04,.05,.07),uNight);
@@ -313,7 +319,7 @@ function windows(m) {
         float shut=upper*hasSh*step(0.,sx)*step(sx,wsz.x*.5-.01)*step(abs(cell.y-wc.y),wsz.y*.5);
         vec3 shCol=fract(bh*13.7)<.3?vec3(.24,.33,.25):fract(bh*13.7)<.55?vec3(.42,.44,.42):fract(bh*13.7)<.75?vec3(.42,.17,.15):vec3(.55,.47,.32);
         shCol*=.82+.18*step(.5,fract(hgt*11.));
-        float signB=shop*wall*step(abs(cell.x-.5),.47)*step(abs(cell.y-(wc.y+wsz.y*.5+.085)),.05);
+        float signB=shop*wall*step(abs(cell.x-.5),.47)*step(abs(cell.y-(wc.y+wsz.y*.5+.085)),.05); signB*=1.-door;
         float sh2=wH(vec2(cu*3.1+bh,7.));
         vec3 signCol=sh2<.25?vec3(.12,.1,.09):sh2<.5?vec3(.55,.08,.1):sh2<.75?vec3(.08,.2,.16):vec3(.75,.62,.32);
         float letters=signB*step(.5,wH(vec2(floor(cell.x*16.)+cu*31.,bh)))*step(abs(cell.y-(wc.y+wsz.y*.5+.085)),.022)*step(abs(cell.x-.5),.3)*step(.35,sh2);
@@ -333,18 +339,22 @@ function windows(m) {
         diffuseColor.rgb=mix(diffuseColor.rgb,signCol,signB);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.8,.66),letters*.75);
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(glass,vec3(.08,.09,.1),flon*fr),win*(1.-fr*.7*(1.-flon)));
+        float leaf=door*win*(1.-fr)*step(cell.y,wc.y+wsz.y*.5-.13);
+        vec3 wood=fract(vWB.y*17.3)<.4?vec3(.28,.17,.1):fract(vWB.y*17.3)<.7?vec3(.16,.22,.2):vec3(.36,.25,.16);
+        float panel=step(abs(fract((cell.x-wc.x)/wsz.x+.5)-.5),.4)*step(abs(fract((cell.y-(wc.y-wsz.y*.5))/(wsz.y-.13)*2.)-.5),.4);
+        diffuseColor.rgb=mix(diffuseColor.rgb,wood*(.75+.35*panel),leaf);
         // profondeur : ombre interne en haut et à gauche de la baie
         float inner=win*(1.-fr)*max(step(wc.y+wsz.y*.5-.06,cell.y),step(cell.x,wc.x-wsz.x*.5+.04));
         diffuseColor.rgb*=1.-.45*inner;
         diffuseColor.rgb=mix(diffuseColor.rgb,avgCol,lod);
         float winE=mix(win*(1.-fr)*lit,area*mix(.42,.65,shop),lod);
-        signB*=1.-lod; letters*=1.-lod;`)
+        signB*=(1.-lod)*(1.-door); letters*=(1.-lod)*(1.-door); winE*=1.-leaf;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         vec3 warm=mix(vec3(1.,.72,.42),vec3(.85,.9,1.),step(.8,wH(vec2(fl,cu+3.))));
         totalEmissiveRadiance+=warm*winE*uNight*mix(.75,1.3,shop);
         totalEmissiveRadiance+=(signCol*1.6+vec3(.25))*signB*uNight*step(.4,fract(sh2*5.))*.9+vec3(1.,.9,.7)*letters*uNight*.8;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor=mix(roughnessFactor,.12,win*(1.-fr)*(1.-lod));`);
+        roughnessFactor=mix(roughnessFactor,.12,win*(1.-fr)*(1.-lod)*(1.-leaf));`);
   };
   const key = m.customProgramCacheKey(); m.customProgramCacheKey = () => key + 'win';
 }
@@ -433,7 +443,7 @@ function buildTrees() {
   const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.6, 1).translate(0, 5.6, 0), new THREE.MeshStandardMaterial({ color: 0x3e5a2c, roughness: .9, flatShading: true }), T.length);
   const o = new THREE.Object3D();
   T.forEach((t, i) => { o.position.set(t.x, t.y, t.z); o.scale.setScalar(t.s); o.rotation.y = t.s * 9; o.updateMatrix(); trunk.setMatrixAt(i, o.matrix); crown.setMatrixAt(i, o.matrix); crown.setColorAt(i, new THREE.Color().setHSL(.24 + t.s * .05, .35, .22 + t.s * .06)); });
-  trunk.castShadow = crown.castShadow = true; scene.add(trunk, crown);
+  trunk.castShadow = crown.castShadow = true; scene.add(trunk, crown); W.trees = T;
 }
 export function nearRoad(x, z) {
   let best = 1e9;
