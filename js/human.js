@@ -42,21 +42,27 @@ export function makeHuman(look = DEFAULT_LOOK) {
   const torso = new THREE.Group(); hips.add(torso); torso.position.y = 0.05;
   const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * bw, 0.16 * bw, 0.58, 10).scale(1, 1, 0.62), o.jacket ? top : shirt); chest.position.y = 0.3; chest.castShadow = true; torso.add(chest);
   if (o.jacket) { const sh = box(0.12 * bw, 0.5, 0.02, shirt); sh.position.set(0, 0.32, 0.125 * bw); torso.add(sh); if (o.tie) { const t = box(0.045, 0.4, 0.02, std(o.tie)); t.position.set(0, 0.3, 0.135 * bw); torso.add(t); } }
+  const belt=box(.29*bw,.035,.20*bw,std(0x24201d));belt.position.set(0,.035,0);hips.add(belt);
+  const buckle=box(.045,.032,.015,MAT.chrome||std(0xb3a48b));buckle.position.set(0,.035,.108*bw);hips.add(buckle);
   const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * bw, 0.17 * bw, 0.18, 10).scale(1, 1, 0.65), pants); pelvis.position.y = -0.02; hips.add(pelvis);
   const neck = cyl(0.055, 0.06, 0.1, skin); neck.position.y = 0.64; torso.add(neck);
   const head = new THREE.Group(); head.position.y = 0.7; torso.add(head);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12).scale(0.9, 1.12, 1), skin); skull.position.y = 0.12; skull.castShadow = true; head.add(skull);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.115, 24, 18).scale(0.9, 1.12, 1), skin); skull.position.y = 0.12; skull.castShadow = true; head.add(skull);
   const eyeM = std(0x28201b), white = std(0xe7e2db), lip = std(0x80534a);
   const eyes = [];
+  const iris = std(0x65503b), pupil = std(0x121316), highlight = new THREE.MeshBasicMaterial({color:0xf4eee3});
   for (const side of [-1,1]) {
     oval(head,skin,side*.102,.115,-.005,.022,.038,.024);
     const eye = new THREE.Group(); eye.position.set(side*.039,.14,.098); head.add(eye); eyes.push(eye);
     oval(eye,white,0,0,0,.022,.012,.012);
-    oval(eye,eyeM,0,0,.011,.009,.009,.004);
+    oval(eye,iris,0,0,.011,.010,.010,.004);
+    oval(eye,pupil,0,0,.015,.005,.006,.002);
+    oval(eye,highlight,-.003,.004,.017,.002,.002,.001);
     const brow = oval(head,hairM,side*.039,.165,.099,.025,.006,.008); brow.rotation.z=side*.09;
   }
   oval(head,skin,0,.108,.108,.018,.028,.023);
-  oval(head,lip,0,.067,.101,.027,.005,.008);
+  const mouth=oval(head,lip,0,.067,.101,.027,.005,.008);
+  oval(head,skin,0,.078,.105,.019,.005,.007);
   oval(head,skin,0,.039,.076,.058,.027,.037);
   if(o.jacket) {
     for(const side of [-1,1]) {
@@ -84,12 +90,13 @@ export function makeHuman(look = DEFAULT_LOOK) {
     const th = limb(0.45, 0.085 * bw, 0.065 * bw, pants); hip.add(th);
     const kn = new THREE.Group(); kn.position.y = -0.45; th.add(kn);
     const sn = limb(0.44, 0.06, 0.045, pants); kn.add(sn);
-    const ft = box(0.1, 0.07, 0.25, shoe); ft.position.set(0, -0.47, 0.05); ft.castShadow = true; sn.add(ft);
+    const ft = oval(sn,shoe,0,-.455,.045,.058,.045,.132);ft.castShadow=true;
+    const sole=box(.105,.018,.235,std(0x292929));sole.position.set(0,-.49,.05);sn.add(sole);
     return { sh, el, hip, kn };
   };
   const L = mk(1), R = mk(-1);
   const phone = box(0.07, 0.14, 0.012, std(0x0a0a0a)); phone.visible = false; R.el.add(phone); phone.position.set(0, -0.3, 0.05);
-  const h = { g, root, hips, torso, head, L, R, phone, eyes, blinkClock: 0, nextBlink: 2 + Math.random()*4, ph: Math.random() * 6, state: 'idle', w: {}, blend: {} };
+  const h = { g, root, hips, torso, head, L, R, phone, eyes, mouth, blinkClock: 0, nextBlink: 2 + Math.random()*4, ph: Math.random() * 6, state: 'idle', w: {}, blend: {} };
   return h;
 }
 
@@ -134,5 +141,6 @@ export function animate(h, state, dt, speedMul = 1) {
   if(h.blinkClock > h.nextBlink + .16) { h.blinkClock=0; h.nextBlink=2+Math.random()*4; }
   const blink = h.blinkClock-h.nextBlink;
   for(const eye of h.eyes) eye.scale.y = blink>=0 ? Math.max(.08,1-Math.sin(Math.min(1,blink/.16)*Math.PI)) : 1;
+  if(h.mouth){const speaking=state==='talk'||state==='talk_cautious';h.mouth.scale.y=lerp(h.mouth.scale.y,speaking?.005+Math.abs(Math.sin(h.ph*12))*.009:.005,k);}
   h.phone.visible = state === 'phone';
 }
