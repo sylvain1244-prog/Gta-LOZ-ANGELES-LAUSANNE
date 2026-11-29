@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29T20:00:10Z",
+ "generated": "2026-11-29T20:22:03Z",
  "crs": "EPSG:2056 (LV95)",
  "vertical": "altitudes swisstopo (LN02 / NF02)",
  "origin": {
@@ -16,7 +16,7 @@
  ],
  "play_local": [
   -760.0,
-  250.0,
+  340.0,
   -250.0,
   320.0
  ],

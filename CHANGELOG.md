@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## V12.1 — GPS et Pont Bessières (2026-11-29)
+- Corrigé : depuis le Pont Bessières, le GPS envoyait la voiture vers l'est (rue Caroline), hors de la zone jouable, et le joueur butait contre le bord de la carte.
+- Zone jouable élargie à l'est (x 250 → 340) : tout le Pont Bessières et le haut de la rue Caroline sont praticables. Bâtiments et empreintes de collision réimportés (mêmes données swisstopo, relief et rues identiques).
+- Le graphe GPS ne garde que les routes atteignables (à moins de 30 m du bord jouable).
+- Tests : `node scripts/check.mjs`, `node scripts/immersion.test.mjs`, routes voiture testées entre toutes les places de mission (0 échec), Chromium headless : itinéraires Pont Bessières → Saint-François (529 m) et Saint-François → Cathédrale (867 m) restent dans la zone, aucune erreur console. Pas testé sur téléphone.
+
 ## V12 — 2026-11-29 · GeoData, lot 1 (Flon, Saint-François, Montbenon, Chauderon)
 - Demande de Toledo : phase « LOZ'ANGELES V4 — GeoData » avec l'archive `LOZ_ANGELES_Atlas_3D.zip` (atlas.json, PROMPT_CLAUDE.md, index.html, original.html). L'archive ne contenait ni `import_geodata.py` ni `PIPELINE_3D.md` : `PROMPT_CLAUDE.md` sert de référence de pipeline, et `tools/import_geodata.py` a été écrit à partir de l'importeur de la phase 1.
 - `tools/import_geodata.py` : télécharge les géodonnées officielles swisstopo (swissALTI3D 0,5 m, swissBUILDINGS3D 3.0, swissTLM3D), emprise rectangulaire, et écrit `data/manifest.json` (licence, millésime, URL, tuile, taille, SHA-256) et `data/inventory.json` (un enregistrement par objet swissBUILDINGS3D : UUID, genre, emprise, hauteurs, origine et année de saisie ; EGID absent des tuiles 2020 utilisées, laissé vide).

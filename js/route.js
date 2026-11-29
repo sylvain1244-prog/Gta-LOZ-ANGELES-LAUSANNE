@@ -2,8 +2,11 @@
 // recherche A* (en voiture : routes carrossables seulement, à pied : tout le réseau),
 // tracé sur la mini-carte, la grande carte et au sol devant la voiture.
 import { THREE, scene } from './core.js';
-import { W, groundAt } from './world.js';
+import { W, groundAt, inPlay } from './world.js';
 
+// V12.1 : le joueur est bloqué à 40 m du bord de la zone jouable ; le GPS ne passe que par des routes à moins de 30 m
+// (sinon, depuis le Pont Bessières, l'itinéraire filait par la rue Caroline, hors carte)
+const EDGE = 30;
 const N = [], C = 3; // nœuds { x, z, car, adj: [[j, len, car]] }
 let grid = null;
 function key(x, z) { return Math.floor(x / C) + ',' + Math.floor(z / C); }
@@ -30,11 +33,12 @@ export function buildRouteGraph() {
   for (const r of W.roads) {
     let prev = -1;
     // sommets + points intermédiaires tous les 12 m (pour raccrocher les jonctions en T)
+    const put = (x, z) => { if (!inPlay(x, z, EDGE)) { prev = -1; return; } const i = nodeAt(x, z, r.car); if (prev >= 0) link(prev, i, r.car); prev = i; };
     for (let k = 0; k < r.p.length; k++) {
       const [x, z] = r.p[k];
       if (k) { const [ax, az] = r.p[k - 1], l = Math.hypot(x - ax, z - az), n = Math.floor(l / 12);
-        for (let s = 1; s <= n; s++) { const t = s / (n + 1), i = nodeAt(ax + (x - ax) * t, az + (z - az) * t, r.car); link(prev, i, r.car); prev = i; } }
-      const i = nodeAt(x, z, r.car); if (prev >= 0) link(prev, i, r.car); prev = i;
+        for (let s = 1; s <= n; s++) { const t = s / (n + 1); put(ax + (x - ax) * t, az + (z - az) * t); } }
+      put(x, z);
     }
   }
   // bouts de route isolés : raccord au nœud le plus proche (jusqu'à 7 m)
