@@ -3,7 +3,7 @@
 // Le sol et les murs de la salle sont branchés sur groundAt / solidAt via W.inside (voir world.js).
 import { THREE, scene, $ } from './core.js';
 import { W, terrainH, solidAt, groundRing } from './world.js';
-import { makeHuman, animate } from './human.js';
+import { makeHuman, bakeHuman, animate } from './human.js';
 import { S, addMoney, save } from './game.js';
 import { PL } from './mission.js';
 import { WANTED } from './wanted.js';
@@ -34,7 +34,7 @@ function box(R, w, h, d, c, x, y, z, o = {}, solid = false) {
   return m;
 }
 function cyl(R, r, h, c, x, y, z, o = {}, solid = false) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 14), mat(c, o)); m.position.set(x, y + h / 2, z); R.g.add(m); if (solid) R.solids.push([x - r - .25, x + r + .25, z - r - .25, z + r + .25]); return m; }
-function npc(R, look, x, z, h, anim) { const hm = makeHuman(look); hm.g.position.set(x, 0, z); hm.g.rotation.y = h; R.g.add(hm.g); R.npcs.push({ hm, anim }); }
+function npc(R, look, x, z, h, anim) { const hm = bakeHuman(makeHuman(look)); hm.g.position.set(x, 0, z); hm.g.rotation.y = h; R.g.add(hm.g); R.npcs.push({ hm, anim }); }
 const LK = (o) => Object.assign({ skin: 1, hair: 0, hairCol: 0, beard: 0, build: 1, outfit: 0, shoes: 0, watch: false, chain: false, body: 0, hat: 0, glasses: 0, face: true }, o);
 
 function table(R, x, z, c = 0x5a3a24, chairs = 4) {

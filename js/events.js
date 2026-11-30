@@ -2,7 +2,7 @@
 // Un seul événement à la fois, jamais pendant une quête, un contrat, un petit boulot ou une prise de ruelle.
 import { THREE, scene, rand, pick } from './core.js';
 import { W, edgePoint, groundAt, inPlay } from './world.js';
-import { makeHuman, animate } from './human.js';
+import { makeHuman, bakeHuman, animate } from './human.js';
 import { S, addMoney, addRep } from './game.js';
 import { rewardMul } from './chars.js';
 import { addWanted } from './wanted.js';
@@ -22,7 +22,7 @@ const free = () => !A.busy() && !job && !__gang.capture && !__gang.attack && !A.
 
 function startThief() {
   const pl = A.pl, q = walkNear(pl.x, pl.z, 25, 60); if (!q) return false;
-  const hm = makeHuman({ skin: rand(0, 6) | 0, hair: 2, hairCol: 0, beard: 0, build: 0, outfit: 2, shoes: 2, watch: false, chain: false });
+  const hm = bakeHuman(makeHuman({ skin: rand(0, 6) | 0, hair: 2, hairCol: 0, beard: 0, build: 0, outfit: 2, shoes: 2, watch: false, chain: false }));
   hm.g.position.set(q.x, q.y, q.z); scene.add(hm.g);
   ev = { type: 'vol', t: 70, hm, e: q.e, s: q.t, dir: 1, x: q.x, z: q.z, caught: false, txt: '' };
   A.toast('Au voleur ! Un pickpocket file avec un sac. Rattrape-le à pied.', true); return true;

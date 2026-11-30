@@ -4,8 +4,8 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { WORLD, ENVTEX } from './materials.js';
 import { W, b64buf } from './world.js';
 
-export const ENV = { hour: 21.5, speed: 1 / 60, weather: 'clair', weatherT: 420, names: { clair: 'Dégagé', brouillard: 'Brouillard', pluie: 'Pluie', orage: 'Orage' } };
-let sun, hemi, sky, skyU, rain, stars, flashT = 0;
+export const ENV = { hour: 21.5, speed: 1 / 60, weather: 'clair', weatherT: 420, names: { clair: 'Dégagé', brouillard: 'Brouillard', pluie: 'Pluie', orage: 'Orage', neige: 'Neige' } };
+let sun, hemi, sky, skyU, rain, snow, stars, flashT = 0;
 
 export function buildEnv() {
   hemi = new THREE.HemisphereLight(0x9fb8d8, 0x2a2620, 0.5); scene.add(hemi);
@@ -37,6 +37,10 @@ export function buildEnv() {
   for (let i = 0; i < 3000; i++) { const x = (Math.random() - .5) * 80, y = Math.random() * 40, z = (Math.random() - .5) * 80; rp.set([x, y, z, x + .1, y - .7, z], i * 6); }
   rg.setAttribute('position', new THREE.BufferAttribute(rp, 3));
   rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0x9fb4c8, transparent: true, opacity: .35 })); rain.visible = false; rain.frustumCulled = false; scene.add(rain);
+  // V19 : neige : flocons en points autour de la caméra, chute lente et dérive
+  { const g = new THREE.BufferGeometry(), n = 2600, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) p.set([(Math.random() - .5) * 70, Math.random() * 36, (Math.random() - .5) * 70], i * 3);
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    snow = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: .13, transparent: true, opacity: .9, depthWrite: false })); snow.visible = false; snow.frustumCulled = false; scene.add(snow); }
   // HDRI de nuit au bord du Léman (Poly Haven, CC0) pour les reflets ; repli silencieux si absent
   fetch('assets/hdri/clarens_night_02_1k.hdr.b64.txt').then(r => r.text()).then(t64 => URL.createObjectURL(new Blob([b64buf(t64)]))).then(u => new RGBELoader().load(u, t => {
     const pm = new THREE.PMREMGenerator(renderer); ENVTEX.tex = pm.fromEquirectangular(t).texture; t.dispose(); pm.dispose();
@@ -63,10 +67,10 @@ export function setWeather(w) { ENV.weather = w; ENV.weatherT = 240 + Math.rando
 export function updateEnv(dt, focus) {
   ENV.hour = (ENV.hour + dt * ENV.speed) % 24;
   ENV.weatherT -= dt;
-  if (ENV.weatherT <= 0) setWeather(['clair', 'clair', 'clair', 'brouillard', 'pluie', 'orage'][Math.random() * 6 | 0]);
+  if (ENV.weatherT <= 0) setWeather(['clair', 'clair', 'clair', 'brouillard', 'pluie', 'orage', 'neige'][Math.random() * 7 | 0]);
   const [top, bot, sc, si, night] = sample(ENV.hour);
-  const wet = ENV.weather === 'pluie' || ENV.weather === 'orage', fogW = ENV.weather === 'brouillard';
-  const dim = wet ? .55 : fogW ? .7 : 1;
+  const wet = ENV.weather === 'pluie' || ENV.weather === 'orage', fogW = ENV.weather === 'brouillard', snowW = ENV.weather === 'neige';
+  const dim = wet ? .55 : fogW ? .7 : snowW ? .8 : 1;
   skyU.top.value.copy(top).multiplyScalar(dim); skyU.bot.value.copy(bot).multiplyScalar(dim);
   // course du soleil (au sud, au-dessus du Léman) ; la nuit la lune prend le relais
   const a = (ENV.hour - 6) / 12 * Math.PI, up = Math.sin(a);
@@ -77,15 +81,17 @@ export function updateEnv(dt, focus) {
   hemi.intensity = lerp(1.35, .62, night) * dim; hemi.color.copy(top).lerp(C(0xffffff), .5);
   WORLD.night.value = night; WORLD.time.value += dt;
   WORLD.wet.value = clamp(WORLD.wet.value + (wet ? dt / 20 : -dt / 90), 0, 1);
+  WORLD.snow.value = clamp(WORLD.snow.value + (snowW ? dt / 60 : -dt / 120), 0, 1); // la neige tient puis fond
   stars.material.opacity = night * (wet || fogW ? .1 : .9);
   scene.fog.color.copy(bot).multiplyScalar(fogW ? 1.3 : .9);
-  scene.fog.density = fogW ? .009 : wet ? .0038 : .0014;
+  scene.fog.density = fogW ? .009 : wet ? .0038 : snowW ? .0045 : .0014;
   renderer.toneMappingExposure = lerp(1.0, 1.1, night);
   if (W.farWin) { W.farWin.visible = night > .3; W.farWin.material.opacity = night * .8; }
   if (W.lampMeshes) { W.lampMeshes[1].visible = night > .3; W.lampMeshes[0].material.emissiveIntensity = night > .3 ? 2.2 : .1; }
   if (W.alps) W.alps.material.color.setScalar(lerp(1, .18, night) * dim);
   sky.position.copy(camera.position); stars.position.copy(camera.position);
   rain.visible = wet && !W.inside; if (rain.visible) { rain.position.set(camera.position.x, camera.position.y - 20, camera.position.z); rain.position.y -= (WORLD.time.value * 30) % 0.7; }
+  snow.visible = snowW && !W.inside; if (snow.visible) { const t = WORLD.time.value; snow.position.set(camera.position.x + Math.sin(t * .4) * 1.5, camera.position.y - 12 - (t * 1.6) % 12, camera.position.z + Math.cos(t * .3) * 1.5); }
   // orage : éclairs
   if (ENV.weather === 'orage') { flashT -= dt; if (flashT < 0) { flashT = 4 + Math.random() * 9; hemi.intensity = 4; } }
 }

@@ -81,3 +81,34 @@ GPS : graphe limité à la zone jouable (EDGE 30 m dans js/route.js). playBox é
 
 ## V13 (2026-11-29)
 Vie de rue : js/streetlife.js (appelé par buildUrban), utilise W.facades.awn / .cands / .bal. LIFE.spots = positions des terrasses (tests). La préversion V20 externe est basée sur une version antérieure à la V11 : ne jamais la fusionner telle quelle (elle remplace immersion.js et les données V12).
+
+## V14 (2026-11-30) — Grand Lausanne
+- Données : `tools/import_geodata.py` avec REGIONS (3 rectangles), sortie gzip+base64 (`meta.gz`), `buildings.bin` à en-tête 12 octets (n négatif, OX, OZ). Lire via `W.bldD` (jamais `W.bld` directement).
+- Murs swissBUILDINGS3D en TIN : lus par `wkt_polys` (CSV WKT d'ogr2ogr), ne plus repasser par GeoJSON.
+- Zones jouables : `W.pboxes`, `inPlay` (union), `clampPlay`, `isLake`. `W.pbox` = boîte englobante (cartes).
+- Rendu : `updateCells(camera.position)` toutes les 0,25 s (cellules bâtiments/routes, relief fin à la demande, `splitInstances`, masquage des objets posés au-delà de 420 m ; `userData.keepFar` pour les exceptions).
+- Personnages de foule : `bakeHuman(makeHuman(look))` (1 SkinnedMesh). Ne pas cuire le joueur (dressHuman modifie ses pièces).
+- Passants/voitures relocalisés autour du joueur (`edgeNear` dans npc.js, `p.keep`/`c.keep` pour l'empêcher).
+- Sauvegarde : `backups/v13/` dans le dossier projet.
+
+## V15 (2026-11-30) — Ville vivante
+- `js/transit.js` : lignes TLZ (LINES, arrêts accrochés par nom de rue swissTLM3D), bus cinématiques sur `line.P` (pas dans CARS), `RIDE` (trajet bus/métro, le joueur est masqué, main.js saute updatePlayer), `transitPrompts` doit être appelé avant le test de la touche E (sinon promptFn est nul).
+- `js/names.js` : noms/métiers/répliques (personOf, talkLine), BRANDS (48 enseignes parodiques, jamais de logo), atlas 4×12 ; `LIFE.shops` (streetlife.js) liste les vitrines avec marque, utile pour l'empire.
+- `js/people.js` : E pour parler aux passants (`p.person`, `p.talkT`).
+- `route.js` exporte `pathBetween(ax, az, bx, bz, car)`. `vehicle.js` exporte `carLOD(c, near)`. `API.mapLayer(fn)` ajoute une couche à la grande carte.
+
+## V16 (2026-11-30) — Histoires
+- `js/story.js` : STORY (id, kind main/perso/heist, ch, giver, need, steps). Lieux SPOTS en repère local, vérifiés dans la zone jouable. `S.x.story = { done, choices }`. `beginById(id)` pour tester en console. `API.onBusted(fn)` appelé par busted().
+- Tests : le jeu headless tourne ~3 fois moins vite que le temps réel (dt plafonné à 0,05 s à 2 i/s) : attendre en conséquence.
+
+## V17 (2026-11-30) — Empire
+- `js/empire.js` : BIZ (tirés de LIFE.shops après buildUrban), ZONES (quartiers de DISTRICTS), `S.x.emp = { own, infl, ctrl, raidT }`. Raids seulement hors mission (story, c1m1, quêtes, contrat). `EMPIRE.influence(code, v)` ; `API.onRuelle` relie gangs.js à l'influence.
+
+## V18 (2026-11-30) — Combat et police
+- wanted.js : `WANTED.sx/sz/sr/out` (zone de recherche), `blocks`, `heli`, `testBlock()`. Patrouilles : `c.path` via `pathBetween`, une voiture recalculée toutes les 0,45 s.
+- weapons.js : `A.aimSpread()`, `A.onHit(head, kill)`, `A.coverMul(hx, hz)` fournis par main.js (aimSteady, coverAt).
+
+## V19 (2026-11-30) — Ambiance et tactile
+- `js/audio.js` : RADIO, radioToggle/Next, radioTick(dt, inCar), radioEnterCar (localStorage `loza-radio`), ambienceTick. Météo 'neige' dans env.js, uniform `WORLD.snow` dans materials.js.
+- main.js : OPT {sens,size,vib,inv} dans localStorage `loza-touch`, `buzz()`, classe `body.incar`. enterCar appelle `carLOD(c, true)`.
+- Reste à faire : test sur vrai S22 (tactile, performances, son), jouer toutes les missions une par une.

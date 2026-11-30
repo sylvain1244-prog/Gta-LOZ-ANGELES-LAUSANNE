@@ -18,19 +18,19 @@ export const SKILLS = { endurance: 'Endurance', conduite: 'Conduite', charisme: 
 export const S = {
   state: 'title', money: 1500, rank: 0, rep: { bl: 0, nc: 0, iw: 0, vs: 0, ng: 0, hs: 0 }, skills: { endurance: 0, conduite: 0, charisme: 0, negociation: 0 },
   xp: { endurance: 0, conduite: 0 }, look: { ...DEFAULT_LOOK }, mission: { id: 'c1m1', step: 0, done: [] }, side: { active: null, step: null, bonus: 0, done: [] }, eq: null, weap: null, phone: null, hp: 100, stamina: 100, log: [],
-  pos: null, carDamage: 0, ledger: [],
+  pos: null, carDamage: 0, ledger: [], x: {},
 };
 const KEY = 'loza-save-v1';
 export function save(pl, car) {
   try {
     S.pos = pl ? (pl.saveAt || { x: pl.x, z: pl.z }) : S.pos; S.carDamage = car ? car.damage : S.carDamage;
-    localStorage.setItem(KEY, JSON.stringify({ v: 1, money: S.money, rank: S.rank, rep: S.rep, skills: S.skills, xp: S.xp, look: S.look, ch: S.ch, mission: S.mission, side: S.side, eq: S.eq, weap: S.weap, phone: S.phone, ru: S.ru, gr: S.gr, career: S.career, pos: S.pos, carDamage: S.carDamage, ledger: S.ledger.slice(-30), t: Date.now() }));
+    localStorage.setItem(KEY, JSON.stringify({ v: 1, money: S.money, rank: S.rank, rep: S.rep, skills: S.skills, xp: S.xp, look: S.look, ch: S.ch, mission: S.mission, side: S.side, eq: S.eq, weap: S.weap, phone: S.phone, ru: S.ru, gr: S.gr, career: S.career, x: S.x, pos: S.pos, carDamage: S.carDamage, ledger: S.ledger.slice(-30), t: Date.now() }));
     return true;
   } catch (e) { return false; }
 }
 export function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.v === 1 ? s : null; } catch (e) { return null; } }
 export function wipe() { try { localStorage.removeItem(KEY); } catch (e) {} }
-export function apply(s) { Object.assign(S, { ch: s.ch || 'alanovic', money: s.money, rank: s.rank, rep: { ...S.rep, ...s.rep }, skills: { ...S.skills, ...s.skills }, xp: { ...S.xp, ...s.xp }, look: { ...DEFAULT_LOOK, ...s.look }, mission: s.mission, side: s.side || { active: null, step: null, bonus: 0, done: [] }, eq: s.eq || null, weap: s.weap || null, phone: s.phone || null, ru: s.ru || null, gr: s.gr || null, career: s.career || null, pos: s.pos, carDamage: s.carDamage || 0, ledger: s.ledger || [] }); }
+export function apply(s) { Object.assign(S, { ch: s.ch || 'alanovic', money: s.money, rank: s.rank, rep: { ...S.rep, ...s.rep }, skills: { ...S.skills, ...s.skills }, xp: { ...S.xp, ...s.xp }, look: { ...DEFAULT_LOOK, ...s.look }, mission: s.mission, side: s.side || { active: null, step: null, bonus: 0, done: [] }, eq: s.eq || null, weap: s.weap || null, phone: s.phone || null, ru: s.ru || null, gr: s.gr || null, career: s.career || null, x: s.x || {}, pos: s.pos, carDamage: s.carDamage || 0, ledger: s.ledger || [] }); }
 
 export function addMoney(v, why) { S.money += v; S.ledger.push({ v, why, t: Date.now() }); }
 export function addRep(f, v) { S.rep[f] = clamp((S.rep[f] || 0) + v, -100, 100); }
@@ -38,7 +38,7 @@ export function skillUp(k, v = 1) { S.skills[k] = clamp(S.skills[k] + v, 0, 10);
 export function promote(to, toast) { if (to > S.rank) { S.rank = to; toast && toast('Promotion : ' + RANKS[to]); } }
 // promotion automatique : réputation + missions accomplies
 export function checkRank(toast) {
-  const best = Math.max(...Object.values(S.rep)), n = S.mission.done.length;
+  const best = Math.max(...Object.values(S.rep)), n = S.mission.done.length + (S.x?.story?.done?.length || 0) * 2; // V16 : les missions d'histoire comptent double
   const need = [[0, 0], [1, 10], [3, 25], [6, 40], [10, 55], [15, 65], [22, 75], [30, 85], [36, 92], [40, 100]];
   let r = 0; need.forEach(([m, rep], i) => { if (n >= m && best >= rep) r = i; });
   promote(r, toast);

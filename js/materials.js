@@ -4,7 +4,7 @@ import { THREE, renderer, Q } from './core.js';
 const loader = new THREE.TextureLoader();
 export const MAT_STATE = { loaded: 0, failed: 0, total: 0 };
 export const ENVTEX = { tex: null };
-export const WORLD = { wet: { value: 0.0 }, night: { value: 1.0 }, time: { value: 0 } };
+export const WORLD = { wet: { value: 0.0 }, night: { value: 1.0 }, time: { value: 0 }, snow: { value: 0.0 } };
 
 function tex(role, map, scale, srgb) {
   MAT_STATE.total++;
@@ -25,12 +25,12 @@ float lzH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float lzN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lzH(i),lzH(i+vec2(1,0)),f.x),mix(lzH(i+vec2(0,1)),lzH(i+vec2(1,1)),f.x),f.y);}
 float lzF(vec2 p){return lzN(p)*.5+lzN(p*2.13)*.25+lzN(p*4.7)*.125;}
 `;
-function grime(m, { dirt = 0.25, wetGloss = 0.0, streaks = false } = {}) {
+function grime(m, { dirt = 0.25, wetGloss = 0.0, streaks = false, snow = wetGloss > 0 } = {}) {
   m.onBeforeCompile = sh => {
-    sh.uniforms.uWet = WORLD.wet;
+    sh.uniforms.uWet = WORLD.wet; sh.uniforms.uSnow = WORLD.snow;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;uniform float uWet;' + NOISE)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;uniform float uWet;uniform float uSnow;' + NOISE)
       .replace('#include <map_fragment>', `#include <map_fragment>
         float gN=lzF(vWP.xz*.08+vWP.y*.05);
         diffuseColor.rgb*=mix(1.,.62,${dirt.toFixed(2)}*smoothstep(.35,.9,gN));
@@ -38,9 +38,10 @@ function grime(m, { dirt = 0.25, wetGloss = 0.0, streaks = false } = {}) {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         float puddle=smoothstep(.52,.62,lzF(vWP.xz*.05+3.1));
         roughnessFactor=mix(roughnessFactor,mix(roughnessFactor*.55,.06,puddle),uWet*${wetGloss.toFixed(2)});
-        diffuseColor.rgb*=mix(1.,.72,uWet*${wetGloss.toFixed(2)}*.6);`);
+        diffuseColor.rgb*=mix(1.,.72,uWet*${wetGloss.toFixed(2)}*.6);
+        ${snow ? 'float snowC=uSnow*smoothstep(.25,.7,lzF(vWP.xz*.35)+uSnow*.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.92,.96),snowC*.9);roughnessFactor=mix(roughnessFactor,.85,snowC);' : ''}`);
   };
-  m.customProgramCacheKey = () => 'grime' + dirt + wetGloss + streaks;
+  m.customProgramCacheKey = () => 'grime' + dirt + wetGloss + streaks + snow;
   return m;
 }
 
@@ -63,7 +64,7 @@ export function buildMaterials() {
   MAT.sidewalk = pbr('sidewalk', 3, { dirt: .3, wetGloss: .7 });
   MAT.trottoir = pbr('sidewalk', 1.6, { color: 0xd4d0c8, dirt: .3, wetGloss: .7, offset: true });
   MAT.path = pbr('sidewalk', 2, { color: 0xd8d0c0, dirt: .3, wetGloss: .6, offset: true });
-  MAT.grass = pbr('grass', 4, { dirt: .1 });
+  MAT.grass = pbr('grass', 4, { dirt: .1, snow: true });
   MAT.plaster = pbr('plaster', 4, { side: THREE.DoubleSide, vertexColors: true, dirt: .18, streaks: true });
   MAT.molasse = pbr('molasse', 3, { side: THREE.DoubleSide, color: 0xe6dfc4, vertexColors: true, dirt: .3, streaks: true, normal: 1.2 });
   MAT.rooftile = pbr('rooftile', 3, { side: THREE.DoubleSide, color: 0xd88a6a, dirt: .35 });

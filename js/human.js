@@ -157,3 +157,41 @@ export function animate(h, state, dt, speedMul = 1) {
   if (h.eyes && h.eyes.length) { h.blinkT += dt; if (h.blinkT > h.nextBlink + .16) { h.blinkT = 0; h.nextBlink = 2 + Math.random() * 4; } const bl = h.blinkT - h.nextBlink; for (const e of h.eyes) e.scale.y = bl >= 0 ? Math.max(.08, 1 - Math.sin(Math.min(1, bl / .16) * Math.PI)) : 1; }
   if (h.mouth) { const sp = state === 'talk' || state.startsWith('talk'); h.mouth.scale.y = lerp(h.mouth.scale.y, sp ? h.mouthS * (1 + Math.abs(Math.sin(h.ph * 12)) * 2.2) : h.mouthS, k); }
 }
+
+// V14 : « cuisson » d'un personnage de foule : toutes les pièces (30 à 45 maillages) deviennent un seul maillage skinné
+// à couleurs de sommets ; les articulations (groupes) servent d'os, donc animate() et le clignement marchent sans changement.
+// Un passant = 1 appel de rendu au lieu d'environ 40 (la carte agrandie garde beaucoup de monde autour du joueur).
+const BAKE_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, side: THREE.DoubleSide });
+export function bakeHuman(h) {
+  const g = h.g, pos0 = g.position.clone(), rot0 = g.rotation.clone();
+  g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
+  const bones = [], bi = new Map(), parts = [], keep = new Set([h.phone]);
+  const boneOf = o => { if (!bi.has(o)) { bi.set(o, bones.length); bones.push(o); } return bi.get(o); };
+  g.traverse(o => {
+    if (!o.isMesh || keep.has(o) || o.isSkinnedMesh) return;
+    let p = o.parent; while (p && p.isMesh) p = p.parent;
+    // la bouche (mise à l'échelle quand le personnage parle) est son propre os
+    parts.push({ o, b: boneOf(o === h.mouth ? o : p) });
+  });
+  if (!parts.length) { g.position.copy(pos0); g.rotation.copy(rot0); return h; }
+  let nv = 0; const geos = parts.map(({ o, b }) => { let ge = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); ge = ge.applyMatrix4(o.matrixWorld); nv += ge.attributes.position.count; return { ge, b, c: (Array.isArray(o.material) ? o.material[0] : o.material).color || new THREE.Color(0x888888) }; });
+  const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), SI = new Uint16Array(nv * 4), SW = new Float32Array(nv * 4);
+  let k = 0;
+  for (const { ge, b, c } of geos) {
+    if (!ge.attributes.normal) ge.computeVertexNormals();
+    const p = ge.attributes.position, n = ge.attributes.normal;
+    for (let i = 0; i < p.count; i++, k++) { P.set([p.getX(i), p.getY(i), p.getZ(i)], k * 3); N.set([n.getX(i), n.getY(i), n.getZ(i)], k * 3); C.set([c.r, c.g, c.b], k * 3); SI[k * 4] = b; SW[k * 4] = 1; }
+    ge.dispose();
+  }
+  const G = new THREE.BufferGeometry();
+  G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  G.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
+  for (const { o } of parts) { o.visible = false; if (o !== h.mouth && !o.children.length) o.parent.remove(o); }
+  const sk = new THREE.SkinnedMesh(G, BAKE_MAT); sk.castShadow = true;
+  g.add(sk); g.updateMatrixWorld(true);
+  sk.bind(new THREE.Skeleton(bones), sk.matrixWorld);
+  sk.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.3); sk.frustumCulled = true;
+  h.baked = sk;
+  g.position.copy(pos0); g.rotation.copy(rot0);
+  return h;
+}

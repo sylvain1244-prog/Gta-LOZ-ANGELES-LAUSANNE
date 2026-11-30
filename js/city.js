@@ -2,7 +2,7 @@
 // adaptés aux vrais lieux de la zone pilote.
 import { THREE, scene, rand, pick } from './core.js';
 import { W, edgePoint, groundAt, inPlay } from './world.js';
-import { makeHuman, animate } from './human.js';
+import { makeHuman, bakeHuman, animate } from './human.js';
 import { S, addMoney } from './game.js';
 import { PL } from './mission.js';
 import { rewardMul } from './chars.js';
@@ -44,7 +44,7 @@ function free() { return !S.mission.id && !A.busy(); }
 function spawnGiver() {
   const pl = A.pl, q = walkPointNear(pl.x, pl.z, 30, 160); if (!q || GIVERS.some(g => Math.hypot(g.x - q.x, g.z - q.z) < 60)) return;
   const type = pick(['colis', 'dette']);
-  const hm = makeHuman({ skin: rand(0, 6) | 0, hair: rand(0, 4) | 0, hairCol: rand(0, 5) | 0, beard: 0, build: 1, outfit: type === 'colis' ? 3 : 1, shoes: 1, watch: false, chain: false });
+  const hm = bakeHuman(makeHuman({ skin: rand(0, 6) | 0, hair: rand(0, 4) | 0, hairCol: rand(0, 5) | 0, beard: 0, build: 1, outfit: type === 'colis' ? 3 : 1, shoes: 1, watch: false, chain: false }));
   hm.g.position.set(q.x, q.y, q.z); scene.add(hm.g);
   const mark = new THREE.Mesh(new THREE.OctahedronGeometry(.22), new THREE.MeshBasicMaterial({ color: 0xe9b44c })); mark.position.y = 2.25; hm.g.add(mark);
   GIVERS.push({ hm, mark, x: q.x, z: q.z, type, t: 240 });
@@ -64,7 +64,7 @@ function takeJob(g) {
   const p = walkPointNear(pl.x, pl.z, 120, 380) || walkPointNear(pl.x, pl.z, 60, 500);
   if (g.type === 'colis') { const d = Math.hypot(p.x - pl.x, p.z - pl.z); job = { type: 'colis', x: p.x, z: p.z, t: Math.round(d / 5 + 35), reward: Math.round(100 + d * .8) }; A.setObjective('Livre le colis avant la fermeture', 'Petit boulot'); }
   else {
-    const hm = makeHuman({ skin: 0, hair: 0, hairCol: 2, beard: 0, build: 0, outfit: 3, shoes: 2, watch: true, chain: false }); hm.g.position.set(p.x, p.y, p.z); scene.add(hm.g);
+    const hm = bakeHuman(makeHuman({ skin: 0, hair: 0, hairCol: 2, beard: 0, build: 0, outfit: 3, shoes: 2, watch: true, chain: false })); hm.g.position.set(p.x, p.y, p.z); scene.add(hm.g);
     job = { type: 'dette', x: p.x, z: p.z, t: 180, reward: 200 + (rand(0, 7) | 0) * 50, npc: { hm, e: p.e, t: 0, dir: 1, run: false, x: p.x, z: p.z, y: p.y, caught: false } };
     A.setObjective('Récupère l’argent du mauvais payeur (il va courir)', 'Petit boulot');
   }

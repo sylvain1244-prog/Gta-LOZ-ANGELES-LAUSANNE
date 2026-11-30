@@ -115,6 +115,13 @@ export function makeCar(kind = 'valmont', color = 0x0d0f12) {
   return { g, chassis, shell, wheels, headM, tailM, smoke, paint, M };
 }
 
+// V15 : niveau de détail des voitures : au-delà de ~75 m, seuls la carrosserie et les vitres restent affichées
+// (2 appels de dessin au lieu d'environ 23), ce qui permet plus de circulation sur téléphone
+export function carLOD(c, near) {
+  if (c.lodNear === near || !c.chassis) return; c.lodNear = near;
+  for (const m of c.chassis.children) if (m !== c.shell && m.material !== MAT.glass) m.visible = near;
+  for (const w of c.wheels) w.visible = near;
+}
 export function spawnCar(kind, x, z, h, opts = {}) {
   const m = makeCar(kind, opts.color ?? MODELS[kind].col);
   scene.add(m.g);

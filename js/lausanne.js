@@ -23,11 +23,11 @@ export const SECTORS = [
     look: 'Immeubles bancaires en pierre de taille, toits mansardés en ardoise, église au centre du rond-point' },
   { id: 'montbenon', name: 'Montbenon et Chauderon', E: 2537620, N: 1152250, inMap: true,
     look: 'Esplanade en terrasse, Palais de Justice à dôme, Casino, belvédère sur le Léman' },
-  { id: 'gare', name: 'Gare et Sous-Gare', E: 2538180, N: 1151750, inMap: false,
+  { id: 'gare', name: 'Gare et Sous-Gare', E: 2538180, N: 1151750, inMap: true,
     look: 'Gare CFF 1916 en pierre claire, marquises vert foncé, immeubles bourgeois 1900' },
-  { id: 'ouchy', name: "Quais d'Ouchy", E: 2537750, N: 1150750, inMap: false,
+  { id: 'ouchy', name: "Quais d'Ouchy", E: 2537750, N: 1150750, inMap: true,
     look: 'Promenade ocre, palaces Belle Époque, Château d’Ouchy, bateaux à roues à aubes' },
-  { id: 'malley', name: 'Malley et Sébeillon', E: 2536300, N: 1152500, inMap: false,
+  { id: 'malley', name: 'Malley et Sébeillon', E: 2536300, N: 1152500, inMap: true,
     look: 'Halles industrielles, gare de marchandises, échangeur autoroutier' },
 ];
 
@@ -46,6 +46,13 @@ export const DISTRICTS = [
   { code: 5, name: 'Bel-Air', rect: [-430, -180, -170, 40] },
   { code: 6, name: 'Grand-Chêne', rect: [-430, -95, 235, 430] },
   { code: 7, name: 'Palud', rect: [-170, 300, -150, 150] },
+  // V14 : carte agrandie au sud (Gare, Sous-Gare, Ouchy) et à l'ouest (Sévelin, Prélaz, Malley)
+  { code: 10, name: 'Gare', rect: [-380, 120, 420, 660] },
+  { code: 11, name: 'Sous-Gare', rect: [-720, 170, 660, 1280] },
+  { code: 12, name: 'Ouchy', rect: [-760, 200, 1280, 1800] },
+  { code: 13, name: 'Sévelin', rect: [-1250, -740, -680, 40] },
+  { code: 14, name: 'Prélaz', rect: [-1850, -1250, -680, 40] },
+  { code: 15, name: 'Malley', rect: [-2600, -1850, -780, 40] },
 ];
 // style par quartier : part de façades en molasse, part de toits en ardoise, part de volets peints,
 // largeur des maisons (m, min et plage) le long d'une façade
@@ -60,7 +67,20 @@ export const STYLE = {
   7: { molasse: .2, slate: .3, shutters: .7, house: [7, 6] },
   8: { molasse: .7, slate: .6, shutters: .35, house: [18, 14] },
   9: { molasse: .3, slate: .3, shutters: .3, house: [16, 12] },
+  10: { molasse: .55, slate: .55, shutters: .35, house: [16, 12] },
+  11: { molasse: .35, slate: .45, shutters: .6, house: [14, 10] },
+  12: { molasse: .4, slate: .5, shutters: .45, house: [22, 16] },
+  13: { molasse: .15, slate: .15, shutters: .3, house: [18, 14] },
+  14: { molasse: .1, slate: .25, shutters: .55, house: [15, 10] },
+  15: { molasse: .05, slate: .1, shutters: .2, house: [24, 20] },
 };
+// V14 : stations du métro M2 (arrêts officiels, repère local) du lac à la Riponne
+export const M2_STATIONS = [
+  { id: 'ouchy', name: 'Ouchy–Olympique', x: -474, z: 1592 }, { id: 'jordils', name: 'Jordils', x: -410, z: 1319 },
+  { id: 'delices', name: 'Délices', x: -361, z: 1087 }, { id: 'grancy', name: 'Grancy', x: -294, z: 765 },
+  { id: 'gare', name: 'Lausanne-Gare', x: -231, z: 468 }, { id: 'flon', name: 'Lausanne-Flon', x: -196, z: 190 },
+  { id: 'riponne', name: 'Riponne–M. Béjart', x: -43, z: -138 },
+];
 export function districtAt(x, z) {
   for (const d of DISTRICTS) {
     if (d.rect) { const [x0, x1, z0, z1] = d.rect; if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return d; }
@@ -81,4 +101,6 @@ export const FOUNTAINS = [
 // grands axes parcourus par les trolleybus TL (lignes aériennes doubles)
 export const TROLLEY_STREETS = new Set(['Rue du Grand-Pont', 'Rue Centrale', 'Place Saint-François', 'Rue de Genève', 'Rue Neuve',
   "Avenue de l'Université", 'Avenue Benjamin-Constant', 'Rue de la Paix', 'Place Bel-Air', 'Rue William-Haldimand', 'Pont Charles-Bessières',
-  'Rue Pierre-Viret', 'Rue Saint-Laurent', 'Avenue de Montbenon', 'Rue du Grand-Chêne']);
+  'Rue Pierre-Viret', 'Rue Saint-Laurent', 'Avenue de Montbenon', 'Rue du Grand-Chêne',
+  // V14 : nouvelles lignes de la carte agrandie
+  'Avenue de la Gare', 'Place de la Gare', "Avenue d'Ouchy", 'Avenue de Morges', 'Avenue de Provence', 'Avenue de Cour', 'Avenue de Rhodanie', 'Avenue du Théâtre', 'Rue du Petit-Chêne']);

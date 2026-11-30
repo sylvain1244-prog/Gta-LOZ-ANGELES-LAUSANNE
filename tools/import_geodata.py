@@ -32,8 +32,12 @@ os.makedirs(CACHE, exist_ok=True); os.makedirs(OUT, exist_ok=True)
 
 E0, N0, H0 = 2538150.0, 1152600.0, 450.0
 # emprise rendue (repère local, x vers l'est, z vers le sud) et zone jouable
-X0, X1, Z0, Z1 = -900.0, 400.0, -400.0, 450.0
-PX0, PX1, PZ0, PZ1 = -760.0, 340.0, -250.0, 320.0
+# V14 : emprise agrandie (Gare, Sous-Gare, Ouchy au sud ; Chauderon -> Malley à l'ouest)
+X0, X1, Z0, Z1 = -2600.0, 400.0, -760.0, 1900.0
+# zones jouables (rectangles réunis) : centre V12, couloir sud Gare-Ouchy, couloir ouest Chauderon-Malley
+REGIONS = [(-760.0, 340.0, -250.0, 320.0), (-720.0, 170.0, 320.0, 1760.0), (-2480.0, -740.0, -640.0, -100.0)]
+PX0, PX1 = min(r[0] for r in REGIONS), max(r[1] for r in REGIONS)
+PZ0, PZ1 = min(r[2] for r in REGIONS), max(r[3] for r in REGIONS)
 GRID = 2.0
 STAC = 'https://data.geo.admin.ch/api/stac/v0.9/collections/'
 UA = {'User-Agent': 'lozangeles-geodata-importer'}
@@ -97,6 +101,11 @@ print('relief', H.shape, float(H.min()), float(H.max()))
 with open(os.path.join(OUT, 'terrain.bin'), 'wb') as f:
     f.write(struct.pack('<4f2i2f', E0, N0, H0, GRID, nx, nz, X0, Z0))   # en-tête V12 : 32 octets
     f.write(np.round((H - H0) * 100).astype('<i2').tobytes())
+# V14 : fichiers binaires compressés (gzip) puis encodés en base64 : data/*.bin.b64.txt (décompressés par le navigateur)
+def pack(name):
+    import gzip, base64
+    raw = open(os.path.join(OUT, name), 'rb').read()
+    open(os.path.join(OUT, name + '.b64.txt'), 'w').write(base64.b64encode(gzip.compress(raw, 9)).decode())
 
 # ---------------------------------------------------------------- bâtiments swissBUILDINGS3D 3.0 (tuiles 2020 par feuille)
 gdbs = []
@@ -116,24 +125,49 @@ uuid_ix, inv = {}, {}
 def bid(u):
     if u not in uuid_ix: uuid_ix[u] = len(uuid_ix)
     return uuid_ix[u]
+def wkt_polys(w):
+    # V14 : lecteur WKT minimal (POLYGON Z, MULTIPOLYGON Z, TIN Z, POLYHEDRALSURFACE Z) : anneaux extérieurs seulement.
+    # GDAL ne sait pas convertir les murs livrés en TIN vers GeoJSON (géométrie nulle) : on lit le WKT nous-mêmes.
+    out, depth, start, ring_ix = [], 0, None, 0
+    body = w[w.index('('):]
+    for i, ch in enumerate(body):
+        if ch == '(':
+            depth += 1; start = i + 1
+            if depth == 2: ring_ix = 0
+        elif ch == ')':
+            if start is not None:
+                is_ext = ring_ix == 0
+                ring_ix += 1
+                if is_ext and depth >= 2:
+                    pts = [tuple(float(v) for v in q.split()) for q in body[start:i].split(',') if q.strip()]
+                    if len(pts) >= 4: out.append(Polygon(pts))
+                start = None
+            depth -= 1
+    return shapely.geometry.MultiPolygon(out) if out else None
 def layer(name):
-    # la géodatabase livre des MultiPatch : ogr2ogr (GDAL) les convertit en polygones 3D, découpés à l'emprise
+    # la géodatabase livre des MultiPatch (TIN ou multipolygones) : ogr2ogr (GDAL) les écrit en WKT, découpés à l'emprise
+    import csv
+    csv.field_size_limit(1 << 30)
     feats = []
     for g in gdbs:
-        out = os.path.join(CACHE, name + '.geojson')
+        out = os.path.join(CACHE, name + '.csv')
         if os.path.exists(out): os.remove(out)
-        subprocess.check_call(['ogr2ogr', '-f', 'GeoJSON', '-spat', str(e_min), str(n_min), str(e_max), str(n_max),
-                               '-nlt', 'MULTIPOLYGONZ', '-skipfailures', out, g, name], stderr=subprocess.DEVNULL)
-        for f in json.load(open(out))['features']:  # GeoJSON classique : coordonnées LV95 conservées
-            if f.get('geometry'): feats.append((f['properties'], shapely.geometry.shape(f['geometry'])))
+        subprocess.check_call(['ogr2ogr', '-f', 'CSV', '-lco', 'GEOMETRY=AS_WKT', '-spat', str(e_min), str(n_min), str(e_max), str(n_max),
+                               '-skipfailures', out, g, name], stderr=subprocess.DEVNULL)
+        for row in csv.DictReader(open(out, newline='')):
+            w = row.pop('WKT', None) or row.pop('SHAPE', '')
+            if not w or '(' not in w: continue
+            geom = wkt_polys(w)
+            if geom is not None: feats.append((row, geom))
     return feats
 def polys(g):
     if g.geom_type == 'Polygon': return [g]
     if hasattr(g, 'geoms'): return [p for q in g.geoms for p in polys(q)]
     return []
-def inplay(x, z, m): return PX0 - m <= x <= PX1 + m and PZ0 - m <= z <= PZ1 + m
+def inplay(x, z, m): return any(r[0] - m <= x <= r[1] + m and r[2] - m <= z <= r[3] + m for r in REGIONS)
 def loc(q): return (q[0] - E0, q[2] - H0, -(q[1] - N0))
 roof, wall = layer('Roof'), layer('Wall')
+OX, OZ = round((X0 + X1) / 2), round((Z0 + Z1) / 2)   # V14 : positions en int16 au 1/20 m, relatives au centre (±1638 m)
 verts = []
 for surf, feats in ((0, roof), (1, wall)):
     for props, g in feats:
@@ -149,16 +183,18 @@ for surf, feats in ((0, roof), (1, wall)):
                 x, y, z = loc(q); e['bb'] = [min(e['bb'][0], x), max(e['bb'][1], x), min(e['bb'][2], z), max(e['bb'][3], z)]; e['h'] = [min(e['h'][0], y), max(e['h'][1], y)]
             for t in ([pts[0], pts[i], pts[i + 1]] for i in range(1, len(pts) - 1)):
                 cx = sum(q[0] for q in t) / 3 - E0; cz = -(sum(q[1] for q in t) / 3 - N0)
-                if not (X0 <= cx <= X1 and Z0 <= cz <= Z1): continue
+                if not (X0 <= cx <= X1 and Z0 <= cz <= Z1) or not inplay(cx, cz, 160): continue   # V14 : décor seulement autour des zones
                 core = 1 if inplay(cx, cz, 30) else 0
                 for q in t:
                     x, y, z = loc(q)
-                    verts.append((round(x * 20), round(y * 20), round(z * 20), b & 0xffff, k | (surf << 2) | (core << 3)))
+                    verts.append((round((x - OX) * 20), round(y * 20), round((z - OZ) * 20), b & 0xffff, k | (surf << 2) | (core << 3)))
 print('sommets bâtiments', len(verts), 'bâtiments', len(uuid_ix))
+pack('terrain.bin')
 arr = np.array(verts, dtype=np.int32)
 with open(os.path.join(OUT, 'buildings.bin'), 'wb') as f:
-    f.write(struct.pack('<i', len(verts)))
+    f.write(struct.pack('<i2f', -len(verts), OX, OZ))   # V14 : n négatif = en-tête avec origine (OX, OZ) des positions
     f.write(arr[:, 0:3].astype('<i2').tobytes()); f.write(arr[:, 3].astype('<u2').tobytes()); f.write(arr[:, 4].astype('<u1').tobytes())
+pack('buildings.bin')
 
 # empreintes de collision : union des toits projetés, par bâtiment, dans la zone jouable
 parts, tops, bases = {}, {}, {}
@@ -205,11 +241,12 @@ for f in res:
     p = f['properties']; w = WIDTH.get(p['objektart'], 3.0)
     car = p['objektart'] in (20, 9, 10, 8) and p['verkehrsbeschraenkung'] == 100
     for line in f['geometry']['coordinates']:
+        if not any(inplay(x - E0, -(y - N0), 220) for x, y in line): continue   # V14 : routes autour des zones seulement
         roads.append({'n': p['strassenname'] or '', 'k': p['objektart'], 'w': w, 'car': car, 'p': [[round(x - E0, 2), round(-(y - N0), 2)] for x, y in line]})
 json.dump(roads, open(os.path.join(OUT, 'roads.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 print('routes', len(roads))
 json.dump({'E0': E0, 'N0': N0, 'H0': H0, 'play': max(-PX0, PX1, -PZ0, PZ1), 'ring': max(-X0, X1, -Z0, Z1), 'grid': GRID,
-           'bounds': [X0, X1, Z0, Z1], 'playBox': [PX0, PX1, PZ0, PZ1],
+           'bounds': [X0, X1, Z0, Z1], 'playBox': [PX0, PX1, PZ0, PZ1], 'playBoxes': [list(r) for r in REGIONS], 'gz': True,
            'sources': ['swissALTI3D', 'swissBUILDINGS3D 3.0', 'swissTLM3D'], 'attribution': '© swisstopo'}, open(os.path.join(OUT, 'meta.json'), 'w'), indent=1)
 json.dump(MANIFEST, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1, ensure_ascii=False)
 print('manifeste', len(MANIFEST['files']), 'fichiers')
