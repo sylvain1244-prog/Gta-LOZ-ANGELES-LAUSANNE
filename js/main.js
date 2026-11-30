@@ -68,7 +68,10 @@ async function boot() {
 const MAP_LAYERS = [], BUSTED_HOOKS = [];
 let empireOn = false;
 const API = {
-  mapLayer: f => MAP_LAYERS.push(f), onRuelle: r => { if (empireOn) EMPIRE.influence(districtAt(r.x, r.z).code, 10); }, onBusted: f => BUSTED_HOOKS.push(f),
+  mapLayer: f => MAP_LAYERS.push(f), night: () => WORLD.night.value,
+  aimSpread: () => 1 - .65 * Math.min(1, aimSteady / .9),
+  onHit: (head, kill) => { aimSteady *= .4; const c = $('cross'); c.classList.remove('hit', 'head'); void c.offsetWidth; c.classList.add(head ? 'head' : 'hit'); if (head) toast(kill ? 'Tir à la tête · neutralisé' : 'Tir à la tête'); },
+  coverMul: (hx, hz) => coverAt(hx, hz), onRuelle: r => { if (empireOn) EMPIRE.influence(districtAt(r.x, r.z).code, 10); }, onBusted: f => BUSTED_HOOKS.push(f),
   pl, places: {}, toast, prompt, hint, dialogOpen, snapToWalk, snapToCarRoad, clock: () => clockText(),
   setMarker: (x, z, c) => setMarker(x, z, c), marker: () => marker && marker.userData,
   setObjective: (t, label) => { objective = t || 'Explore Loz’Angeles'; $('obj').querySelector('small').textContent = label || 'Objectif'; renderObjective(); },
@@ -369,7 +372,10 @@ function drawMini() {
   drawRoute(c, (x, z) => [(x - pl.x) * MS, (z - pl.z) * MS], 5);
   for (const t of TRAFFIC) dot(t.x, t.z, '#7a8a96', 2.2);
   if (chaser) dot(chaser.x, chaser.z, '#5bb8dc', 4);
+  if (WANTED.level) { c.strokeStyle = WANTED.out ? '#3a6aff88' : '#ff304088'; c.lineWidth = 2.5 / k * 1.6; c.setLineDash([6, 5]); c.beginPath(); c.arc((WANTED.sx - pl.x) * MS, (WANTED.sz - pl.z) * MS, WANTED.sr * MS, 0, 7); c.stroke(); c.setLineDash([]); }
   for (const c of WANTED.cars) dot(c.x, c.z, T % .5 < .25 ? '#3a6aff' : '#ff3040', 4.5);
+  for (const b of WANTED.blocks) dot(b.x, b.z, '#ff3040', 6);
+  if (WANTED.heli) dot(WANTED.heli.x, WANTED.heli.z, '#ffffff', 5);
   for (const h of HOSTILES) if (!h.dead) dot(h.x, h.z, '#ff5a5a', 3.5);
   for (const d of DEALERS) if (d.x !== undefined) dot(d.x, d.z, '#ff9a5a', 4.5);
   for (const g of GIVERS) dot(g.x, g.z, '#e9b44c', 4);
@@ -425,6 +431,14 @@ function releaseAll() { for (const k in keys) keys[k] = false; for (const k in e
 addEventListener('blur', () => releaseAll());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); if (S.state === 'play') { save(pl, pl.car); if (!PHONE.open && !dialogOpen()) openPause(); } } });
 let firing = false, aiming = false, fireEdge = false;
+// V18 : visée stable (dispersion réduite) et couverture (mur, voiture entre toi et le tireur)
+let aimSteady = 0, prevYaw = 0, coverNow = 0;
+function coverAt(hx, hz) {
+  if (pl.car) return 1;
+  const dx = hx - pl.x, dz = hz - pl.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, y = pl.y + (pl.crouch ? .7 : 1.25);
+  for (const t of [.7, 1.2, 1.8]) { const x = pl.x + ux * t, z = pl.z + uz * t; if (solidAt(x, z, y)) return pl.crouch ? .12 : .4; for (const c of CARS) if (c !== pl.car && Math.hypot(c.x - x, c.z - z) < 1.6 && y < c.y + 1.4) return pl.crouch ? .15 : .55; }
+  return pl.crouch ? .75 : 1;
+}
 canvas.addEventListener('mousedown', e => { if (!locked || S.state !== 'play' || PHONE.open) return; if (e.button === 0) { firing = true; fireEdge = true; } if (e.button === 2) aiming = true; });
 addEventListener('mouseup', e => { if (e.button === 0) firing = false; if (e.button === 2) aiming = false; });
 addEventListener('contextmenu', e => e.preventDefault());
@@ -724,6 +738,13 @@ function frame(now) {
     if (RIDE.on) { $('prompt').classList.add('hidden'); promptFn = null; pl.x = RIDE.x; pl.z = RIDE.z; pl.y = RIDE.y; if (pl.hm) pl.hm.g.visible = false; } else updatePlayer(dt);
     missionTick(dt); updateChaser(dt); sideTick(dt, !!S.mission.id);
     weaponTick(dt); aimHold -= dt;
+    { const dy = Math.abs(Math.atan2(Math.sin(yaw - prevYaw), Math.cos(yaw - prevYaw))); prevYaw = yaw;
+      const still = !pl.car && (aiming || aimHold > 0 || TOUCH) && dy < .015 && Math.hypot(pl.x - (pl.lx ?? pl.x), pl.z - (pl.lz ?? pl.z)) < .02; pl.lx = pl.x; pl.lz = pl.z;
+      aimSteady = still ? aimSteady + dt : Math.max(0, aimSteady - dt * 3);
+      const cr = $('cross'), sc = (1.25 - .65 * Math.min(1, aimSteady / .9)).toFixed(2); if (cr._sc !== sc) { cr._sc = sc; cr.style.transform = 'scale(' + sc + ')'; }
+      // indicateur « à couvert » face au tireur alerté le plus proche
+      let hb = null, hd = 60; for (const h of HOSTILES) if (!h.dead && h.alert) { const d = Math.hypot(h.x - pl.x, h.z - pl.z); if (d < hd) { hd = d; hb = h; } }
+      coverNow = hb ? coverAt(hb.x, hb.z) : 1; const ce = $('cover'); if (ce) ce.classList.toggle('hidden', !(hb && coverNow < .6)); }
     const W0 = curWeapon(), trig = fireEdge || (firing && W0.auto) || (TB.fire && W0.auto);
     if (trig && !PHONE.open && !dialogOpen() && !pl.car) { if (fire(aiming)) { aimHold = W0.melee ? 0 : .6; if (W0.melee) pl.act = 0; if (!W0.melee && Math.hypot(pl.x - PL.flon.x, pl.z - PL.flon.z) < 130) flag('shotFlon'); } }
     fireEdge = false;

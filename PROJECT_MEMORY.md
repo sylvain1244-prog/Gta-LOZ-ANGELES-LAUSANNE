@@ -103,3 +103,7 @@ Vie de rue : js/streetlife.js (appelé par buildUrban), utilise W.facades.awn / 
 
 ## V17 (2026-11-30) — Empire
 - `js/empire.js` : BIZ (tirés de LIFE.shops après buildUrban), ZONES (quartiers de DISTRICTS), `S.x.emp = { own, infl, ctrl, raidT }`. Raids seulement hors mission (story, c1m1, quêtes, contrat). `EMPIRE.influence(code, v)` ; `API.onRuelle` relie gangs.js à l'influence.
+
+## V18 (2026-11-30) — Combat et police
+- wanted.js : `WANTED.sx/sz/sr/out` (zone de recherche), `blocks`, `heli`, `testBlock()`. Patrouilles : `c.path` via `pathBetween`, une voiture recalculée toutes les 0,45 s.
+- weapons.js : `A.aimSpread()`, `A.onHit(head, kill)`, `A.coverMul(hx, hz)` fournis par main.js (aimSteady, coverAt).

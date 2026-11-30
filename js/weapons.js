@@ -1,7 +1,7 @@
 // WeaponSystem : arsenal fictif et arcade. Sélection rapide, visée simplifiée, tir, rechargement, munitions achetables,
 // cibles hostiles fictives (hommes de main des North Ghosts au Flon) et déclenchement de la recherche.
 import { THREE, scene, camera, clamp, rand, TOUCH } from './core.js';
-import { W, groundAt, solidAt, edgePoint } from './world.js';
+import { W, groundAt, solidAt, edgePoint, resolve } from './world.js';
 import { makeHuman, bakeHuman, animate } from './human.js';
 import { PEDS } from './npc.js';
 import { audioCtx } from './vehicle.js';
@@ -80,11 +80,19 @@ export function updateHostiles(dt, focus) {
     h.hm.g.visible = d < 160;
     const calm = h.calm && h.calm();
     if ((!calm && d < 22) || (h.alert && d < 45)) {
-      h.alert = true; h.hm.g.rotation.y = Math.atan2(dx, dz); animate(h.hm, 'point_down', dt);
+      h.alert = true; h.hm.g.rotation.y = Math.atan2(dx, dz);
+      // V18 : ils bougent : se rapprochent de loin, reculent de près, se décalent de côté de temps en temps
+      h.moveT = (h.moveT ?? rand(1, 3)) - dt; if (h.moveT <= 0) { h.moveT = rand(1.5, 3.5); h.side = Math.random() < .5 ? -1 : 1; h.strafe = Math.random() < .45; }
+      let mx = 0, mz = 0; const ux = dx / (d || 1), uz = dz / (d || 1);
+      if (d > 20) { mx = ux; mz = uz; } else if (d < 7) { mx = -ux; mz = -uz; }
+      if (h.strafe) { mx += -uz * h.side * .8; mz += ux * h.side * .8; }
+      const ml = Math.hypot(mx, mz);
+      if (ml > .1 && !W.inside) { const sp = 2.6 * dt / ml, p = { x: h.x + mx * sp, z: h.z + mz * sp }; resolve(p, .38, h.y + .5); h.x = p.x; h.z = p.z; h.y = groundAt(h.x, h.z, h.y + .6); h.hm.g.position.set(h.x, h.y, h.z); animate(h.hm, 'run', dt); }
+      else animate(h.hm, 'point_down', dt);
       h.fireT -= dt;
       if (h.fireT <= 0 && d < 40 && !W.inside && clearLine(h.x, h.y + 1.4, h.z, pl.x, pl.y + 1.2, pl.z)) {
         h.fireT = rand(.9, 1.6); shotFx(h.x, h.y + 1.35, h.z, pl.x + rand(-.6, .6), pl.y + 1.1, pl.z + rand(-.6, .6), 0xff8a5a); bang(.5, d);
-        if (Math.random() < (pl.car ? .35 : .55) - (A.stealth ? A.stealth() * .1 : 0)) A.hurt(9);
+        if (Math.random() < ((pl.car ? .35 : .55) - (A.stealth ? A.stealth() * .1 : 0)) * (A.coverMul ? A.coverMul(h.x, h.z) : 1)) A.hurt(9);
       }
     } else animate(h.hm, Math.sin(h.hm.ph * .4) > .5 ? 'phone' : 'talk', dt);
   }
@@ -132,6 +140,8 @@ function autoAim(range) {
   }
   return best;
 }
+// V18 : dispersion réduite quand la visée est stable (0,35 à 1), recul après chaque tir
+const spreadMul = () => A.aimSpread ? A.aimSpread() : 1;
 export function canFire() { return cd <= 0 && reloadT <= 0 && !A.pl.car; }
 export function fire(aiming) {
   const pl = A.pl, w = weapState(), W0 = curWeapon(); if (!canFire()) return false;
@@ -144,25 +154,29 @@ export function fire(aiming) {
   if ((w.mag[w.cur] || 0) <= 0) { reload(); return false; }
   w.mag[w.cur]--;
   // rayon : centre de l'écran (PC en visée) ou assistance (téléphone / tir à la hanche)
-  let t = null, end;
+  let t = null, end, head = false;
   if (aiming && !TOUCH) {
     const r = aimRay(); let bt = null, bd = W0.range;
-    const dir = r.direction.clone().add(new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(W0.spread));
+    const dir = r.direction.clone().add(new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(W0.spread * spreadMul()));
     for (const c of targets()) {
+      // V18 : corps (cylindre) et tête (sphère) testés séparément
       const cpos = new THREE.Vector3(c.x, c.y + 1.1, c.z), along = cpos.clone().sub(r.origin).dot(dir);
       if (along < 0 || along > bd) continue;
       const closest = r.origin.clone().addScaledVector(dir, along), off = closest.distanceTo(cpos);
-      if (off < .55 && clearLine(pl.x, pl.y + 1.4, pl.z, c.x, c.y + 1.2, c.z)) { bd = along; bt = c; }
+      const hpos = new THREE.Vector3(c.x, c.y + 1.66, c.z), ha = hpos.clone().sub(r.origin).dot(dir), hoff = r.origin.clone().addScaledVector(dir, ha).distanceTo(hpos);
+      if ((off < .55 || hoff < .2) && clearLine(pl.x, pl.y + 1.4, pl.z, c.x, c.y + 1.2, c.z)) { bd = along; bt = c; head = hoff < .2; }
     }
     t = bt; end = r.origin.clone().addScaledVector(dir, bd);
   } else {
-    t = autoAim(W0.range); if (t && Math.random() < W0.spread * 6) t = null;
+    t = autoAim(W0.range); if (t && Math.random() < W0.spread * 6 * spreadMul()) t = null;
+    // V18 : visée stabilisée (téléphone ou PC) : chance de tir à la tête
+    if (t && (aiming || TOUCH)) head = Math.random() < .08 + (1 - spreadMul()) * .3;
     end = t ? new THREE.Vector3(t.x, t.y + 1.1, t.z) : new THREE.Vector3(pl.x - Math.sin(A.yaw()) * 30, pl.y + 1.3, pl.z - Math.cos(A.yaw()) * 30);
   }
   const hx = pl.x - Math.sin(A.yaw()) * .5 + Math.cos(A.yaw()) * .25, hz = pl.z - Math.cos(A.yaw()) * .5 - Math.sin(A.yaw()) * .25;
   shotFx(hx, pl.y + 1.35, hz, end.x, end.y, end.z);
   bang(W0.loud ? 1 : .25, 0);
-  if (t) hit(t, W0.dmg * (A.dmgMul ? A.dmgMul() : 1), W0, false);
+  if (t) hit(t, W0.dmg * (A.dmgMul ? A.dmgMul() : 1) * (head ? 2.4 : 1), W0, false, head);
   // bruit : les tirs non silencieux près de témoins déclenchent la recherche
   if (W0.loud && Math.random() < (W0.loud === 2 ? .5 : .35) * (1 - (A.stealth ? A.stealth() * .15 : 0))) addWanted(1, 'coups de feu signalés');
   scareCivilians(pl.x, pl.z, W0.loud ? 30 : 8);
@@ -170,10 +184,10 @@ export function fire(aiming) {
   if ((w.mag[w.cur] || 0) === 0) reload();
   return true;
 }
-function hit(t, dmg, W0, melee) {
+function hit(t, dmg, W0, melee, head) {
   const o = t.o;
   if (t.kind === 'hostile') {
-    o.hp -= dmg; o.alert = true;
+    o.hp -= dmg; o.alert = true; A.onHit && A.onHit(head, o.hp <= 0);
     if (o.hp <= 0 && !o.dead) {
       o.dead = true; o.hm.g.rotation.z = Math.PI / 2; o.hm.g.position.y = o.y + .25;
       if (o.onKill) o.onKill(o); else { addRep('ng', -3); addRep('bl', 1); addMoney(120, 'Butin sur un homme de main');

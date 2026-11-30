@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## V18 — Combat et police (2026-11-30)
+- **Visée plus fine** : la dispersion se resserre quand tu restes immobile en visant (jusqu'à −65 % en 0,9 s ; le réticule rétrécit), chaque tir la rouvre (recul). Tirs à la tête : sur PC la tête est testée à part (dégâts ×2,4) ; sur téléphone, la visée assistée stabilisée donne une chance de tir à la tête. Marqueur de touche sur le réticule (blanc, rouge pour la tête).
+- **Couverture** : un mur ou une voiture entre toi et le tireur réduit fortement ses chances de te toucher (accroupi derrière : −88 %, debout : −60 %) ; accroupi à découvert : −25 %. Indicateur « À couvert » face au tireur alerté le plus proche.
+- **Hommes de main mobiles** : ils se rapprochent quand tu es loin, reculent quand tu es trop près et se décalent latéralement (collisions avec les bâtiments respectées).
+- **Garde Lémanique plus maligne** :
+  - zone de recherche autour du dernier endroit où tu as été vu (70 m + 30 m par étoile), en pointillés sur la mini-carte ; perdre la recherche est rapide hors de la zone, lent si tu te caches dedans ;
+  - les patrouilles suivent le vrai réseau routier (itinéraire A* recalculé à tour de rôle), fouillent la zone quand elles t'ont perdu et reculent quand elles sont coincées contre un mur ;
+  - 3 étoiles et plus : barrages devant toi (deux voitures en travers et une herse : vitesse −65 %, dégâts) ; 4 étoiles et plus : hélicoptère avec projecteur qui te suit (tant qu'il te voit, impossible de perdre la recherche ; il vole à 75 km/h, une voiture rapide le sème).
+- Tests (Chromium headless, LOW) : recherche 4 étoiles (3 patrouilles, itinéraire de 120 points, hélicoptère), barrage déclenché à la Gare, hommes de main qui se déplacent, tir assisté qui touche (marqueur affiché). Le tir à la tête PC et l'indicateur de couverture n'ont pas été vérifiés visuellement.
+
 ## V17 — Empire (2026-11-30)
 - **Commerces à racheter** (`js/empire.js`) : 23 vraies vitrines à enseigne parodique réparties sur toute la carte (au plus 2 par quartier) : Coopla à Malley, McDonuts en Sous-Gare, Bijouterie Diamantine, UBZ Banque Privée, Swatcho à Ouchy… Prix de 7 000 à 60 000 CHF selon le type (café, restauration, boutique, bar, luxe, banque) et le quartier. Plaque au sol et étiquette flottante : blanche = à racheter, verte = à toi (caisse affichée), rouge = saccagé.
 - Chaque commerce remplit sa caisse (une heure d'activité par minute réelle, plafond 8 heures) : il faut passer **encaisser** sur place. Gestion : rénovation (+25 % de recette, 2 niveaux), sécurité (raids moins fréquents, 2 niveaux), réparation après un saccage.
