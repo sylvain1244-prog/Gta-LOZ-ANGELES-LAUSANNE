@@ -30,7 +30,8 @@ import { buildUrban, updateUrban } from './urban.js';
 import { districtAt } from './lausanne.js';
 import { initTransit, transitTick, transitPrompts, RIDE, TRANSIT } from './transit.js';
 import { initPeople, peopleTick } from './people.js';
-import { initStory, storyTick, storyBusy, abandonStory } from './story.js';
+import { initStory, storyTick, storyBusy, abandonStory, storyProgress } from './story.js';
+import { initEmpire, empireTick, empirePanel, empireBusted, launchAssault, EMPIRE } from './empire.js';
 
 const loadBar = $('loadbar'), loadTxt = $('loadtxt');
 const prog = v => { loadBar.style.width = Math.round(v * 100) + '%'; };
@@ -65,8 +66,9 @@ async function boot() {
 
 // ---------------------------------------------------------------- API partagée par les systèmes (quêtes, recherche, armes, téléphone)
 const MAP_LAYERS = [], BUSTED_HOOKS = [];
+let empireOn = false;
 const API = {
-  mapLayer: f => MAP_LAYERS.push(f), onBusted: f => BUSTED_HOOKS.push(f),
+  mapLayer: f => MAP_LAYERS.push(f), onRuelle: r => { if (empireOn) EMPIRE.influence(districtAt(r.x, r.z).code, 10); }, onBusted: f => BUSTED_HOOKS.push(f),
   pl, places: {}, toast, prompt, hint, dialogOpen, snapToWalk, snapToCarRoad, clock: () => clockText(),
   setMarker: (x, z, c) => setMarker(x, z, c), marker: () => marker && marker.userData,
   setObjective: (t, label) => { objective = t || 'Explore Loz’Angeles'; $('obj').querySelector('small').textContent = label || 'Objectif'; renderObjective(); },
@@ -104,7 +106,7 @@ function busted(why) {
   if (pl.car) exitCar();
   const arrested = why === 'arrest' && WANTED.level > 0, fine = arrested ? Math.max(200, Math.round(S.money * .1)) : 500;
   addMoneyLocal(-Math.min(S.money, fine), arrested ? 'Amende de la Garde Lémanique' : 'Soins à l’hôpital');
-  clearWanted(); S.hp = 100; for (const f of BUSTED_HOOKS) try { f(why); } catch (e) { console.warn(e); }
+  clearWanted(); S.hp = 100; if (empireOn) empireBusted(); for (const f of BUSTED_HOOKS) try { f(why); } catch (e) { console.warn(e); }
   const q = snapToWalk(arrested ? PL.riponne.x : PL.cath.x - 30, arrested ? PL.riponne.z : PL.cath.z + 20);
   pl.x = q.x; pl.z = q.z; pl.y = groundAt(q.x, q.z, q.y + .5); pl.vy = 0;
   toast(arrested ? 'Interpellé par la Garde Lémanique · amende ' + fine.toLocaleString('fr-CH') + ' CHF' : 'K.-O. · soigné à l’hôpital · −500 CHF', true);
@@ -486,10 +488,13 @@ function openPause() {
     $('emp-explore').innerHTML = `<div class="sq"><b>${C.found.length} / ${SITES.length} lieux découverts</b><span>+100 CHF par lieu</span></div>` + SITES.map(st => `<div class="sq"><b>${C.found.includes(st.id) ? st.name : '???'}</b><span>${C.found.includes(st.id) ? st.desc : 'Lieu à découvrir'}</span></div>`).join('');
     $('btn-repair').disabled = !car || car.damage < 1 || S.money < rc;
     $('btn-repair').textContent = car ? (car.damage < 1 ? 'Véhicule intact' : 'Réparer · CHF ' + rc) : 'Réparation (en véhicule)'; }
+  { const sp = storyProgress(); $('emp-story').innerHTML = `<div class="sq"><b>${sp.done} / ${sp.total} missions d’histoire accomplies</b><span>Campagne : ${sp.main} / 8 · braquages : ${sp.heists} / 3 · colonnes or, bleues et rouges sur la carte</span></div>`; }
+  if (empireOn) $('emp-biz').innerHTML = empirePanel();
   $('emp-mission').textContent = S.mission.id ? MISSIONS[S.mission.id].chapter + ' · ' + MISSIONS[S.mission.id].title : 'Chapitre 1 terminé';
 }
 function closePause() { $('pause').classList.add('hidden'); S.state = 'play'; }
 $('btn-resume').onclick = closePause;
+$('emp-biz').addEventListener('click', e => { const b = e.target.closest('[data-assault]'); if (b && launchAssault(+b.dataset.assault)) closePause(); });
 $('btn-save').onclick = () => { toast(save(pl, pl.car) ? 'Partie sauvegardée' : 'Sauvegarde impossible', false); };
 $('btn-wipe').onclick = () => { if (confirm('Effacer définitivement la sauvegarde locale ?')) { wipe(); location.reload(); } };
 $('btn-repair').onclick = () => { const c = pl.car, pr = repairCost(c); if (!c || c.damage < 1 || S.money < pr) return; addMoneyLocal(-pr, 'Réparation véhicule'); c.damage = 0;
@@ -724,7 +729,7 @@ function frame(now) {
     fireEdge = false;
     routeTick(dt, pl, marker && marker.userData);
     { const g = $('gpsd'), on = !!ROUTE.pts; g.classList.toggle('hidden', !on); if (on) { const d = Math.round(ROUTE.len / 10) * 10, t = 'GPS · ' + (d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : d + ' m'); if (g.textContent !== t) g.textContent = t; } }
-    updateWanted(dt); updateHostiles(dt); phoneTick(dt); cityTick(dt); transitPrompts(pl); storyTick(dt); peopleTick(dt, pl); gangTick(dt); careerTick(dt); eventTick(dt); updateTorch(pl, yaw);
+    updateWanted(dt); updateHostiles(dt); phoneTick(dt); cityTick(dt); transitPrompts(pl); storyTick(dt); if (empireOn) empireTick(dt); peopleTick(dt, pl); gangTick(dt); careerTick(dt); eventTick(dt); updateTorch(pl, yaw);
     $('cross').classList.toggle('hidden', !(aiming && !curWeapon().melee) || PHONE.open || !!pl.car);
     { const r = nearRu(pl.x, pl.z), t = districtName() + (r ? ' · ' + r.id + ' ' + r.name + ' (' + ownerName(S.ru?.[r.id]) + ')' : ''); if ($('district').textContent !== t) $('district').textContent = t;
       const tt = turfText() || eventText(), te = $('turf'); te.classList.toggle('hidden', !tt); if (tt && te._t !== tt) { te._t = tt; te.querySelector('span').textContent = tt; te.querySelector('small').textContent = turfText() ? 'Ruelles' : 'Événement'; } }
@@ -744,6 +749,6 @@ function frame(now) {
   renderer.render(scene, camera);
 }
 
-boot().then(() => { drawMapBase(); buildRouteGraph(); try { window.__URB = buildUrban(); } catch (e) { console.warn('mobilier', e); } try { window.__TR = initTransit(API); } catch (e) { console.warn('transports', e); } splitInstances(); });
+boot().then(() => { drawMapBase(); buildRouteGraph(); try { window.__URB = buildUrban(); } catch (e) { console.warn('mobilier', e); } try { window.__TR = initTransit(API); } catch (e) { console.warn('transports', e); } try { window.__EMP = initEmpire(API); empireOn = true; } catch (e) { console.warn('empire', e); } splitInstances(); });
 window.__LZR = ROUTE;
-window.__LZ = { snapWalk: (x, z) => snapToWalk(x, z), setMarkerXZ: (x, z) => { const q = snapToCarRoad(x, z); setMarker(q.x, q.z, 0xffc94a); }, toggleMapX: () => toggleMap(), EVENTS, careerState, SITES, PAD,  get marker() { return marker && marker.userData; }, DEALERS2: DEALERS, GIVERS, RUELLES, GANG: __gang, SQ, WANTED, HOSTILES, PHONE, togglePhone, fire, selectWeapon, deliverCar, get aiming() { return aiming; }, set aiming(v) { aiming = v; }, setYaw: v => { yaw = v; }, S, pl, W, CARS, PEDS, TRAFFIC, RIDE, TRANSIT, ENV, camera, renderer, scene, groundAt, terrainH, solidAt, advance, get missionCar() { return missionCar; }, enterCar, MAT_STATE, perf, setWeather };
+window.__LZ = { snapWalk: (x, z) => snapToWalk(x, z), setMarkerXZ: (x, z) => { const q = snapToCarRoad(x, z); setMarker(q.x, q.z, 0xffc94a); }, toggleMapX: () => toggleMap(), EVENTS, careerState, SITES, PAD,  get marker() { return marker && marker.userData; }, DEALERS2: DEALERS, GIVERS, RUELLES, GANG: __gang, SQ, WANTED, HOSTILES, PHONE, togglePhone, fire, selectWeapon, deliverCar, get aiming() { return aiming; }, set aiming(v) { aiming = v; }, setYaw: v => { yaw = v; }, S, pl, W, CARS, PEDS, TRAFFIC, RIDE, TRANSIT, EMPIRE, ENV, camera, renderer, scene, groundAt, terrainH, solidAt, advance, get missionCar() { return missionCar; }, enterCar, MAT_STATE, perf, setWeather };

@@ -141,6 +141,7 @@ body.touch #speed{bottom:calc(190px + var(--sb))}
 #bark{position:absolute;transform:translate(-50%,-100%);max-width:min(300px,70vw);background:rgba(7,9,12,.82);border:1px solid rgba(217,180,106,.35);padding:5px 9px;font-size:14px;line-height:1.25;color:#efe6d6;pointer-events:none;border-radius:3px;z-index:3}
 #bark.hidden{display:none}
 #emp-side .sq{display:flex;flex-direction:column;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)}#emp-side .sq span{font-size:14px;color:var(--muted)}
+#pause .sq{display:flex;flex-direction:column}#pause .fac button{grid-column:3;grid-row:1/span 2;white-space:nowrap}
 
 #district{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(420px,58vw)}
 .ph-badge{display:none;margin-left:5px;background:#c8323c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;letter-spacing:0}.ph-badge.on{display:inline-block}
@@ -290,6 +291,8 @@ body.phoneon #touch .tbtn:not(#b-phone),body.phoneon #ltray,body.phoneon #dialog
     <h2>Ton empire</h2>
     <div class="sub" id="emp-mission"></div>
     <div class="kv"><div>Rang<b id="emp-rank"></b></div><div>Fortune<b id="emp-money"></b></div></div>
+    <h3>Histoires</h3><div id="emp-story"></div>
+    <h3>Commerces et quartiers</h3><div id="emp-biz"></div>
     <h3>Les six familles · ta réputation</h3><div id="emp-fac"></div>
     <h3>Compétences</h3><div id="emp-skills"></div>
     <h3>Quêtes annexes</h3><div id="emp-side"></div>

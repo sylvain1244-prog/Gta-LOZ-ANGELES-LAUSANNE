@@ -100,3 +100,6 @@ Vie de rue : js/streetlife.js (appelé par buildUrban), utilise W.facades.awn / 
 ## V16 (2026-11-30) — Histoires
 - `js/story.js` : STORY (id, kind main/perso/heist, ch, giver, need, steps). Lieux SPOTS en repère local, vérifiés dans la zone jouable. `S.x.story = { done, choices }`. `beginById(id)` pour tester en console. `API.onBusted(fn)` appelé par busted().
 - Tests : le jeu headless tourne ~3 fois moins vite que le temps réel (dt plafonné à 0,05 s à 2 i/s) : attendre en conséquence.
+
+## V17 (2026-11-30) — Empire
+- `js/empire.js` : BIZ (tirés de LIFE.shops après buildUrban), ZONES (quartiers de DISTRICTS), `S.x.emp = { own, infl, ctrl, raidT }`. Raids seulement hors mission (story, c1m1, quêtes, contrat). `EMPIRE.influence(code, v)` ; `API.onRuelle` relie gangs.js à l'influence.

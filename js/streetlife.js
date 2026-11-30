@@ -84,9 +84,12 @@ export function buildStreetLife(root) {
   // (idée de la préversion V20, calée ici sur nos fenêtres ; plafonds par qualité, jamais sous un balcon)
   { const cap = low ? 350 : QKEY === 'medium' ? 1000 : 2000, balK = new Set((F.bal || []).map(c => c.bh + ':' + c.k + ':' + c.fl)), awnK = new Set(F.awn.map(c => c.bh + ':' + c.k));
     const box = (c, out, up, w, h, d) => { X.set(c.tx, 0, c.tz); Z.set(c.nx, 0, c.nz); m4.makeBasis(X, Y, Z); q.setFromRotationMatrix(m4); p.set(c.x + c.nx * out, c.y + up, c.z + c.nz * out); s.set(w, h, d); return new THREE.Matrix4().compose(p, q, s); };
+    // V17 : vitrines à enseigne tirées dans un ordre pseudo-aléatoire (réparties sur toute la carte, pas les premières trouvées)
+    const shopSet = new Set((F.cands || []).filter(c => c.shop && !awnK.has(c.bh + ':' + c.k) && hash(c.bh * 2.7 + c.k * 1.3) < .42 && inPlay(c.x, c.z, 30))
+      .sort((a, b) => hash(a.bh * 1.7 + a.k * .3) - hash(b.bh * 1.7 + b.k * .3)).slice(0, signCap));
     for (const c of F.cands || []) {
       // V15 : enseigne en bandeau + panneau de marque parodique (atlas), une par vitrine retenue
-      if (c.shop) { if (signs.length < signCap && !awnK.has(c.bh + ':' + c.k) && hash(c.bh * 2.7 + c.k * 1.3) < .42 && inPlay(c.x, c.z, 30)) {
+      if (c.shop) { if (shopSet.has(c)) {
         const d = districtAt(c.x, c.z).code, b = brandFor(c.bh * 1.31 + c.k * .17, d);
         signs.push({ m: box(c, .07, 1.08, 2.1, .36, .1), col: new THREE.Color(BRANDS[b][1]).getHex() });
         Z.set(c.nx, 0, c.nz); X.crossVectors(Y, Z); m4.makeBasis(X, Y, Z); q.setFromRotationMatrix(m4); p.set(c.x + c.nx * .13, c.y + 1.08, c.z + c.nz * .13); s.set(2.02, .3, 1);

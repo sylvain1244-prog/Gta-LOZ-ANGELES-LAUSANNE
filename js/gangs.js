@@ -101,7 +101,8 @@ function endCapture(ok) {
   const c = capture; capture = null;
   for (const h of c.kills) if (h.dead || !ok) removeHostile(h);
   if (!ok) { A.toast('Prise de ' + c.r.id + ' abandonnée', true); return; }
-  S.ru[c.r.id] = 'me'; refresh(); addResp(myGang(), 3); if (c.old) { addResp(c.old, -8); if (GANGS[c.old].ally) addResp(GANGS[c.old].ally, -3); }
+  S.ru[c.r.id] = 'me'; refresh(); A.onRuelle && A.onRuelle(c.r); // V17 : la ruelle compte pour l'influence du quartier
+  addResp(myGang(), 3); if (c.old) { addResp(c.old, -8); if (GANGS[c.old].ally) addResp(GANGS[c.old].ally, -3); }
   A.toast(c.r.id + ' ' + c.r.name + ' est à toi · +' + Math.round(INC * perk('income')) + ' CHF/min' + (c.old ? ' · respect ' + GANGS[c.old].name + ' −8' : ''));
   const P = phoneState(); if (!P.flags.firstRu) { P.flags.firstRu = 1; receive('bande', 'Première ruelle. Les autres bandes vont tester ta prise. Si on t’attaque, reviens et tiens bon.'); }
   save(A.pl, A.pl.car);
