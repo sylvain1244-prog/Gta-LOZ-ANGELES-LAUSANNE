@@ -155,7 +155,9 @@ body.touch #weap{bottom:calc(30px + var(--sb));top:auto;right:auto;left:calc(12p
 body.touch #weap span{font-size:15px}
 #cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border:1.5px solid #ffffffcc;border-radius:50%;box-shadow:0 0 0 1px #0006}
 #cross::after{content:'';position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;background:#ffd36a;border-radius:50%}
-#cross.hidden{display:none}#cross{transition:transform .12s}#cross.hit{animation:hitm .25s}#cross.head{animation:headm .35s}
+#cross.hidden{display:none}
+.tbtn{scale:var(--tbs,1)}#b-radio{right:calc(232px + var(--sr));bottom:calc(100px + var(--sb));width:50px;height:50px;font-size:10px;display:none}body.incar #b-radio{display:flex}
+#radiosub{position:absolute;left:50%;top:64px;transform:translateX(-50%);max-width:min(560px,86vw);padding:6px 14px;background:#07090ccc;border-left:3px solid #d9b46a;color:#efe6d6;font-size:14px;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;z-index:6}#radiosub.on{opacity:1}#cross{transition:transform .12s}#cross.hit{animation:hitm .25s}#cross.head{animation:headm .35s}
 @keyframes hitm{0%{border-color:#fff;box-shadow:0 0 0 3px #fff8}100%{}}@keyframes headm{0%{border-color:#ff4040;box-shadow:0 0 0 4px #ff404099}100%{}}
 #cover{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);padding:3px 10px;border:1px solid #52d68188;background:#0b1410cc;color:#52d681;font-size:12px;letter-spacing:.18em;text-transform:uppercase;pointer-events:none}#cover.hidden{display:none}
 #fade{position:absolute;inset:0;pointer-events:none;background:#000;opacity:0;transition:opacity .25s;z-index:30}#fade.on{opacity:1}
@@ -267,7 +269,7 @@ body.phoneon #touch .tbtn:not(#b-phone),body.phoneon #ltray,body.phoneon #dialog
   <div id="prompt" class="hidden"></div>
   <div id="dialog" class="hidden"><div id="dwho"></div><div id="dtxt"></div><div id="dchoices"></div><div id="dnext">Toucher ou Entrée pour continuer</div></div>
   <div id="speed" class="hidden">0<small>km/h</small><div class="dmgw"><div id="dmg"></div></div></div>
-  <div id="hint">ZQSD/WASD bouger · Souris regarder · Maj sprint (bascule) · C accroupi · Espace saut / frein à main · F voiture · E parler · L phares · V caméra · M carte · Tab téléphone · clic droit viser · clic gauche tirer · R recharger · X / molette / 1-5 armes · G lampe · T +2 h · Échap empire</div>
+  <div id="hint">ZQSD/WASD bouger · Souris regarder · Maj sprint (bascule) · C accroupi · Espace saut / frein à main · F voiture · E parler · L phares · N radio · V caméra · M carte · Tab téléphone · clic droit viser · clic gauche tirer · R recharger · X / molette / 1-5 armes · G lampe · T +2 h · Échap empire</div>
   <div id="perf"></div>
   <div id="weap"></div>
   <div id="cross" class="hidden"></div><div id="cover" class="hidden">À couvert</div>
@@ -283,6 +285,7 @@ body.phoneon #touch .tbtn:not(#b-phone),body.phoneon #ltray,body.phoneon #dialog
   <div class="tbtn" id="b-run" data-k="run">Sprint</div>
   <div class="tbtn" id="b-crouch" data-k="crouch">Accroupi</div>
   <div class="tbtn" id="b-lights" data-k="lights">Phares</div>
+  <div class="tbtn" id="b-radio" data-k="radio">Radio</div>
   <div class="tbtn" id="b-fire" data-k="fire">Tir</div>
   <div class="tbtn" id="b-weap" data-k="weap">Arme</div>
   <div class="tbtn" id="b-phone" data-k="phone">Tél.<span class="ph-badge"></span></div>
@@ -309,6 +312,13 @@ body.phoneon #touch .tbtn:not(#b-phone),body.phoneon #ltray,body.phoneon #dialog
       <button class="btn small" id="btn-weather" type="button">Météo</button>
       <button class="btn small" id="btn-time" type="button">Heure</button>
       <button class="btn small" id="btn-wipe" type="button">Effacer la sauvegarde</button>
+    </div>
+    <h3>Commandes tactiles</h3>
+    <div class="row">
+      <button class="btn small" id="opt-sens" type="button">Sensibilité</button>
+      <button class="btn small" id="opt-size" type="button">Boutons</button>
+      <button class="btn small" id="opt-vib" type="button">Vibrations</button>
+      <button class="btn small" id="opt-inv" type="button">Axe vertical</button>
     </div>
   </div>
 </div>

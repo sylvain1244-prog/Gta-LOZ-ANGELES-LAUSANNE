@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## V19 — Ambiance, radio et tactile (2026-11-30)
+- **Radio en voiture** (touche N, bouton RADIO sur téléphone) : 5 stations synthétisées (Léman Lounge 94.2, Flon FM 101.7, Rap du Lac 89.0, Radio Accordéon Vaudois 97.5, Ouchy Classique 88.4) avec sous-titres d'animateurs et publicités parodiques ; la dernière station est retenue.
+- **Ambiance sonore** : pluie, vent, tonnerre et rumeur de la ville selon la météo.
+- **Neige** : nouvelle météo « neige » (flocons, brouillard, neige qui s'accumule sur les sols et l'herbe), incluse dans la rotation et le bouton météo.
+- **Options tactiles** (pause) : sensibilité, taille des boutons, vibrations, inversion vertical ; vibration quand tu prends ou donnes un coup.
+- Correctif : une voiture volée de loin s'affichait sans roues (niveau de détail lointain).
+- Tests (Chromium headless, LOW, émulation 915×412 tactile) : neige, changement de station, bouton RADIO en voiture, options tactiles appliquées. Non testé sur un vrai téléphone ; le son n'a pas été écouté (headless).
+
 ## V18 — Combat et police (2026-11-30)
 - **Visée plus fine** : la dispersion se resserre quand tu restes immobile en visant (jusqu'à −65 % en 0,9 s ; le réticule rétrécit), chaque tir la rouvre (recul). Tirs à la tête : sur PC la tête est testée à part (dégâts ×2,4) ; sur téléphone, la visée assistée stabilisée donne une chance de tir à la tête. Marqueur de touche sur le réticule (blanc, rouge pour la tête).
 - **Couverture** : un mur ou une voiture entre toi et le tireur réduit fortement ses chances de te toucher (accroupi derrière : −88 %, debout : −60 %) ; accroupi à découvert : −25 %. Indicateur « À couvert » face au tireur alerté le plus proche.

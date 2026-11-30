@@ -24,13 +24,14 @@ import { initCareer, careerTick, careerState, SITES, MILESTONES, repairCost } fr
 import { initEvents, eventTick, eventText, EVENTS } from './events.js';
 import { initGangs, gangTick, RUELLES, GANGS, GIDS, myGang, gangCol, ownerName, turfText, ruIncome, nearRu, __gang } from './gangs.js';
 import { sideActive } from './sidequest.js';
-import { MODELS } from './vehicle.js';
+import { MODELS, carLOD } from './vehicle.js';
 import { buildRouteGraph, routeTick, drawRoute, ROUTE } from './route.js';
 import { buildUrban, updateUrban } from './urban.js';
 import { districtAt } from './lausanne.js';
 import { initTransit, transitTick, transitPrompts, RIDE, TRANSIT } from './transit.js';
 import { initPeople, peopleTick } from './people.js';
 import { initStory, storyTick, storyBusy, abandonStory, storyProgress } from './story.js';
+import { radioToggle, radioNext, radioTick, radioEnterCar, ambienceTick, RADIO } from './audio.js';
 import { initEmpire, empireTick, empirePanel, empireBusted, launchAssault, EMPIRE } from './empire.js';
 
 const loadBar = $('loadbar'), loadTxt = $('loadtxt');
@@ -70,7 +71,7 @@ let empireOn = false;
 const API = {
   mapLayer: f => MAP_LAYERS.push(f), night: () => WORLD.night.value,
   aimSpread: () => 1 - .65 * Math.min(1, aimSteady / .9),
-  onHit: (head, kill) => { aimSteady *= .4; const c = $('cross'); c.classList.remove('hit', 'head'); void c.offsetWidth; c.classList.add(head ? 'head' : 'hit'); if (head) toast(kill ? 'Tir à la tête · neutralisé' : 'Tir à la tête'); },
+  onHit: (head, kill) => { aimSteady *= .4; buzz(head ? 30 : 12); const c = $('cross'); c.classList.remove('hit', 'head'); void c.offsetWidth; c.classList.add(head ? 'head' : 'hit'); if (head) toast(kill ? 'Tir à la tête · neutralisé' : 'Tir à la tête'); },
   coverMul: (hx, hz) => coverAt(hx, hz), onRuelle: r => { if (empireOn) EMPIRE.influence(districtAt(r.x, r.z).code, 10); }, onBusted: f => BUSTED_HOOKS.push(f),
   pl, places: {}, toast, prompt, hint, dialogOpen, snapToWalk, snapToCarRoad, clock: () => clockText(),
   setMarker: (x, z, c) => setMarker(x, z, c), marker: () => marker && marker.userData,
@@ -102,7 +103,7 @@ function deliverCar(kind, dealerId) {
   garageCar = spawnCar(kind, q.x, q.z, q.h, { color: col, owner: 'player' }); attachHeadlight(garageCar);
   toast('Véhicule livré à proximité'); setMarker(q.x, q.z, 0x5bb8dc);
 }
-function hurt(d) { S.hp = Math.max(0, S.hp - d * (1 - API.protection())); shake = .25; $('hurt').classList.add('on'); setTimeout(() => $('hurt').classList.remove('on'), 160); if (S.hp <= 0) busted('ko'); }
+function hurt(d) { S.hp = Math.max(0, S.hp - d * (1 - API.protection())); shake = .25; buzz(40); $('hurt').classList.add('on'); setTimeout(() => $('hurt').classList.remove('on'), 160); if (S.hp <= 0) busted('ko'); }
 // why = 'arrest' (interpellation par une patrouille) ou 'ko' (santé à zéro → hôpital)
 function busted(why) {
   if (S.state !== 'play') return;
@@ -421,6 +422,7 @@ addEventListener('keydown', e => {
   if (k === 'r') reload(); if (k === 'x') cycleWeapon(1); if (k >= '1' && k <= '5') { const id = WORDER[+k - 1]; if (weapState().owned.includes(id)) selectWeapon(id); }
   if (k === 'g') { if (hasTorch()) { eqState().torch = !eqState().torch; toast('Lampe ' + (eqState().torch ? 'allumée' : 'éteinte')); } else toast('Pas de lampe · Téléphone > Équipement'); }
   if (k === 't') { ENV.hour = (ENV.hour + 2) % 24; toast('Heure : ' + clockText()); }
+  if (k === 'n' && pl.car) radioNext();
   if (k === 'c') pl.crouch = !pl.crouch; if (k === 'v') toggleCam(); if (k === 'm') toggleMap(); if (k === 'l' && pl.car) pl.car.lights = !pl.car.lights;
   if (k === 'p' || k === 'escape') openPause();
   if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) setRun(!runToggle);
@@ -449,6 +451,19 @@ addEventListener('mousemove', e => { if (!locked || S.state !== 'play') return; 
 function setRun(v) { runToggle = v; $('b-run').classList.toggle('on', v); $('b-run').textContent = v ? 'Sprint ON' : 'Sprint'; }
 // tactile : joystick à gauche, regard à droite
 const JOY = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, LOOK = { id: null, lx: 0, ly: 0 };
+// V19 : réglages tactiles (sensibilité du regard, taille des boutons, vibrations, axe vertical) gardés dans le navigateur
+const OPT = { sens: 1, size: 1, vib: true, inv: false };
+try { Object.assign(OPT, JSON.parse(localStorage.getItem('loza-touch') || '{}')); } catch (e) {}
+function saveOpt() { try { localStorage.setItem('loza-touch', JSON.stringify(OPT)); } catch (e) {} applyOpt(); }
+function applyOpt() {
+  document.documentElement.style.setProperty('--tbs', OPT.size);
+  const f = v => v.toFixed(2).replace(/0$/, '').replace('.', ',');
+  if ($('opt-sens')) $('opt-sens').textContent = 'Sensibilité : ' + f(OPT.sens) + '×';
+  if ($('opt-size')) $('opt-size').textContent = 'Boutons : ' + (OPT.size < 1 ? 'petits' : OPT.size > 1 ? 'grands' : 'normaux');
+  if ($('opt-vib')) $('opt-vib').textContent = 'Vibrations : ' + (OPT.vib ? 'oui' : 'non');
+  if ($('opt-inv')) $('opt-inv').textContent = 'Axe vertical : ' + (OPT.inv ? 'inversé' : 'normal');
+}
+function buzz(ms) { if (OPT.vib && TOUCH && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} }
 const tl = $('touch');
 tl.addEventListener('pointerdown', e => {
   if (e.target.closest('.tbtn')) return;
@@ -457,7 +472,7 @@ tl.addEventListener('pointerdown', e => {
 });
 tl.addEventListener('pointermove', e => {
   if (e.pointerId === JOY.id) { const dx = e.clientX - JOY.ox, dy = e.clientY - JOY.oy, l = Math.hypot(dx, dy), m = Math.min(1, l / 50); JOY.x = l ? dx / l * m : 0; JOY.y = l ? -dy / l * m : 0; $('joy').firstElementChild.style.transform = `translate(${JOY.x * 32}px,${-JOY.y * 32}px)`; }
-  else if (e.pointerId === LOOK.id) { yaw -= (e.clientX - LOOK.lx) * .006; pitch = clamp(pitch - (e.clientY - LOOK.ly) * .005, -1.1, .7); LOOK.lx = e.clientX; LOOK.ly = e.clientY; carLook = 0; }
+  else if (e.pointerId === LOOK.id) { yaw -= (e.clientX - LOOK.lx) * .006 * OPT.sens; pitch = clamp(pitch - (e.clientY - LOOK.ly) * .005 * OPT.sens * (OPT.inv ? -1 : 1), -1.1, .7); LOOK.lx = e.clientX; LOOK.ly = e.clientY; carLook = 0; }
 });
 const tEnd = e => { if (e.pointerId === JOY.id) { JOY.id = null; JOY.x = JOY.y = 0; $('joy').style.display = 'none'; } if (e.pointerId === LOOK.id) LOOK.id = null; };
 tl.addEventListener('pointerup', tEnd); tl.addEventListener('pointercancel', tEnd);
@@ -469,6 +484,7 @@ document.querySelectorAll('.tbtn').forEach(b => {
     if (dialogOpen() && k === 'act') { next(); return; }
     if (k === 'run') { setRun(!runToggle); return; }
     if (k === 'crouch') { pl.crouch = !pl.crouch; b.classList.toggle('on', pl.crouch); return; }
+    if (k === 'radio') { radioNext(); return; }
     if (k === 'lights') { if (pl.car) pl.car.lights = !pl.car.lights; return; }
     if (k === 'phone') { if (S.state === 'play' && !dialogOpen()) { togglePhone(); if (PHONE.open) pl.act = 'phone'; } return; }
     if (k === 'weap') { cycleWeapon(1); return; }
@@ -508,6 +524,11 @@ function openPause() {
 }
 function closePause() { $('pause').classList.add('hidden'); S.state = 'play'; }
 $('btn-resume').onclick = closePause;
+$('opt-sens').onclick = () => { const v = [.5, .75, 1, 1.25, 1.5, 2]; OPT.sens = v[(v.indexOf(OPT.sens) + 1) % v.length] ?? 1; saveOpt(); };
+$('opt-size').onclick = () => { const v = [.85, 1, 1.2]; OPT.size = v[(v.indexOf(OPT.size) + 1) % v.length] ?? 1; saveOpt(); };
+$('opt-vib').onclick = () => { OPT.vib = !OPT.vib; saveOpt(); buzz(30); };
+$('opt-inv').onclick = () => { OPT.inv = !OPT.inv; saveOpt(); };
+applyOpt();
 $('emp-biz').addEventListener('click', e => { const b = e.target.closest('[data-assault]'); if (b && launchAssault(+b.dataset.assault)) closePause(); });
 $('btn-save').onclick = () => { toast(save(pl, pl.car) ? 'Partie sauvegardée' : 'Sauvegarde impossible', false); };
 $('btn-wipe').onclick = () => { if (confirm('Effacer définitivement la sauvegarde locale ?')) { wipe(); location.reload(); } };
@@ -518,7 +539,7 @@ $('btn-export').onclick = () => { if (!save(pl, pl.car)) return toast('Sauvegard
   const u = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })); const a = document.createElement('a'); a.href = u; a.download = 'lozangeles-sauvegarde.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1500); toast('Sauvegarde exportée'); };
 $('btn-import').onclick = () => $('file-import').click();
 $('file-import').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (!d || d.v !== 1) throw 0; localStorage.setItem('loza-save-v1', JSON.stringify(d)); toast('Sauvegarde importée · rechargement'); setTimeout(() => location.reload(), 900); } catch (er) { toast('Fichier de sauvegarde invalide', true); } };
-$('btn-weather').onclick = () => { const w = ['clair', 'brouillard', 'pluie', 'orage'], i = (w.indexOf(ENV.weather) + 1) % w.length; setWeather(w[i]); $('btn-weather').textContent = 'Météo : ' + ENV.names[w[i]]; };
+$('btn-weather').onclick = () => { const w = ['clair', 'brouillard', 'pluie', 'orage', 'neige'], i = (w.indexOf(ENV.weather) + 1) % w.length; setWeather(w[i]); $('btn-weather').textContent = 'Météo : ' + ENV.names[w[i]]; };
 $('btn-time').onclick = () => { ENV.hour = (Math.floor(ENV.hour / 3) * 3 + 3) % 24; $('btn-time').textContent = 'Heure : ' + clockText(); };
 function toggleMap() {
   if (S.state === 'play') { S.state = 'map'; $('bigmap').classList.remove('hidden'); document.exitPointerLock?.(); BM.cx = pl.x; BM.cz = pl.z; drawBig(); }
@@ -595,7 +616,7 @@ function nearestCar(r) { let best = null, bd = r; for (const c of CARS) { if (c 
 function enterCar(c) {
   c.speedMul = perk('carMul');
   if (c.ai) { c.ai = null; toast('Tu prends ' + c.M.name); if (Math.random() < .6) addWanted(1, 'véhicule volé'); }
-  pl.car = c; c.lights = WORLD.night.value > .3; attachHeadlight(c); carLook = 0; pl.enterT = .35;
+  pl.car = c; c.lights = WORLD.night.value > .3; attachHeadlight(c); carLook = 0; pl.enterT = .35; carLOD(c, true); radioEnterCar();
 }
 function exitCar() {
   const c = pl.car; if (!c) return;
@@ -761,6 +782,7 @@ function frame(now) {
   }
   for (const c of CARS) if (!c.ai && !c.npc && c !== pl.car && c !== chaser && Math.abs(c.speed) > .1) driveCar(c, { thr: 0, steer: 0, hand: true }, dt);
   transitTick(dt, pl, focus, S.state === 'play');
+  radioTick(dt, !!pl.car && S.state !== 'title'); ambienceTick(dt, ENV.weather, !!W.inside, WORLD.night.value, pl.car ? Math.abs(pl.car.speed) : 0); document.body.classList.toggle('incar', !!pl.car);
   updateHeadlight(pl.car || null); updateUrban(dt, pl);
   cellT -= dt; if (cellT <= 0) { cellT = .25; updateCells(camera.position); }
   if (S.state === 'play' || S.state === 'pause' || S.state === 'map') updateCamera(S.state === 'play' ? dt : 0);

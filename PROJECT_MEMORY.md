@@ -107,3 +107,8 @@ Vie de rue : js/streetlife.js (appelé par buildUrban), utilise W.facades.awn / 
 ## V18 (2026-11-30) — Combat et police
 - wanted.js : `WANTED.sx/sz/sr/out` (zone de recherche), `blocks`, `heli`, `testBlock()`. Patrouilles : `c.path` via `pathBetween`, une voiture recalculée toutes les 0,45 s.
 - weapons.js : `A.aimSpread()`, `A.onHit(head, kill)`, `A.coverMul(hx, hz)` fournis par main.js (aimSteady, coverAt).
+
+## V19 (2026-11-30) — Ambiance et tactile
+- `js/audio.js` : RADIO, radioToggle/Next, radioTick(dt, inCar), radioEnterCar (localStorage `loza-radio`), ambienceTick. Météo 'neige' dans env.js, uniform `WORLD.snow` dans materials.js.
+- main.js : OPT {sens,size,vib,inv} dans localStorage `loza-touch`, `buzz()`, classe `body.incar`. enterCar appelle `carLOD(c, true)`.
+- Reste à faire : test sur vrai S22 (tactile, performances, son), jouer toutes les missions une par une.
