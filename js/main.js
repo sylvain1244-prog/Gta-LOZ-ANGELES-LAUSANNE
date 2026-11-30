@@ -1,9 +1,9 @@
 // LOZ'ANGELES · point d'entrée : PlayerController, CameraController, HUD, menus, boucle de jeu
 import { THREE, scene, camera, renderer, $, clamp, lerp, hash, TOUCH, QUALITIES, QKEY, setQuality, perf, perfTick } from './core.js';
 import { buildMaterials, MAT_STATE, WORLD } from './materials.js';
-import { W, loadGeo, buildWorld, groundAt, terrainH, resolve, solidAt, nearRoad, edgePoint, groundRing, inPlay, inBounds } from './world.js';
+import { W, loadGeo, buildWorld, groundAt, terrainH, resolve, solidAt, nearRoad, edgePoint, groundRing, inPlay, inBounds, updateCells, splitInstances } from './world.js';
 import { buildEnv, updateEnv, ENV, clockText, setWeather } from './env.js';
-import { makeHuman, animate, SKINS, HAIRS, BEARDS, BUILDS, OUTFITS, SHOES, HAIRCOL, HAIRCOL_NAMES, HATS, DEFAULT_LOOK } from './human.js';
+import { makeHuman, bakeHuman, animate, SKINS, HAIRS, BEARDS, BUILDS, OUTFITS, SHOES, HAIRCOL, HAIRCOL_NAMES, HATS, DEFAULT_LOOK } from './human.js';
 import { spawnCar, driveCar, placeCar, CARS, engineAudio, attachHeadlight, updateHeadlight } from './vehicle.js';
 import { spawnPeds, updatePeds, spawnTraffic, updateTraffic, PEDS, TRAFFIC } from './npc.js';
 import { S, FACTIONS, RANKS, SKILLS, save, load, wipe, apply, say, next, dialogOpen, pickChoice, skillUp } from './game.js';
@@ -66,7 +66,7 @@ const API = {
   setMarker: (x, z, c) => setMarker(x, z, c), marker: () => marker && marker.userData,
   setObjective: (t, label) => { objective = t || 'Explore Loz’Angeles'; $('obj').querySelector('small').textContent = label || 'Objectif'; renderObjective(); },
   timer: v => { $('timer').classList.toggle('hidden', v === null); if (v !== null) $('timer').textContent = Math.max(0, Math.ceil(v)) + ' s'; },
-  get mapCanvas() { return MAPC; }, MS: 1.6, MAPO: () => MAPO, yaw: () => yaw,
+  get mapCanvas() { return MAPC; }, get MS() { return MS; }, MAPO: () => MAPO, yaw: () => yaw,
   rebuildPlayer, deliverCar, hurt, busted: why => busted(why),
   protection: () => 1 - (1 - protection()) * perk('tough'), stealth: () => discretion(), loseRate: () => (1 + discretion() * .12) * (hasJammer() ? 1.6 : 1) * perk('heat'),
   dmgMul: () => perk('dmg'), say, openDealer: id => { openPhone('dealer', id); }, busy: () => sideActive() || !!phoneState().contract,
@@ -195,7 +195,7 @@ function beacon(color) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 60, 20, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
   m.position.y = 30; g.add(m);
   const ring = new THREE.Mesh(new THREE.RingGeometry(2.4, 3, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .7, depthWrite: false }));
-  ring.position.y = .15; g.add(ring); scene.add(g); return g;
+  ring.position.y = .15; g.add(ring); g.userData.keepFar = true; scene.add(g); return g;
 }
 function setMarker(x, z, color = 0xd9b46a) { if (marker) scene.remove(marker); marker = null; if (x === undefined) return; marker = beacon(color); const y = groundAt(x, z); marker.position.set(x, y, z); const r = marker.children[1]; r.geometry.dispose(); r.geometry = groundRing(2.4, 3, x, y, z, 32); r.position.y = 0; r.material.side = THREE.DoubleSide; marker.userData = { x, z }; }
 const CONTACTS = {
@@ -205,7 +205,7 @@ const CONTACTS = {
 };
 function spawnContact(id) {
   if (contacts[id]) return contacts[id];
-  const c = CONTACTS[id], q = snapToWalk(PL[c.at].x, PL[c.at].z), hm = makeHuman(c.look);
+  const c = CONTACTS[id], q = snapToWalk(PL[c.at].x, PL[c.at].z), hm = bakeHuman(makeHuman(c.look));
   hm.g.position.set(q.x, groundAt(q.x, q.z, q.y + .5), q.z); scene.add(hm.g);
   return contacts[id] = { hm, x: q.x, z: q.z, name: c.name };
 }
@@ -290,8 +290,11 @@ function hint(t) { $('prompt').innerHTML = t; $('prompt').classList.remove('hidd
 
 // mini-carte : routes et bâtiments réels pré-dessinés, carte orientée selon la caméra
 // V12 : carte rectangulaire calée sur l'emprise des données (MAPO = décalage en pixels du point x = 0, z = 0)
-const MAPC = document.createElement('canvas'), MS = 1.6, MAPO = { x: 650, z: 650 }; MAPC.width = MAPC.height = 1300;
+const MAPC = document.createElement('canvas'), MAPO = { x: 650, z: 650 }; MAPC.width = MAPC.height = 1300;
+// V14 : échelle de la carte adaptée à l'emprise (plafond d'environ 10 millions de pixels pour les téléphones)
+let MS = 1.6;
 function drawMapBase() {
+  MS = Math.min(1.6, Math.sqrt(1e7 / ((W.x1 - W.x0) * (W.z1 - W.z0))));
   MAPC.width = Math.ceil((W.x1 - W.x0) * MS); MAPC.height = Math.ceil((W.z1 - W.z0) * MS); MAPO.x = -W.x0 * MS; MAPO.z = -W.z0 * MS;
   const CW = MAPC.width, CH = MAPC.height, c = MAPC.getContext('2d'), ox = MAPO.x, oz = MAPO.z, X = x => ox + x * MS, Y = z => oz + z * MS;
   // relief ombré (lumière du nord-ouest) teinté selon l'altitude
@@ -301,19 +304,20 @@ function drawMapBase() {
     const x = (u - ox) / MS, z = (v - oz) / MS, h = terrainH(x, z), hx = terrainH(x + 2, z) - h, hz = terrainH(x, z + 2) - h;
     const sh = Math.max(0, Math.min(1, .62 + (-hx - hz) * .22)), e = (h - hmin) / (hmax - hmin || 1);
     const ny = 1 / Math.sqrt(1 + (hx / 2) ** 2 + (hz / 2) ** 2), grass = ny < .86 ? 1 : 0; // mêmes talus en herbe que le terrain 3D
-    const L = .55 + sh * .7, r = (grass ? 26 : 14 + e * 16) * L, g = (grass ? 52 : 22 + e * 18) * L, bl = (grass ? 26 : 24 + e * 10) * L;
+    const L = .55 + sh * .7, lake = h < W.lakeY - 1;
+    const r = lake ? 18 : (grass ? 26 : 14 + e * 16) * L, g = lake ? 52 : (grass ? 52 : 22 + e * 18) * L, bl = lake ? 82 : (grass ? 26 : 24 + e * 10) * L;
     for (let dv = 0; dv < st; dv++) for (let du = 0; du < st; du++) { if (v + dv >= CH || u + du >= CW) continue; const k = ((v + dv) * CW + u + du) * 4; D[k] = r; D[k + 1] = g; D[k + 2] = bl; D[k + 3] = 255; }
   }
   c.putImageData(im, 0, 0);
   // courbes de niveau tous les 10 m (légères)
   // bâtiments réels : toits vus du ciel (tuiles rouges, ardoise, toits plats), ombrés selon leur pente
   try {
-    const dv = new DataView(W.bld), n = dv.getInt32(0, true), P = new Int16Array(W.bld, 4, n * 3), F = new Uint8Array(W.bld, 4 + n * 8, n), B = new Uint16Array(W.bld.slice(4 + n * 6, 4 + n * 8));
+    const { n, P, F, B, ox, oz } = W.bldD;
     c.fillStyle = 'rgba(0,0,0,.45)';
     const tris = [];
     for (let t = 0; t < n; t += 3) {
       if ((F[t] >> 2) & 1) continue;
-      const ax = P[t * 3] / 20, ay = P[t * 3 + 1] / 20, az = P[t * 3 + 2] / 20, bx = P[t * 3 + 3] / 20, by = P[t * 3 + 4] / 20, bz = P[t * 3 + 5] / 20, cx = P[t * 3 + 6] / 20, cy = P[t * 3 + 7] / 20, cz = P[t * 3 + 8] / 20;
+      const ax = P[t * 3] / 20 + ox, ay = P[t * 3 + 1] / 20, az = P[t * 3 + 2] / 20 + oz, bx = P[t * 3 + 3] / 20 + ox, by = P[t * 3 + 4] / 20, bz = P[t * 3 + 5] / 20 + oz, cx = P[t * 3 + 6] / 20 + ox, cy = P[t * 3 + 7] / 20, cz = P[t * 3 + 8] / 20 + oz;
       if (!inBounds(ax, az, 10)) continue;
       const ux = cx - bx, uy = cy - by, uz = cz - bz, wx = ax - bx, wy = ay - by, wz = az - bz;
       let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
@@ -339,7 +343,9 @@ function drawMapBase() {
   for (const r of W.roads) if (r.car) { path(r); c.strokeStyle = '#0a0d10'; c.lineWidth = Math.max(2.5, r.w * MS * .8) + 2.5; c.stroke(); }
   for (const r of W.roads) if (r.car) { path(r); c.strokeStyle = r.w >= 9 ? '#f1e3c2' : '#d2c6ad'; c.lineWidth = Math.max(2.5, r.w * MS * .8); c.stroke(); }
   for (const b of W.bridges) { c.strokeStyle = '#9fe3ff'; c.lineWidth = 3; c.beginPath(); c.moveTo(X(b.A[0]), Y(b.A[1])); c.lineTo(X(b.B[0]), Y(b.B[1])); c.stroke(); }
-  c.strokeStyle = 'rgba(217,180,106,.6)'; c.lineWidth = 2; c.setLineDash([10, 6]); c.strokeRect(X(W.pbox[0]), Y(W.pbox[2]), (W.pbox[1] - W.pbox[0]) * MS, (W.pbox[3] - W.pbox[2]) * MS); c.setLineDash([]);
+  // V14 : hors des zones jouables, voile sombre ; contour des zones en pointillés dorés
+  c.save(); c.beginPath(); c.rect(0, 0, CW, CH); for (const b of W.pboxes) c.rect(X(b[0] - 40), Y(b[2] - 40), (b[1] - b[0] + 80) * MS, (b[3] - b[2] + 80) * MS); c.fillStyle = 'rgba(5,8,12,.55)'; c.fill('evenodd'); c.restore();
+  c.strokeStyle = 'rgba(217,180,106,.6)'; c.lineWidth = 2; c.setLineDash([10, 6]); for (const b of W.pboxes) c.strokeRect(X(b[0] - 40), Y(b[2] - 40), (b[1] - b[0] + 80) * MS, (b[3] - b[2] + 80) * MS); c.setLineDash([]);
   // noms de rues (une fois par nom, le long du plus long tronçon)
   const best = {}; for (const r of W.roads) { if (!r.n || !r.car && !/Escalier|Place/.test(r.n)) continue; let L = 0; for (let i = 1; i < r.p.length; i++) L += Math.hypot(r.p[i][0] - r.p[i - 1][0], r.p[i][1] - r.p[i - 1][1]); if (L > 45 && (!best[r.n] || L > best[r.n].L)) best[r.n] = { r, L }; }
   STREETS.length = 0;
@@ -349,7 +355,7 @@ const STREETS = [];
 function drawMini() {
   const cv = $('mini'), c = cv.getContext('2d'), s = cv.width, R = s / 2;
   c.save(); c.clearRect(0, 0, s, s); c.beginPath(); c.arc(R, R, R - 2, 0, 7); c.clip();
-  c.translate(R, R); c.rotate(-(pl.car ? camYaw() : yaw) + Math.PI); const k = s / 300 * 1.1;
+  c.translate(R, R); c.rotate(-(pl.car ? camYaw() : yaw) + Math.PI); const k = s / 300 * 1.1 * 1.6 / MS;
   c.scale(k, k); c.drawImage(MAPC, -MAPO.x - pl.x * MS, -MAPO.z - pl.z * MS);
   const dot = (x, z, col, r) => { c.fillStyle = col; c.beginPath(); c.arc((x - pl.x) * MS, (z - pl.z) * MS, r, 0, 7); c.fill(); };
   drawRoute(c, (x, z) => [(x - pl.x) * MS, (z - pl.z) * MS], 5);
@@ -495,7 +501,7 @@ function toggleMap() {
 }
 $('btn-closemap').onclick = toggleMap;
 // grande carte : zoom, déplacement au doigt ou à la souris, toucher = poser un repère GPS
-const BM = { z: 1.25, cx: 0, cz: 0, drag: null };
+const BM = { z: 3, cx: 0, cz: 0, drag: null };
 const mapHalf = () => Math.max(W.pbox[1] - W.pbox[0], W.pbox[3] - W.pbox[2]) / 2;
 function bigSize() { const cv = $('bigc'), s = Math.max(240, Math.min(innerWidth - 24, innerHeight - 110)); if (cv.width !== s) cv.width = cv.height = s; return s; }
 function drawBig() {
@@ -506,9 +512,9 @@ function drawBig() {
   c.fillStyle = '#0b1014'; c.fillRect(0, 0, s, s);
   const k = ppm / MS; c.save(); c.translate(s / 2 - (MAPO.x + BM.cx * MS) * k, s / 2 - (MAPO.z + BM.cz * MS) * k); c.scale(k, k); c.drawImage(MAPC, 0, 0); c.restore();
   // noms de rues (selon le zoom)
-  c.font = `600 ${Math.round(clamp(10 + BM.z * 1.2, 11, 15))}px Barlow Condensed, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  if (BM.z >= 1.5) for (const st of STREETS) { const [x, y] = P(st.x, st.z); if (x < -40 || y < -40 || x > s + 40 || y > s + 40) continue; c.save(); c.translate(x, y); c.rotate(st.ang); c.lineWidth = 3; c.strokeStyle = '#0b1014'; c.strokeText(st.n, 0, 0); c.fillStyle = '#e9dfca'; c.fillText(st.n, 0, 0); c.restore(); }
-  drawRoute(c, P, Math.max(3, 3 * BM.z));
+  c.font = `600 ${Math.round(clamp(10 + BM.z * .5, 11, 15))}px Barlow Condensed, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  if (BM.z >= 4) for (const st of STREETS) { const [x, y] = P(st.x, st.z); if (x < -40 || y < -40 || x > s + 40 || y > s + 40) continue; c.save(); c.translate(x, y); c.rotate(st.ang); c.lineWidth = 3; c.strokeStyle = '#0b1014'; c.strokeText(st.n, 0, 0); c.fillStyle = '#e9dfca'; c.fillText(st.n, 0, 0); c.restore(); }
+  drawRoute(c, P, Math.max(3, 1.2 * BM.z));
   // quartiers et repères
   c.font = '700 16px Barlow Condensed, sans-serif';
   for (const key in PL) { const [x, y] = P(PL[key].x, PL[key].z); c.lineWidth = 4; c.strokeStyle = '#000'; c.strokeText(PL[key].name.toUpperCase(), x, y - 14); c.fillStyle = '#ffe9b8'; c.fillText(PL[key].name.toUpperCase(), x, y - 14); c.beginPath(); c.arc(x, y, 3.5, 0, 7); c.fill(); }
@@ -529,14 +535,14 @@ function drawBig() {
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); BM.drag = { x: e.clientX, y: e.clientY, moved: 0, d0: pts.size === 2 ? null : undefined }; });
   cv.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId) || !BM.drag) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (BM.drag.pd) BM.z = clamp(BM.z * d / BM.drag.pd, .8, 6); BM.drag.pd = d; BM.drag.moved = 99; drawBig(); return; }
+    if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (BM.drag.pd) BM.z = clamp(BM.z * d / BM.drag.pd, .8, 14); BM.drag.pd = d; BM.drag.moved = 99; drawBig(); return; }
     const r = cv.getBoundingClientRect(), ppm = cv.width / (mapHalf() * 2.2) * BM.z * r.width / cv.width;
     BM.cx -= (e.clientX - prev[0]) / ppm; BM.cz -= (e.clientY - prev[1]) / ppm; BM.drag.moved += Math.abs(e.clientX - prev[0]) + Math.abs(e.clientY - prev[1]); drawBig();
   });
   const up = e => { pts.delete(e.pointerId); if (BM.drag && BM.drag.moved < 8 && !pts.size) { const [x, z] = toWorld(e.clientX, e.clientY); if (inPlay(x, z, 30)) { const q = snapToCarRoad(x, z); const qq = Math.hypot(q.x - x, q.z - z) < 25 ? q : snapToWalk(x, z); setMarker(qq.x, qq.z, 0xffc94a); toast('Repère GPS posé'); routeTick(0, pl, marker.userData); drawBig(); } } if (!pts.size) BM.drag = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { pts.delete(e.pointerId); BM.drag = null; });
-  cv.addEventListener('wheel', e => { e.preventDefault(); BM.z = clamp(BM.z * (e.deltaY < 0 ? 1.2 : 1 / 1.2), .8, 6); drawBig(); }, { passive: false });
-  $('bm-in').onclick = () => { BM.z = Math.min(6, BM.z * 1.4); drawBig(); }; $('bm-out').onclick = () => { BM.z = Math.max(.8, BM.z / 1.4); drawBig(); };
+  cv.addEventListener('wheel', e => { e.preventDefault(); BM.z = clamp(BM.z * (e.deltaY < 0 ? 1.2 : 1 / 1.2), .8, 14); drawBig(); }, { passive: false });
+  $('bm-in').onclick = () => { BM.z = Math.min(14, BM.z * 1.4); drawBig(); }; $('bm-out').onclick = () => { BM.z = Math.max(.8, BM.z / 1.4); drawBig(); };
   $('bm-me').onclick = () => { BM.cx = pl.x; BM.cz = pl.z; drawBig(); };
   $('bm-clear').onclick = () => { setMarker(); routeTick(0, pl, null); drawBig(); };
 }
@@ -677,7 +683,7 @@ function padTick(dt) {
 }
 
 // ---------------------------------------------------------------- boucle
-let last = performance.now(), autosave = 0, menuT = 0;
+let last = performance.now(), autosave = 0, menuT = 0, cellT = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = Math.min(1, (now - last) / 1000), dt = Math.min(.05, raw); last = now; T += dt;
@@ -713,6 +719,7 @@ function frame(now) {
   }
   for (const c of CARS) if (!c.ai && !c.npc && c !== pl.car && c !== chaser && Math.abs(c.speed) > .1) driveCar(c, { thr: 0, steer: 0, hand: true }, dt);
   updateHeadlight(pl.car || null); updateUrban(dt, pl);
+  cellT -= dt; if (cellT <= 0) { cellT = .25; updateCells(camera.position); }
   if (S.state === 'play' || S.state === 'pause' || S.state === 'map') updateCamera(S.state === 'play' ? dt : 0);
   updateBarks(dt, pl, S.state !== 'play' || dialogOpen());
   updateHUD(dt);
@@ -720,6 +727,6 @@ function frame(now) {
   renderer.render(scene, camera);
 }
 
-boot().then(() => { drawMapBase(); buildRouteGraph(); try { window.__URB = buildUrban(); } catch (e) { console.warn('mobilier', e); } });
+boot().then(() => { drawMapBase(); buildRouteGraph(); try { window.__URB = buildUrban(); } catch (e) { console.warn('mobilier', e); } splitInstances(); });
 window.__LZR = ROUTE;
 window.__LZ = { snapWalk: (x, z) => snapToWalk(x, z), setMarkerXZ: (x, z) => { const q = snapToCarRoad(x, z); setMarker(q.x, q.z, 0xffc94a); }, toggleMapX: () => toggleMap(), EVENTS, careerState, SITES, PAD,  get marker() { return marker && marker.userData; }, DEALERS2: DEALERS, GIVERS, RUELLES, GANG: __gang, SQ, WANTED, HOSTILES, PHONE, togglePhone, fire, selectWeapon, deliverCar, get aiming() { return aiming; }, set aiming(v) { aiming = v; }, setYaw: v => { yaw = v; }, S, pl, W, CARS, PEDS, TRAFFIC, ENV, camera, renderer, scene, groundAt, terrainH, solidAt, advance, get missionCar() { return missionCar; }, enterCar, MAT_STATE, perf, setWeather };

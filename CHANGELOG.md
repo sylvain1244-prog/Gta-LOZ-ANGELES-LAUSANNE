@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## V14 — Grand Lausanne (2026-11-30)
+Carte agrandie sur données officielles swisstopo (même origine locale : missions, ruelles et sauvegardes restent valables).
+- Nouvelle emprise 3000 × 2660 m (E 2 535 550 – 2 538 550, N 1 150 700 – 1 153 360) et trois zones jouables réunies : le centre (V12), un couloir sud **Gare – Sous-Gare – Grancy – Délices – Jordils – Ouchy** jusqu'au lac, un couloir ouest **Chauderon – Sévelin – Prélaz – Malley**.
+- Importeur (`tools/import_geodata.py`) : zones multiples (`playBoxes`), routes et bâtiments gardés seulement autour des zones, binaires compressés en gzip puis base64 (décompressés par le navigateur, `DecompressionStream`), positions des bâtiments relatives au centre de l'emprise (en-tête à n négatif ; ancien format toujours lu).
+- Corrigé : swissBUILDINGS3D livre une partie des murs en « TIN » ; GDAL les perdait lors de la conversion GeoJSON (des immeubles n'avaient que leur toit, aussi dans le centre). L'importeur lit maintenant le WKT lui-même : 2889 bâtiments au lieu de 1709, 1221 empreintes de collision au lieu de 811.
+- Léman : le relief au niveau du lac passe sous l'eau, le lac est visible depuis les quais, on ne peut pas y entrer (repoussé sur le quai). Allées de platanes sur les quais d'Ouchy, de Belgique, l'avenue de Rhodanie, le boulevard de Grancy et l'avenue d'Ouchy. Bateau à roues à aubes « La Brume d'Ouchy » (nom inventé) amarré au port.
+- Quartiers ajoutés (nom affiché, styles de façades) : Gare, Sous-Gare, Ouchy, Sévelin, Prélaz, Malley. Arrêts du M2 enregistrés pour la suite (Ouchy-Olympique, Jordils, Délices, Grancy, Gare, Flon, Riponne). Lignes aériennes des trolleybus sur l'avenue de la Gare, l'avenue d'Ouchy, l'avenue de Morges, l'avenue de Provence, l'avenue de Cour, l'avenue de Rhodanie.
+- 11 lieux à découvrir de plus (Place de la Gare, Boulevard de Grancy, Chemin des Délices, Place de la Navigation, Quai d'Ouchy, Quai de Belgique, Avenue de Rhodanie, Rue de Sébeillon, Avenue de Sévelin, Avenue de Morges, Avenue de Malley).
+- Carte et mini-carte : échelle adaptée à la nouvelle emprise (≈ 10 millions de pixels au plus pour les téléphones), lac en bleu, zones hors jeu voilées, contour de chaque zone, zoom jusqu'à ×14. GPS : itinéraires d'un couloir à l'autre (Malley → Riponne : 2,6 km à pied).
+- Performances (indispensables pour une carte 4,5 fois plus grande) :
+  - bâtiments et routes découpés en cellules de 400 m, masquées au-delà de la distance de vue ; relief à deux niveaux (8 m toujours prêt, 2 m construit à la demande près de la caméra puis libéré) ;
+  - grands ensembles instanciés (lampadaires, arbres, mobilier, toits, appuis…) redécoupés en cases de 500 m, petits objets masqués au-delà de 380 à 500 m ; objets posés (voitures garées, drapeaux, personnages) masqués au-delà de 420 m ;
+  - passants, contacts, hommes de main : toutes les pièces d'un personnage cuites en un seul maillage skinné (1 appel de rendu au lieu d'environ 40) ; animations, clignement et bouche inchangés ; le joueur garde son modèle détaillé (équipement) ;
+  - passants et voitures trop loin du joueur réapparaissent autour de lui (la ville reste animée partout) ; graphes routiers et distance aux routes accélérés par cases.
+- Mesures (Chromium headless, SwiftShader, LOW, 1280 × 720) : Riponne V13 193 appels / 676 k triangles ; V14 entre 165 et 390 appels / 270 k à 880 k triangles selon l'instant ; Ouchy 350 appels / 700 k triangles. Pas de mesure sur le Galaxy S22 Ultra.
+- Tests : `node scripts/check.mjs`, `node scripts/immersion.test.mjs`, chargement complet en LOW et MEDIUM, déplacements à la Gare, à Ouchy, à Malley, Sous-Gare, vues aériennes, grande carte et GPS, aucune erreur console (seulement les avertissements de lecture de pixels du rendu logiciel).
+
 ## V13 — Vie de rue (2026-11-29)
 D'après les 15 images d'ambiance de Toledo (terrasses, drapeaux, arcades, vitrines) : nouveau module `js/streetlife.js`, tout instancié, posé sur les vitrines et fenêtres réelles des bâtiments swissBUILDINGS3D.
 - Terrasses de café devant les vitrines à store (tables nappées, 2 chaises, parasols, chevalets d'ardoise, bacs à fleurs), plus nombreuses à la Palud, à la Cité et à Saint-François ; jamais sur une chaussée carrossable ni sur une pente.

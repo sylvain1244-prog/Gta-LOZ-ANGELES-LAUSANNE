@@ -2,7 +2,7 @@
 // Phase 1 : « La Descente des Dossiers » (Pont Bessières -> Flon) est jouable ; les quêtes 02 et 03 attendent leurs quartiers.
 import { THREE, scene, clamp } from './core.js';
 import { W, edgePoint, groundAt, resolve } from './world.js';
-import { makeHuman, animate } from './human.js';
+import { makeHuman, bakeHuman, animate } from './human.js';
 import { spawnCar, driveCar, CARS, attachHeadlight } from './vehicle.js';
 import { MAT } from './materials.js';
 import { S, FACTIONS, say, addMoney, addRep, skillUp, checkRank, save } from './game.js';
@@ -53,7 +53,7 @@ export function initSide(api) {
 // ------------------------------------------------------------------ personnages et objets
 function spawnGiver(at) {
   if (giver) scene.remove(giver.hm.g);
-  const hm = makeHuman({ skin: 0, hair: 1, hairCol: 4, beard: 0, build: 0, outfit: 1, shoes: 1, watch: true, chain: false });
+  const hm = bakeHuman(makeHuman({ skin: 0, hair: 1, hairCol: 4, beard: 0, build: 0, outfit: 1, shoes: 1, watch: true, chain: false }));
   hm.g.position.set(at.x, at.y ?? groundAt(at.x, at.z), at.z); scene.add(hm.g);
   giver = { hm, x: at.x, z: at.z, anim: 'idle' };
 }
@@ -71,7 +71,7 @@ function makeScooter() {
   const wheels = [];
   for (const z of [-.6, .65]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .14, 14), MAT.rubber); w.rotation.z = Math.PI / 2; w.position.set(0, .27, z); g.add(w); wheels.push(w); }
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2cc, emissiveIntensity: 3 })); lamp.position.set(0, 1.1, .82); g.add(lamp);
-  const rider = makeHuman({ skin: 3, hair: 3, hairCol: 0, beard: 0, build: 0, outfit: 4, shoes: 2, watch: false, chain: false });
+  const rider = bakeHuman(makeHuman({ skin: 3, hair: 3, hairCol: 0, beard: 0, build: 0, outfit: 4, shoes: 2, watch: false, chain: false }));
   rider.g.position.set(0, .25, -.15); g.add(rider.g);
   const bc = makeBriefcase(); bc.position.set(0, .72, -.62); g.add(bc);
   scene.add(g); return { g, wheels, rider, bc };

@@ -15,6 +15,18 @@ const ROADS = [
   ['Esplanade Montbenon', 'Terrasse panoramique sur le Léman, Palais de justice et Casino'],
   ['Place Chauderon', 'Grand carrefour à l’entrée ouest du centre'],
   ['Voie du Chariot', 'Rue du Flon au pied du Pont Chauderon'],
+  // V14 : Gare, Sous-Gare, Ouchy, Sévelin, Malley
+  ['Place de la Gare', 'Gare CFF de 1916, marquises vertes et départ du M2'],
+  ['Boulevard de Grancy', 'Boulevard bourgeois de Sous-Gare, cafés et platanes'],
+  ['Chemin des Délices', 'Pente raide entre la Gare et le lac'],
+  ['Place de la Navigation', 'Port d’Ouchy, bateaux à aubes et palaces Belle Époque'],
+  ["Quai d'Ouchy", 'Promenade au bord du Léman, face aux Alpes'],
+  ['Quai de Belgique', 'Quai fleuri vers la tour d’Ouchy'],
+  ['Avenue de Rhodanie', 'Grand axe le long du lac, vers Vidy'],
+  ['Rue de Sébeillon', 'Halles et dépôts ferroviaires de Sébeillon'],
+  ['Avenue de Sévelin', 'Anciennes usines devenues ateliers et salles'],
+  ['Avenue de Morges', 'Grand axe vers l’ouest, garages et kebabs'],
+  ['Avenue de Malley', 'Friches industrielles et nouveaux quartiers de Malley'],
 ];
 export const SITES = [];
 export const MILESTONES = [

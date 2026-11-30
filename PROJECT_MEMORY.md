@@ -81,3 +81,12 @@ GPS : graphe limité à la zone jouable (EDGE 30 m dans js/route.js). playBox é
 
 ## V13 (2026-11-29)
 Vie de rue : js/streetlife.js (appelé par buildUrban), utilise W.facades.awn / .cands / .bal. LIFE.spots = positions des terrasses (tests). La préversion V20 externe est basée sur une version antérieure à la V11 : ne jamais la fusionner telle quelle (elle remplace immersion.js et les données V12).
+
+## V14 (2026-11-30) — Grand Lausanne
+- Données : `tools/import_geodata.py` avec REGIONS (3 rectangles), sortie gzip+base64 (`meta.gz`), `buildings.bin` à en-tête 12 octets (n négatif, OX, OZ). Lire via `W.bldD` (jamais `W.bld` directement).
+- Murs swissBUILDINGS3D en TIN : lus par `wkt_polys` (CSV WKT d'ogr2ogr), ne plus repasser par GeoJSON.
+- Zones jouables : `W.pboxes`, `inPlay` (union), `clampPlay`, `isLake`. `W.pbox` = boîte englobante (cartes).
+- Rendu : `updateCells(camera.position)` toutes les 0,25 s (cellules bâtiments/routes, relief fin à la demande, `splitInstances`, masquage des objets posés au-delà de 420 m ; `userData.keepFar` pour les exceptions).
+- Personnages de foule : `bakeHuman(makeHuman(look))` (1 SkinnedMesh). Ne pas cuire le joueur (dressHuman modifie ses pièces).
+- Passants/voitures relocalisés autour du joueur (`edgeNear` dans npc.js, `p.keep`/`c.keep` pour l'empêcher).
+- Sauvegarde : `backups/v13/` dans le dossier projet.

@@ -2,7 +2,7 @@
 // La bulle s'affiche au-dessus du PNJ qui parle, jamais sur le personnage du joueur.
 import { THREE, scene, camera, pick } from './core.js';
 import { W, edgePoint } from './world.js';
-import { makeHuman } from './human.js';
+import { makeHuman, bakeHuman } from './human.js';
 import { PEDS } from './npc.js';
 import { ENV } from './env.js';
 import { S } from './game.js';
@@ -23,7 +23,7 @@ export function spawnFactionPeds() {
     let best = null, bd = 1e9;
     for (const e of W.walkGraph.edges) for (let t = 0; t <= e.len; t += 4) { const q = edgePoint(e, t), d = Math.hypot(q.x - at.x - 10, q.z - at.z - 6); if (d < bd && !PEDS.some(p => p.post && Math.hypot(p.x - q.x, p.z - q.z) < 3)) { bd = d; best = { e, t, q }; } }
     if (!best) continue;
-    const hm = makeHuman({ skin: Math.random() * 6 | 0, hair: Math.random() * 4 | 0, shoes: 0, watch: true, chain: false, ...look });
+    const hm = bakeHuman(makeHuman({ skin: Math.random() * 6 | 0, hair: Math.random() * 4 | 0, shoes: 0, watch: true, chain: false, ...look }));
     scene.add(hm.g);
     const p = { hm, role: { id: role, stand: true }, e: best.e, t: best.t, dir: 1, speed: 0, side: .3, wait: 0, state: 'stand', x: best.q.x, z: best.q.z, y: best.q.y, h: 0, post: true };
     PEDS.push(p);

@@ -2,7 +2,7 @@
 // cibles hostiles fictives (hommes de main des North Ghosts au Flon) et déclenchement de la recherche.
 import { THREE, scene, camera, clamp, rand, TOUCH } from './core.js';
 import { W, groundAt, solidAt, edgePoint } from './world.js';
-import { makeHuman, animate } from './human.js';
+import { makeHuman, bakeHuman, animate } from './human.js';
 import { PEDS } from './npc.js';
 import { audioCtx } from './vehicle.js';
 import { MAT } from './materials.js';
@@ -51,7 +51,7 @@ export function renderWeapon() {
 let spawnT = 0;
 // hostile générique (bandes de rue) : brassard à la couleur de la bande
 export function makeHostile(x, y, z, col, o = {}) {
-  const hm = makeHuman(o.look || { skin: rand(0, 6) | 0, hair: 3, hairCol: 0, beard: 0, build: 2, outfit: 2, shoes: 0, watch: false, chain: true });
+  const hm = bakeHuman(makeHuman(o.look || { skin: rand(0, 6) | 0, hair: 3, hairCol: 0, beard: 0, build: 2, outfit: 2, shoes: 0, watch: false, chain: true }));
   const band = new THREE.Mesh(new THREE.CylinderGeometry(.065, .065, .06, 10), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .35 })); band.position.y = -.12; hm.R.el.add(band);
   hm.g.position.set(x, y, z); hm.g.rotation.y = rand(0, 6.28); scene.add(hm.g);
   const h = { hm, x, z, y, hp: 100, alert: false, fireT: rand(.5, 1.5), dead: false, deadT: 0, ...o }; delete h.look; HOSTILES.push(h); return h;
@@ -63,7 +63,7 @@ function spawnHostiles() {
     let best = null, bd = 1e9;
     for (const e of G.edges) for (let t = 0; t <= e.len; t += 5) { const q = edgePoint(e, t), d = Math.abs(Math.hypot(q.x - f.x + 60, q.z - f.z - 10) - 6 - i * 3); if (d < bd && !HOSTILES.some(h => Math.hypot(h.x - q.x, h.z - q.z) < 2.5)) { bd = d; best = q; } }
     if (!best) continue;
-    const hm = makeHuman({ skin: rand(0, 6) | 0, hair: 3, hairCol: 0, beard: i % 2, build: 2, outfit: 2, shoes: 0, watch: false, chain: true });
+    const hm = bakeHuman(makeHuman({ skin: rand(0, 6) | 0, hair: 3, hairCol: 0, beard: i % 2, build: 2, outfit: 2, shoes: 0, watch: false, chain: true }));
     const band = new THREE.Mesh(new THREE.CylinderGeometry(.065, .065, .06, 10), new THREE.MeshStandardMaterial({ color: 0x5bb8dc, emissive: 0x2a6a8a, emissiveIntensity: .6 })); band.position.y = -.12; hm.R.el.add(band);
     hm.g.position.set(best.x, best.y, best.z); scene.add(hm.g);
     HOSTILES.push({ hm, x: best.x, z: best.z, y: best.y, hp: 100, alert: false, fireT: rand(.5, 1.5), dead: false, deadT: 0 });
