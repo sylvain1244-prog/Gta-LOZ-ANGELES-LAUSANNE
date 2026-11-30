@@ -134,7 +134,7 @@ function raidTick(dt) {
     if (Math.random() < o.sec * .25) { A.toast('Les vigiles de ' + b.name + ' ont fait fuir des rôdeurs'); return; }
     const f = HOME[b.d] === 'bl' && S.rep.bl > 20 ? 'ng' : HOME[b.d];
     raid = { b, f, t: 150, hostiles: [], started: false };
-    A.toast(FACTIONS[f].name + ' attaquent ' + b.name + ' (' + NAMES[b.d] + ') !', true);
+    A.toast(FACTIONS[f].name + ' attaquent ' + b.name + ' (' + NAMES[b.d] + ') !', true); A.alert && A.alert('⚠ RAID', FACTIONS[f].name + ' attaquent ' + b.name + ' · ' + Math.round(Math.hypot(b.x - A.pl.x, b.z - A.pl.z)) + ' m');
     receive('aurelio', 'Les ' + FACTIONS[f].name + ' s’en prennent à ' + b.name + '. Tu as deux minutes et demie.');
     A.setMarker(b.x, b.z, 0xe0453a); A.setObjective('Défends ' + b.name + ' contre les ' + FACTIONS[f].name, 'Guerre des gangs');
     return;

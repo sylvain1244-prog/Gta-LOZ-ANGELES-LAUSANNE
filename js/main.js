@@ -22,6 +22,7 @@ import { initCity, cityTick, DEALERS, GIVERS } from './city.js';
 import { PAD, pollPad } from './gamepad.js';
 import { initCareer, careerTick, careerState, SITES, MILESTONES, repairCost } from './career.js';
 import { initEvents, eventTick, eventText, EVENTS } from './events.js';
+import { initAlerts, alertsTick, alertBanner, shotAt, ALERTS } from './alerts.js';
 import { initGangs, gangTick, RUELLES, GANGS, GIDS, myGang, gangCol, ownerName, turfText, ruIncome, nearRu, __gang } from './gangs.js';
 import { sideActive } from './sidequest.js';
 import { MODELS, carLOD } from './vehicle.js';
@@ -55,7 +56,7 @@ async function boot() {
     buildEnv();
     initPlaces(W.meta);
     spawnPeds(Q().npc); spawnTraffic(Q().traffic); spawnFactionPeds();
-    initSide(API); initWanted(API); initWeapons(API); initPhone(API); initCity(API); initGangs(API); initCareer(API); initEvents(API); initPeople(API); initStory(API); window.__INT = buildInteriors(API);
+    initSide(API); initWanted(API); initWeapons(API); initPhone(API); initCity(API); initGangs(API); initCareer(API); initEvents(API); initPeople(API); initStory(API); initAlerts(API); window.__INT = buildInteriors(API);
     prog(1);
     $('loading').classList.add('gone'); setTimeout(() => $('loading').remove(), 600);
     showTitle();
@@ -69,7 +70,7 @@ async function boot() {
 const MAP_LAYERS = [], BUSTED_HOOKS = [];
 let empireOn = false;
 const API = {
-  mapLayer: f => MAP_LAYERS.push(f), night: () => WORLD.night.value,
+  mapLayer: f => MAP_LAYERS.push(f), alert: (t, sub, k, d) => alertBanner(t, sub, k, d), shotAt: (x, z) => shotAt(x, z), night: () => WORLD.night.value,
   aimSpread: () => 1 - .65 * Math.min(1, aimSteady / .9),
   onHit: (head, kill) => { aimSteady *= .4; buzz(head ? 30 : 12); const c = $('cross'); c.classList.remove('hit', 'head'); void c.offsetWidth; c.classList.add(head ? 'head' : 'hit'); if (head) toast(kill ? 'Tir à la tête · neutralisé' : 'Tir à la tête'); },
   coverMul: (hx, hz) => coverAt(hx, hz), onRuelle: r => { if (empireOn) EMPIRE.influence(districtAt(r.x, r.z).code, 10); }, onBusted: f => BUSTED_HOOKS.push(f),
@@ -771,7 +772,7 @@ function frame(now) {
     fireEdge = false;
     routeTick(dt, pl, marker && marker.userData);
     { const g = $('gpsd'), on = !!ROUTE.pts; g.classList.toggle('hidden', !on); if (on) { const d = Math.round(ROUTE.len / 10) * 10, t = 'GPS · ' + (d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : d + ' m'); if (g.textContent !== t) g.textContent = t; } }
-    updateWanted(dt); updateHostiles(dt); phoneTick(dt); cityTick(dt); transitPrompts(pl); storyTick(dt); if (empireOn) empireTick(dt); peopleTick(dt, pl); gangTick(dt); careerTick(dt); eventTick(dt); updateTorch(pl, yaw);
+    updateWanted(dt); updateHostiles(dt); phoneTick(dt); cityTick(dt); transitPrompts(pl); storyTick(dt); if (empireOn) empireTick(dt); peopleTick(dt, pl); gangTick(dt); careerTick(dt); eventTick(dt); alertsTick(dt, yaw); updateTorch(pl, yaw);
     $('cross').classList.toggle('hidden', !(aiming && !curWeapon().melee) || PHONE.open || !!pl.car);
     { const r = nearRu(pl.x, pl.z), t = districtName() + (r ? ' · ' + r.id + ' ' + r.name + ' (' + ownerName(S.ru?.[r.id]) + ')' : ''); if ($('district').textContent !== t) $('district').textContent = t;
       const tt = turfText() || eventText(), te = $('turf'); te.classList.toggle('hidden', !tt); if (tt && te._t !== tt) { te._t = tt; te.querySelector('span').textContent = tt; te.querySelector('small').textContent = turfText() ? 'Ruelles' : 'Événement'; } }
@@ -794,4 +795,4 @@ function frame(now) {
 
 boot().then(() => { drawMapBase(); buildRouteGraph(); try { window.__URB = buildUrban(); } catch (e) { console.warn('mobilier', e); } try { window.__TR = initTransit(API); } catch (e) { console.warn('transports', e); } try { window.__EMP = initEmpire(API); empireOn = true; } catch (e) { console.warn('empire', e); } splitInstances(); });
 window.__LZR = ROUTE;
-window.__LZ = { snapWalk: (x, z) => snapToWalk(x, z), setMarkerXZ: (x, z) => { const q = snapToCarRoad(x, z); setMarker(q.x, q.z, 0xffc94a); }, toggleMapX: () => toggleMap(), EVENTS, careerState, SITES, PAD,  get marker() { return marker && marker.userData; }, DEALERS2: DEALERS, GIVERS, RUELLES, GANG: __gang, SQ, WANTED, HOSTILES, PHONE, togglePhone, fire, selectWeapon, deliverCar, get aiming() { return aiming; }, set aiming(v) { aiming = v; }, setYaw: v => { yaw = v; }, S, pl, W, CARS, PEDS, TRAFFIC, RIDE, TRANSIT, EMPIRE, ENV, camera, renderer, scene, groundAt, terrainH, solidAt, advance, get missionCar() { return missionCar; }, enterCar, MAT_STATE, perf, setWeather };
+window.__LZ = { snapWalk: (x, z) => snapToWalk(x, z), setMarkerXZ: (x, z) => { const q = snapToCarRoad(x, z); setMarker(q.x, q.z, 0xffc94a); }, toggleMapX: () => toggleMap(), EVENTS, careerState, SITES, PAD,  get marker() { return marker && marker.userData; }, DEALERS2: DEALERS, GIVERS, RUELLES, GANG: __gang, SQ, WANTED, HOSTILES, PHONE, togglePhone, fire, selectWeapon, deliverCar, get aiming() { return aiming; }, set aiming(v) { aiming = v; }, setYaw: v => { yaw = v; }, S, pl, W, CARS, PEDS, TRAFFIC, RIDE, TRANSIT, EMPIRE, ALERTS, ENV, camera, renderer, scene, groundAt, terrainH, solidAt, advance, get missionCar() { return missionCar; }, enterCar, MAT_STATE, perf, setWeather };

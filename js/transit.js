@@ -220,7 +220,7 @@ export function transitTick(dt, pl, focus, active) {
     if (vis) { placeBus(b, dt); b.lights.emissiveIntensity = night > .3 ? 2.2 : .3; b.tail.emissiveIntensity = target < b.v - .5 ? 2.5 : .6; }
     else { const q = pointAt(L, b.s); b.x = q.x; b.z = q.z; }
     // collision avec le joueur à pied ou en voiture : repoussé hors de la caisse
-    if (vis && !riding && d < 9) pushOut(b, pl);
+    if (vis && !riding && d < 9 && !W.inside) pushOut(b, pl); // V20 : pas de bus dans les intérieurs
   }
   for (const s of TRANSIT.stations) if (s.mm) s.mm.emissiveIntensity = .1 + night * 1.6;
   if (!active) return;

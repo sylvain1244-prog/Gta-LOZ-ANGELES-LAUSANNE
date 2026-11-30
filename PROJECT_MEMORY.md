@@ -112,3 +112,9 @@ Vie de rue : js/streetlife.js (appelé par buildUrban), utilise W.facades.awn / 
 - `js/audio.js` : RADIO, radioToggle/Next, radioTick(dt, inCar), radioEnterCar (localStorage `loza-radio`), ambienceTick. Météo 'neige' dans env.js, uniform `WORLD.snow` dans materials.js.
 - main.js : OPT {sens,size,vib,inv} dans localStorage `loza-touch`, `buzz()`, classe `body.incar`. enterCar appelle `carLOD(c, true)`.
 - Reste à faire : test sur vrai S22 (tactile, performances, son), jouer toutes les missions une par une.
+
+## V20 (2026-11-30) — Alertes, banques, épiceries
+- `js/alerts.js` : alertBanner(title, sub, kind, dur), shotAt(x, z), alertsTick(dt, yaw). API.alert / API.shotAt. weapons.js : les hostiles alertés courent vers le joueur jusqu'à 200 m (sauf h.hold).
+- interiors.js : DEFS acceptent `pos` ; BANKS/SHOPS par quartier ; ROBBERY, `S.x.rob[id] = horodatage`. Pose 'hands_up' dans human.js.
+- world.js : resolve() ignore les bâtiments quand le joueur est dans une salle (W.inside). Passages piétons filtrés (virage, pente > .3 rad, chevauchement, continuation de la même rue).
+- story.js : kind 'annexe' (an1–an8, couleur verte, lettre A).

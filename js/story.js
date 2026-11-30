@@ -26,7 +26,7 @@ function spot(k) { if (PL[k]) return PL[k]; const s = SPOTS[k]; return s ? { x: 
 
 // ------------------------------------------------------------------ missions
 // pas : talk (répliques), phone, goto (car: 'any' | 'own'), timed, collect, kill, hold, escape, chase, getaway, choice, end
-const MAIN = '#e9b44c', PERSO = '#5bb8dc', HEIST = '#e0453a';
+const MAIN = '#e9b44c', PERSO = '#5bb8dc', HEIST = '#e0453a', ANNEXE = '#7ad05a';
 export const STORY = [
   // ---------------- Chapitre 2 · Les maîtres de la ville
   { id: 'c2m1', kind: 'main', chapter: 'Chapitre 2 · Les maîtres de la ville', title: 'La nuit du Flon', giver: 'riponne', who: 'Aurelio Varenne', f: 'bl', need: ['c1m1'], reward: 4000, rep: { bl: 8, ng: -6 },
@@ -231,6 +231,61 @@ export const STORY = [
       { t: 'escape', level: 4, obj: 'Sème la Garde Lémanique (quatre étoiles)' },
       { t: 'goto', at: 'malley', r: 14, car: 'any', obj: 'Disparais à Malley' },
     ] },
+  // ---------------- V20 : quêtes annexes (vert, « A » sur la carte)
+  { id: 'an1', kind: 'annexe', title: 'Le latte de 8 h 02', giver: 'gare', who: 'Jessica, gérante Starbubuck', f: null, need: [], reward: 650,
+    brief: ["Le directeur de la Banque Crédit Suissou veut son latte à l'avoine à 8 h 02. Pas 8 h 03.", "Mon livreur est tombé dans les escaliers du Grand-Pont. Tu cours vite ?"],
+    steps: [
+      { t: 'timed', at: 'europe', r: 8, time: 75, obj: 'Livre le latte Place de l’Europe avant qu’il refroidisse', npc: { name: 'Le directeur', f: null } },
+      { t: 'talk', lines: [['Le directeur', null, "Avoine, sans sucre, 64 degrés. Parfait. Dites à Jessica que la banque reste cliente."]] },
+    ] },
+  { id: 'an2', kind: 'annexe', title: 'Les vélos de la Riponne', giver: 'palud', who: 'Mme Pittet, marché de la Palud', f: null, need: [], reward: 900,
+    brief: ["Quelqu'un vole les vélos-cargos du marché. Trois ont été cachés dans la Cité.", "Rapporte les cadenas et les plaques : la police dit qu'elle a « d'autres priorités »."],
+    steps: [
+      { t: 'collect', pts: ['cath', 'bourg', 'derriere'], spread: 22, time: 200, obj: 'Retrouve les trois plaques de vélos volés' },
+      { t: 'goto', at: 'palud', r: 9, obj: 'Rapporte-les à Mme Pittet, Place de la Palud', npc: { name: 'Mme Pittet', f: null } },
+      { t: 'talk', lines: [['Mme Pittet', null, "Des gamins de Prélaz, hein ? Je vais leur offrir un stand. Ça les occupera."]] },
+    ] },
+  { id: 'an3', kind: 'annexe', title: 'Taxi pour Ouchy', giver: 'midi', who: 'Bertrand, touriste égaré', f: null, need: ['c1m1'], reward: 1200,
+    brief: ["Mon bateau de la Brume d'Ouchy part dans quelques minutes et mon taxi Ubeurre m'a laissé tomber.", "Vous avez une voiture ? Je paie bien. Mais doucement, j'ai le mal de mer avant même d'embarquer."],
+    steps: [
+      { t: 'getcar', kind: 'berline', obj: 'Monte dans la berline garée Rue du Midi' },
+      { t: 'timed', at: 'navigation', r: 12, time: 160, car: 'any', careful: 40, obj: 'Conduis Bertrand au débarcadère d’Ouchy sans trop de chocs' },
+      { t: 'talk', lines: [['Bertrand', null, "Vous conduisez comme un pilote de la Patrouille Suisse ! Gardez la monnaie."]] },
+    ] },
+  { id: 'an4', kind: 'annexe', title: 'Graffitis au Flon', giver: 'portfranc', who: 'Kenzo, graffeur', f: null, need: ['c1m1'], reward: 1100, rep: { ng: -3 },
+    brief: ["Les North Ghosts recouvrent mes fresques avec leurs tags. Trois de leurs guetteurs traînent vers la Vigie.", "Fais-les déguerpir. Après, je te peins un portrait géant sur le Port-Franc."],
+    steps: [
+      { t: 'kill', at: 'vigie', n: 3, col: 0x5bb8dc, obj: 'Chasse les guetteurs des North Ghosts près de la Vigie' },
+      { t: 'goto', at: 'portfranc', r: 9, obj: 'Retourne voir Kenzo au Port-Franc', npc: { name: 'Kenzo', f: null } },
+      { t: 'talk', lines: [['Kenzo', null, "Le mur est à nous. Je te dessine avec une couronne. Ou un chapeau ? On verra."]] },
+    ] },
+  { id: 'an5', kind: 'annexe', title: 'La fondue qui fuit', giver: 'grotte', who: 'Chef Rösti, Le Caquelon d’Or', f: null, need: ['c1m1'], reward: 1500,
+    brief: ["Mon livreur de fromage s'est fait doubler : un camion de la Gruyère-Express roule vers Malley avec MES meules.", "Rattrape-le avant qu'il sorte de la ville. Une fondue sans fromage, c'est une soupe."],
+    steps: [
+      { t: 'getcar', kind: 'sport', obj: 'Prends la sportive du Chef devant la Grotte' },
+      { t: 'chase', at: 'sebeillon', kind: 'van', col: 0xf2c200, time: 160, obj: 'Rattrape le camion de fromage volé' },
+      { t: 'talk', lines: [['Le chauffeur', null, "D'accord ! Les meules sont à lui ! Personne ne m'avait dit que c'était votre Chef !"]] },
+    ] },
+  { id: 'an6', kind: 'annexe', title: 'Garde rapprochée', giver: 'delices', who: 'Lina, chanteuse de Flon FM', f: null, need: ['c2m1'], reward: 2200,
+    brief: ["Un fan un peu trop insistant m'attend avec ses copains devant le studio, avenue de Cour.", "Ce soir je chante au Flon. Je veux arriver entière."],
+    steps: [
+      { t: 'goto', at: 'cour', r: 12, obj: 'Rejoins le studio de Flon FM, avenue de Cour' },
+      { t: 'hold', at: 'cour', r: 18, time: 40, waves: 2, col: 0x8a3a8a, obj: 'Protège Lina pendant qu’elle quitte le studio' },
+      { t: 'phone', who: 'Lina', f: null, lines: ["Merci ! J'ai dédicacé ma prochaine chanson « au garde du corps ». Écoute Flon FM ce soir."] },
+    ] },
+  { id: 'an7', kind: 'annexe', title: 'Courses de nuit', giver: 'dapples', who: 'Mehdi, livreur Kayoss', f: null, need: ['c1m1'], reward: 1300,
+    brief: ["Rush du samedi soir : trois commandes à livrer en même temps et mon scooter est en panne.", "Les sacs sont prêts. Les clients sont à Grancy, aux Jordils et à Milan."],
+    steps: [
+      { t: 'collect', pts: ['grancy', 'jordils', 'milan'], spread: 6, time: 240, obj: 'Livre les trois commandes Kayoss' },
+      { t: 'phone', who: 'Mehdi', f: null, lines: ["Cinq étoiles partout ! Tu veux un job ? Non ? Dommage, tu as le niveau."] },
+    ] },
+  { id: 'an8', kind: 'annexe', title: 'Le chat du syndic', giver: 'derriere', who: 'Mme de Montrichoud', f: null, need: [], reward: 500,
+    brief: ["Mon chat Godefroy s'est encore enfui. Il adore la Cathédrale et les pigeons de la Riponne.", "Il porte un collier doré. Ramenez-le-moi, je vous en prie, avant la séance du conseil."],
+    steps: [
+      { t: 'collect', pts: ['cath'], spread: 18, time: 120, obj: 'Retrouve Godefroy, le chat, près de la Cathédrale' },
+      { t: 'goto', at: 'derriere', r: 8, obj: 'Ramène Godefroy à Mme de Montrichoud', npc: { name: 'Mme de Montrichoud', f: null } },
+      { t: 'talk', lines: [['Mme de Montrichoud', null, "Godefroy ! Mon trésor ! Tenez, jeune homme, et ne dites rien au syndic."]] },
+    ] },
 ];
 
 // ------------------------------------------------------------------ état et sauvegarde
@@ -262,10 +317,10 @@ function refreshGivers() {
   if (cur) return;
   for (const m of available()) {
     if (givers.has(m.id)) continue;
-    const p = snapped(m.giver), col = m.kind === 'main' ? MAIN : m.kind === 'heist' ? HEIST : PERSO;
+    const p = snapped(m.giver), col = m.kind === 'main' ? MAIN : m.kind === 'heist' ? HEIST : m.kind === 'annexe' ? ANNEXE : PERSO;
     // décale les points qui tombent au même endroit
     let x = p.x, z = p.z; for (const o of givers.values()) if (Math.hypot(o.x - x, o.z - z) < 5) { x += 4; z += 3; }
-    const g = column(col, m.kind === 'main' ? 'L' : m.kind === 'heist' ? 'B' : charOf().name[0]); g.position.set(x, groundAt(x, z), z); scene.add(g);
+    const g = column(col, m.kind === 'main' ? 'L' : m.kind === 'heist' ? 'B' : m.kind === 'annexe' ? 'A' : charOf().name[0]); g.position.set(x, groundAt(x, z), z); scene.add(g);
     givers.set(m.id, { g, x, z, m, col });
   }
 }
@@ -292,7 +347,7 @@ export function initStory(api) {
   A = api; storyState();
   A.onBusted && A.onBusted(why => { if (cur) fail(why === 'arrest' ? 'Interpellé : mission échouée' : 'K.-O. : mission échouée'); });
   A.mapLayer && A.mapLayer((c, P) => {
-    for (const gv of givers.values()) { const [x, y] = P(gv.x, gv.z); c.fillStyle = gv.col; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#111'; c.font = 'bold 10px sans-serif'; c.fillText(gv.m.kind === 'heist' ? 'B' : gv.m.kind === 'main' ? 'L' : charOf().name[0], x, y + 3.5); }
+    for (const gv of givers.values()) { const [x, y] = P(gv.x, gv.z); c.fillStyle = gv.col; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#111'; c.font = 'bold 10px sans-serif'; c.fillText(gv.m.kind === 'heist' ? 'B' : gv.m.kind === 'main' ? 'L' : gv.m.kind === 'annexe' ? 'A' : charOf().name[0], x, y + 3.5); }
   });
   refreshGivers();
 }
@@ -305,7 +360,7 @@ export function storyTick(dt) {
   if (!cur) {
     if (pl.car || A.dialogOpen() || A.busy()) return;
     for (const gv of givers.values()) if (Math.hypot(pl.x - gv.x, pl.z - gv.z) < 3.2) {
-      const m = gv.m; A.prompt('<b>E</b> ' + (m.kind === 'heist' ? '' : m.kind === 'perso' ? 'Histoire de ' + charOf().name + ' · ' : '') + m.title + ' · ' + m.who, () => begin(m)); return;
+      const m = gv.m; A.prompt('<b>E</b> ' + (m.kind === 'heist' ? '' : m.kind === 'perso' ? 'Histoire de ' + charOf().name + ' · ' : m.kind === 'annexe' ? 'Annexe · ' : '') + m.title + ' · ' + m.who, () => begin(m)); return;
     }
     return;
   }
@@ -314,14 +369,14 @@ export function storyTick(dt) {
 function announce() {
   const av = available(); if (!av.length || announced || cur) return;
   announced = true;
-  const m = av.find(x => x.kind === 'main') || av[0];
+  const m = av.find(x => x.kind === 'main') || av.find(x => x.kind !== 'annexe') || av[0];
   A.setObjective('Nouvelle mission : ' + m.title + ' (' + m.who + ', voir la carte)', 'Missions');
 }
 function begin(m) {
   cur = { m, i: -1, plan: null, choice: null }; refreshGivers();
   for (const g of givers.values()) scene.remove(g.g); givers.clear();
   const col = m.f ? C(m.f) : '#d9d4c8';
-  A.setObjective(m.title, m.chapter || (m.kind === 'heist' ? 'Braquage' : 'Histoire de ' + charOf().name));
+  A.setObjective(m.title, m.chapter || (m.kind === 'heist' ? 'Braquage' : m.kind === 'annexe' ? 'Quête annexe' : 'Histoire de ' + charOf().name));
   say(m.brief.map(t => ({ who: m.who, col, txt: t })), () => next());
 }
 function next() {
@@ -470,7 +525,7 @@ function chaseDrive(c, dt) {
 }
 function complete() {
   const m = cur.m, r = Math.round(m.reward * rewardMul());
-  addMoney(r, (m.kind === 'heist' ? 'Braquage : ' : 'Mission : ') + m.title);
+  addMoney(r, (m.kind === 'heist' ? 'Braquage : ' : m.kind === 'annexe' ? 'Annexe : ' : 'Mission : ') + m.title);
   for (const k in m.rep || {}) addRep(k, m.rep[k]);
   if (m.skill) skillUp(m.skill);
   storyState().done.push(m.id);

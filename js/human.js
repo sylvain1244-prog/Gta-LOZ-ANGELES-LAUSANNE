@@ -137,6 +137,7 @@ const POSES = {
   talk_cautious: t => ({ shL: .05, shR: -.35 - Math.sin(t * 2.4) * .2, elL: -.2, elR: -1.2 + Math.sin(t * 3.1) * .2, hipL: 0, hipR: 0, knL: 0, knR: 0, torso: .08, root: 0, rootY: -.02, head: .12 + Math.sin(t * .9) * .05, armOut: .12 }),
   point_down: t => ({ shL: .05, shR: -1.25, elL: -.15, elR: -.05, hipL: 0, hipR: 0, knL: 0, knR: 0, torso: .1, root: 0, rootY: 0, head: .3, armOut: .05 }),
   hand_over: t => ({ shL: -.9, shR: -.9, elL: -.5, elR: -.5, hipL: 0, hipR: 0, knL: 0, knR: 0, torso: .1, root: 0, rootY: 0, head: .15, armOut: .05 }),
+  hands_up: t => ({ shL: -2.85 + Math.sin(t * 9) * .04, shR: -2.85 - Math.sin(t * 9) * .04, elL: -.7, elR: -.7, hipL: 0, hipR: 0, knL: .08, knR: .08, torso: -.04, root: 0, rootY: -.03, head: -.1, armOut: .35 }), // V20 : braquage
   aim: t => ({ shL: -1.2, shR: -1.5, elL: -.5, elR: -.05, hipL: 0, hipR: 0, knL: .05, knR: .05, torso: .04, root: 0, rootY: -.02, head: .05, armOut: .02 }),
   ride: t => ({ shL: -1.0, shR: -1.0, elL: -.35, elR: -.35, hipL: -1.35, hipR: -1.35, knL: 1.3, knR: 1.3, torso: .25, root: 0, rootY: -.32, head: -.1, armOut: .15 }),
   fallen: t => ({ shL: -2.8, shR: -.4, elL: -.3, elR: -.8, hipL: -.3, hipR: .2, knL: .6, knR: .2, torso: 0, root: 0, rootY: -.85, head: .2, armOut: .6 }),

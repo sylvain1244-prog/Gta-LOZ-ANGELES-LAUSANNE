@@ -91,9 +91,12 @@ export function updateHostiles(dt, focus) {
       else animate(h.hm, 'point_down', dt);
       h.fireT -= dt;
       if (h.fireT <= 0 && d < 40 && !W.inside && clearLine(h.x, h.y + 1.4, h.z, pl.x, pl.y + 1.2, pl.z)) {
-        h.fireT = rand(.9, 1.6); shotFx(h.x, h.y + 1.35, h.z, pl.x + rand(-.6, .6), pl.y + 1.1, pl.z + rand(-.6, .6), 0xff8a5a); bang(.5, d);
+        h.fireT = rand(.9, 1.6); shotFx(h.x, h.y + 1.35, h.z, pl.x + rand(-.6, .6), pl.y + 1.1, pl.z + rand(-.6, .6), 0xff8a5a); bang(.5, d); A.shotAt && A.shotAt(h.x, h.z);
         if (Math.random() < ((pl.car ? .35 : .55) - (A.stealth ? A.stealth() * .1 : 0)) * (A.coverMul ? A.coverMul(h.x, h.z) : 1)) A.hurt(9);
       }
+    } else if (h.alert && d < 200 && !W.inside && !h.hold) { // V20 : un groupe alerté fonce sur le joueur
+      const sp = 3.4 * dt / (d || 1), p = { x: h.x + dx * sp, z: h.z + dz * sp }; resolve(p, .38, h.y + .5); h.x = p.x; h.z = p.z; h.y = groundAt(h.x, h.z, h.y + .6);
+      h.hm.g.position.set(h.x, h.y, h.z); h.hm.g.rotation.y = Math.atan2(dx, dz); animate(h.hm, 'run', dt);
     } else animate(h.hm, Math.sin(h.hm.ph * .4) > .5 ? 'phone' : 'talk', dt);
   }
   const ng = HOSTILES.filter(h => !h.gang); if (ng.length && ng.every(h => h.dead && h.deadT > 25)) { ng.forEach(removeHostile); spawnT = 180; }
