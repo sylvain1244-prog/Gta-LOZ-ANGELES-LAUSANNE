@@ -4,6 +4,7 @@
 import { THREE, QKEY, hash } from './core.js';
 import { W, terrainH, solidAt, inPlay } from './world.js';
 import { districtAt } from './lausanne.js';
+import { brandFor, brandAtlas, BRANDS } from './names.js';
 
 export const LIFE = { t: { value: 0 }, lantern: null, stats: null };
 const PTERR = { 0: .5, 1: .3, 2: .55, 3: .35, 4: .55, 5: .35, 6: .3, 7: .6, 8: .3, 9: .2 }; // part de vitrines avec terrasse
@@ -52,6 +53,7 @@ export function buildStreetLife(root) {
   const F = W.facades; if (!F || !F.awn) return null;
   const low = QKEY === 'low', onCar = roadGridOf(r => r.car), onAny = roadGridOf(() => true);
   const maxT = low ? 140 : 420, maxF = low ? 120 : 340;
+  const brands = [], signCap = low ? 140 : QKEY === 'medium' ? 260 : 380; LIFE.shops = [];
   const tables = [], chairs = [], parasols = [], easels = [], lanterns = [], flags = [[], [], []], poles = [], pots = [], ledges = [], lintels = [], signs = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3();
   const mat = (x, y, z, ang, sc = 1) => { q.setFromAxisAngle(Y, ang); p.set(x, y, z); s.set(sc, sc, sc); return new THREE.Matrix4().compose(p, q, s); };
@@ -83,7 +85,12 @@ export function buildStreetLife(root) {
   { const cap = low ? 350 : QKEY === 'medium' ? 1000 : 2000, balK = new Set((F.bal || []).map(c => c.bh + ':' + c.k + ':' + c.fl)), awnK = new Set(F.awn.map(c => c.bh + ':' + c.k));
     const box = (c, out, up, w, h, d) => { X.set(c.tx, 0, c.tz); Z.set(c.nx, 0, c.nz); m4.makeBasis(X, Y, Z); q.setFromRotationMatrix(m4); p.set(c.x + c.nx * out, c.y + up, c.z + c.nz * out); s.set(w, h, d); return new THREE.Matrix4().compose(p, q, s); };
     for (const c of F.cands || []) {
-      if (c.shop) { if (signs.length < 90 && !awnK.has(c.bh + ':' + c.k) && hash(c.bh * 2.7 + c.k * 1.3) < .3 && inPlay(c.x, c.z, 30)) signs.push({ m: box(c, .07, 1.08, 2.1, .36, .1), col: [0x1c1a18, 0x6e1219, 0x15372b, 0xa8873f][(hash(c.bh + c.k) * 4) | 0] }); continue; }
+      // V15 : enseigne en bandeau + panneau de marque parodique (atlas), une par vitrine retenue
+      if (c.shop) { if (signs.length < signCap && !awnK.has(c.bh + ':' + c.k) && hash(c.bh * 2.7 + c.k * 1.3) < .42 && inPlay(c.x, c.z, 30)) {
+        const d = districtAt(c.x, c.z).code, b = brandFor(c.bh * 1.31 + c.k * .17, d);
+        signs.push({ m: box(c, .07, 1.08, 2.1, .36, .1), col: new THREE.Color(BRANDS[b][1]).getHex() });
+        Z.set(c.nx, 0, c.nz); X.crossVectors(Y, Z); m4.makeBasis(X, Y, Z); q.setFromRotationMatrix(m4); p.set(c.x + c.nx * .13, c.y + 1.08, c.z + c.nz * .13); s.set(2.02, .3, 1);
+        brands.push({ m: new THREE.Matrix4().compose(p, q, s), b }); LIFE.shops.push({ x: c.x + c.nx * 1.5, z: c.z + c.nz * 1.5, y: c.y, nx: c.nx, nz: c.nz, b, name: BRANDS[b][0], cat: BRANDS[b][3], d }); } continue; }
       if (ledges.length >= cap || c.fl > 6 || c.wt - c.top < .35 || balK.has(c.bh + ':' + c.k + ':' + c.fl) || !inPlay(c.x, c.z, 30)) continue;
       if (districtAt(c.x, c.z).code === 1 && hash(c.bh) < .6) continue; // Flon : façades industrielles plus lisses
       ledges.push({ m: box(c, .1, -.8, 1.5, .1, .22) }); lintels.push({ m: box(c, .07, .84, 1.5, .12, .16) });
@@ -134,15 +141,24 @@ export function buildStreetLife(root) {
   add(new THREE.BoxGeometry(1, 1, 1), M(0xcfc6b3, .9), ledges, true);
   add(new THREE.BoxGeometry(1, 1, 1), M(0xd8d0bd, .9), lintels);
   add(new THREE.BoxGeometry(1, 1, 1), M(0xffffff, .6, .2), signs);
+  if (brands.length) { // panneaux de marque : un seul InstancedMesh, case de l'atlas par instance
+    const atlas = brandAtlas(THREE), geo = new THREE.PlaneGeometry(1, 1);
+    geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(new Float32Array(brands.map(b => b.b)), 1));
+    LIFE.brandMat = new THREE.MeshStandardMaterial({ map: atlas, emissiveMap: atlas, emissive: 0xffffff, emissiveIntensity: .05, roughness: .55 });
+    LIFE.brandMat.onBeforeCompile = sh => { sh.vertexShader = 'attribute float aCell;\n' + sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+      vec2 cellUv = vec2((mod(aCell, 4.) + uv.x) / 4., 1. - (floor(aCell / 4.) + 1. - uv.y) / 12.);
+      vMapUv = cellUv; vEmissiveMapUv = cellUv;`); };
+    add(geo, LIFE.brandMat, brands); }
   // drapeaux
   add(new THREE.CylinderGeometry(.025, .025, 2.2, 5), M(0xd8d8d8, .35, .8), poles, false, it => it);
   const cloth = new THREE.PlaneGeometry(1.15, 1.15, 8, 3).translate(.575, 0, 0);
   flags.forEach((L, k) => add(cloth, waving(new THREE.MeshStandardMaterial({ map: flagTexture(k), roughness: .9, side: THREE.DoubleSide })), L, true, it => it));
-  LIFE.stats = { terrasses: tables.length, chaises: chairs.length, parasols: parasols.length, chevalets: easels.length, lanternes: lanterns.length, drapeaux: poles.length, bacs: pots.length, appuis: ledges.length, linteaux: lintels.length, enseignes: signs.length };
+  LIFE.stats = { terrasses: tables.length, chaises: chairs.length, parasols: parasols.length, chevalets: easels.length, lanternes: lanterns.length, drapeaux: poles.length, bacs: pots.length, appuis: ledges.length, linteaux: lintels.length, enseignes: signs.length, marques: brands.length };
   LIFE.spots = tables.map(t => ({ x: t.x, z: t.z, d: t.d, nx: t.nx, nz: t.nz }));
   return LIFE.stats;
 }
 export function updateStreetLife(el, night) {
   LIFE.t.value = el;
   if (LIFE.lantern) LIFE.lantern.emissiveIntensity = night * 2.2;
+  if (LIFE.brandMat) LIFE.brandMat.emissiveIntensity = .05 + night * .95;
 }

@@ -3,7 +3,8 @@
 import { THREE, scene, Q, QKEY, pick, rand, clamp, lerp } from './core.js';
 import { W, edgePoint, groundAt } from './world.js';
 import { makeHuman, bakeHuman, animate, OUTFITS } from './human.js';
-import { spawnCar, driveCar, CARS } from './vehicle.js';
+import { spawnCar, driveCar, CARS, carLOD } from './vehicle.js';
+import { personOf } from './names.js';
 // circulation : modèles courants pondérés (taxis, citadines, compactes, utilitaires, quelques berlines et SUV)
 const TRAFFIC_KINDS = ['taxi', 'taxi', 'citadine', 'citadine', 'citadine', 'valmont', 'volta', 'ruelle', 'ruelle', 'volta', 'break', 'berline', 'berline', 'suv', 'fourgon', 'minibus', 'camion', 'ouchy'];
 
@@ -50,6 +51,7 @@ export function spawnPeds(n) {
     bakeHuman(hm); scene.add(hm.g);
     const e = pick(G.edges), p = { hm, look, role, e, t: rand(0, e.len), dir: Math.random() < .5 ? 1 : -1, speed: role.old ? rand(.7, 1) : rand(1.1, 1.6), side: rand(-1, 1), wait: 0, state: 'walk', x: 0, z: 0, y: 0 };
     if (role.stand) { p.state = 'stand'; p.speed = 0; }
+    p.person = personOf(PEDS.length + Math.random() * 1000, role.id, look.body === 1); // V15 : chaque passant a un nom, un âge, un métier
     PEDS.push(p); stepPed(p, 0);
   }
 }
@@ -76,10 +78,11 @@ export function updatePeds(dt, focus, playerCar) {
     // évitement : s'écarte d'une voiture qui arrive
     if (playerCar && Math.abs(playerCar.speed) > 3 && Math.hypot(p.x - playerCar.x, p.z - playerCar.z) < 9) { p.side = clamp(p.side + (p.side >= 0 ? 1 : -1) * dt * 3, -1.4, 1.4); p.state = p.role.stand ? 'stand' : 'run'; }
     else if (p.state === 'run') p.state = 'walk';
-    if (p.state !== 'stand') stepPed(p, dt * (p.state === 'run' ? 2.6 : 1));
+    if (p.talkT > 0) { p.talkT -= dt; if (p.faceX !== undefined) p.h = Math.atan2(p.faceX - p.x, p.faceZ - p.z); }
+    else if (p.state !== 'stand') stepPed(p, dt * (p.state === 'run' ? 2.6 : 1));
     if (lod === 2) continue;
     p.hm.g.position.set(p.x, p.y, p.z); p.hm.g.rotation.y = p.h;
-    if (lod === 0) animate(p.hm, p.state === 'stand' ? (Math.sin(p.hm.ph * .3) > .6 ? 'phone' : 'talk') : p.state === 'run' ? 'run' : 'walk', dt, p.state === 'walk' ? p.speed / 1.4 : 1);
+    if (lod === 0) animate(p.hm, p.talkT > 0 ? 'talk' : p.state === 'stand' ? (Math.sin(p.hm.ph * .3) > .6 ? 'phone' : 'talk') : p.state === 'run' ? 'run' : 'walk', dt, p.state === 'walk' ? p.speed / 1.4 : 1);
   }
 }
 
@@ -121,6 +124,6 @@ export function updateTraffic(dt, focus) {
     c.x = x; c.z = z; let dh = h - c.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); c.h += dh * Math.min(1, dt * 6);
     c.speed = a.cur; c.brake = block; c.lights = true;
     c.g.visible = d < 260;
-    if (d < 260) { c.y = groundAt(c.x, c.z, c.y); c.g.position.set(c.x, c.y, c.z); c.g.rotation.set(0, c.h, 0); c.tailM.emissiveIntensity = block ? 2.5 : .8; c.headM.emissiveIntensity = 3; const sp = c.speed * dt / .36; c.wheels.forEach(w => { w.children[0].rotation.x += sp; w.children[1].rotation.x += sp; }); }
+    if (d < 260) { carLOD(c, d < 75); c.y = groundAt(c.x, c.z, c.y); c.g.position.set(c.x, c.y, c.z); c.g.rotation.set(0, c.h, 0); c.tailM.emissiveIntensity = block ? 2.5 : .8; c.headM.emissiveIntensity = 3; const sp = c.speed * dt / .36; c.wheels.forEach(w => { w.children[0].rotation.x += sp; w.children[1].rotation.x += sp; }); }
   }
 }

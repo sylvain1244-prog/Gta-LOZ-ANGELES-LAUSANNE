@@ -90,3 +90,9 @@ Vie de rue : js/streetlife.js (appelé par buildUrban), utilise W.facades.awn / 
 - Personnages de foule : `bakeHuman(makeHuman(look))` (1 SkinnedMesh). Ne pas cuire le joueur (dressHuman modifie ses pièces).
 - Passants/voitures relocalisés autour du joueur (`edgeNear` dans npc.js, `p.keep`/`c.keep` pour l'empêcher).
 - Sauvegarde : `backups/v13/` dans le dossier projet.
+
+## V15 (2026-11-30) — Ville vivante
+- `js/transit.js` : lignes TLZ (LINES, arrêts accrochés par nom de rue swissTLM3D), bus cinématiques sur `line.P` (pas dans CARS), `RIDE` (trajet bus/métro, le joueur est masqué, main.js saute updatePlayer), `transitPrompts` doit être appelé avant le test de la touche E (sinon promptFn est nul).
+- `js/names.js` : noms/métiers/répliques (personOf, talkLine), BRANDS (48 enseignes parodiques, jamais de logo), atlas 4×12 ; `LIFE.shops` (streetlife.js) liste les vitrines avec marque, utile pour l'empire.
+- `js/people.js` : E pour parler aux passants (`p.person`, `p.talkT`).
+- `route.js` exporte `pathBetween(ax, az, bx, bz, car)`. `vehicle.js` exporte `carLOD(c, near)`. `API.mapLayer(fn)` ajoute une couche à la grande carte.

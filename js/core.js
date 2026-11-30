@@ -15,10 +15,10 @@ export const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; r
 
 // ---------------------------------------------------------------- PerformanceManager
 export const QUALITIES = {
-  low:    { label: 'LOW',    pr: 0.75, shadows: false, shadowMap: 0,    far: 900,  aniso: 1, npc: 18, traffic: 4,  bloom: false },
-  medium: { label: 'MEDIUM', pr: 1.0,  shadows: true,  shadowMap: 1024, far: 1400, aniso: 2, npc: 30, traffic: 6,  bloom: false },
-  high:   { label: 'HIGH',   pr: 1.5,  shadows: true,  shadowMap: 2048, far: 2600, aniso: 8, npc: 46, traffic: 9,  bloom: true },
-  ultra:  { label: 'ULTRA',  pr: 2.0,  shadows: true,  shadowMap: 4096, far: 4000, aniso: 16, npc: 64, traffic: 12, bloom: true },
+  low:    { label: 'LOW',    pr: 0.75, shadows: false, shadowMap: 0,    far: 900,  aniso: 1, npc: 26, traffic: 7,  bloom: false },
+  medium: { label: 'MEDIUM', pr: 1.0,  shadows: true,  shadowMap: 1024, far: 1400, aniso: 2, npc: 40, traffic: 10,  bloom: false },
+  high:   { label: 'HIGH',   pr: 1.5,  shadows: true,  shadowMap: 2048, far: 2600, aniso: 8, npc: 58, traffic: 14,  bloom: true },
+  ultra:  { label: 'ULTRA',  pr: 2.0,  shadows: true,  shadowMap: 4096, far: 4000, aniso: 16, npc: 76, traffic: 18, bloom: true },
 };
 function defaultQuality() {
   try { const q = localStorage.getItem('loza-q'); if (q && QUALITIES[q]) return q; } catch (e) {}

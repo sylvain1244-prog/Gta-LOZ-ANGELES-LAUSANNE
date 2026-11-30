@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## V15 — Ville vivante (2026-11-30)
+- **Trolleybus TLZ** (« Transports Lozangelins », exploitant inventé) : 4 lignes bouclées sur les vraies rues à lignes aériennes (9 Prélaz – Saint-François, 1 Malley – Gare, 2 Gare – Ouchy, 3 Saint-François – Gare), 21 arrêts abrités (abri vitré, banc, mât avec numéros de ligne, nom de l'arrêt), 16,5 km de tracé calculé sur le graphe routier. Bus bleu et blanc de 12 m avec perches, girouette lumineuse, bandeau TLZ, phares la nuit, tangage dans les pentes ; arrêt de 7 s à chaque station, freinage derrière les voitures et le joueur, collision (on est repoussé, la voiture est abîmée).
+- **Prendre le bus** : E à un arrêt, choix de la ligne puis de la destination, billet 3 CHF, caméra qui suit le bus jusqu'à l'arrêt choisi, E pour descendre en route. Le chauffeur refuse de t'ouvrir avec 2 étoiles de recherche.
+- **Métro M2** : 7 entrées sur les vraies stations (Ouchy–Olympique, Jordils, Délices, Grancy, Lausanne-Gare, Lausanne-Flon, Riponne–M. Béjart), totem « M » lumineux la nuit, billet 4 CHF, trajet sur un plan de ligne animé avec bruit de rame, bouton « Arriver ».
+- **Enseignes parodiques** : 48 marques inventées ou détournées sans logo (Starbubuck Café, McDonuts, Burger Kong, Migrosso, Coopla, Dinnerz Discount, Kioskoo, Swisscum, Rolax Horlogerie, Swatcho, Chocolats Toblerune, UBZ Banque Privée, Banque Cantonale Vaudouse, Club Nuit Blanche…), choisies selon le quartier (banques et horlogers à Saint-François, bars au Flon, cafés à Ouchy), éclairées la nuit. 140 à 380 vitrines selon la qualité, un seul appel de rendu (atlas de textures).
+- **Passants nommés** : chaque passant a un prénom, un nom, un âge et un métier (« Priya Ramos · 42 ans, graphiste ») ; E pour lui parler : il s'arrête, se tourne vers toi et répond selon le quartier, l'heure et ta recherche (plus de 40 répliques).
+- Plus de monde : passants 26/40/58/76 et voitures 7/10/14/18 selon la qualité (LOW/MEDIUM/HIGH/ULTRA). Voitures au-delà de 75 m réduites à carrosserie et vitres (2 appels de rendu au lieu d'environ 23).
+- Carte : lignes de bus en couleur, arrêts (carrés bleus, noms au zoom), stations M2. Choix de dialogue au clavier : touches 1 à 9 (au lieu de 1 à 3).
+- Tests (Chromium headless, SwiftShader, LOW) : arrêt Bel-Air → ligne 9 → Grand-Pont (billet débité, caméra de bord, descente), M2 Lausanne-Gare → Ouchy–Olympique (plan animé, arrivée à Ouchy), dialogue avec un passant nommé, enseignes lisibles de jour, grande carte. 236 à 395 appels de rendu en LOW. Pas testé sur téléphone.
+
 ## V14 — Grand Lausanne (2026-11-30)
 Carte agrandie sur données officielles swisstopo (même origine locale : missions, ruelles et sauvegardes restent valables).
 - Nouvelle emprise 3000 × 2660 m (E 2 535 550 – 2 538 550, N 1 150 700 – 1 153 360) et trois zones jouables réunies : le centre (V12), un couloir sud **Gare – Sous-Gare – Grancy – Délices – Jordils – Ouchy** jusqu'au lac, un couloir ouest **Chauderon – Sévelin – Prélaz – Malley**.

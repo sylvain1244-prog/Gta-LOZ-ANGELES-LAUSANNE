@@ -126,3 +126,10 @@ export function drawRoute(c, P, width) {
   c.strokeStyle = 'rgba(20,12,0,.75)'; c.lineWidth = width + 3; c.beginPath(); R.forEach((p, i) => { const [u, v] = P(p[0], p[1]); i ? c.lineTo(u, v) : c.moveTo(u, v); }); c.stroke();
   c.strokeStyle = '#ffc94a'; c.lineWidth = width; c.stroke(); c.restore();
 }
+
+// V15 : itinéraire entre deux points quelconques (lignes de trolleybus, poursuites) ; null si introuvable
+export function pathBetween(ax, az, bx, bz, car = true) {
+  if (!grid) return null;
+  const s = near(ax, az, 40, car), t = near(bx, bz, 40, car); if (s < 0 || t < 0) return null;
+  return astar(s, t, car);
+}

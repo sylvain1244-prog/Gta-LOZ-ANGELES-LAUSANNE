@@ -28,6 +28,8 @@ import { MODELS } from './vehicle.js';
 import { buildRouteGraph, routeTick, drawRoute, ROUTE } from './route.js';
 import { buildUrban, updateUrban } from './urban.js';
 import { districtAt } from './lausanne.js';
+import { initTransit, transitTick, transitPrompts, RIDE, TRANSIT } from './transit.js';
+import { initPeople, peopleTick } from './people.js';
 
 const loadBar = $('loadbar'), loadTxt = $('loadtxt');
 const prog = v => { loadBar.style.width = Math.round(v * 100) + '%'; };
@@ -50,7 +52,7 @@ async function boot() {
     buildEnv();
     initPlaces(W.meta);
     spawnPeds(Q().npc); spawnTraffic(Q().traffic); spawnFactionPeds();
-    initSide(API); initWanted(API); initWeapons(API); initPhone(API); initCity(API); initGangs(API); initCareer(API); initEvents(API); window.__INT = buildInteriors(API);
+    initSide(API); initWanted(API); initWeapons(API); initPhone(API); initCity(API); initGangs(API); initCareer(API); initEvents(API); initPeople(API); window.__INT = buildInteriors(API);
     prog(1);
     $('loading').classList.add('gone'); setTimeout(() => $('loading').remove(), 600);
     showTitle();
@@ -61,13 +63,16 @@ async function boot() {
 }
 
 // ---------------------------------------------------------------- API partagée par les systèmes (quêtes, recherche, armes, téléphone)
+const MAP_LAYERS = [];
 const API = {
+  mapLayer: f => MAP_LAYERS.push(f),
   pl, places: {}, toast, prompt, hint, dialogOpen, snapToWalk, snapToCarRoad, clock: () => clockText(),
   setMarker: (x, z, c) => setMarker(x, z, c), marker: () => marker && marker.userData,
   setObjective: (t, label) => { objective = t || 'Explore Loz’Angeles'; $('obj').querySelector('small').textContent = label || 'Objectif'; renderObjective(); },
   timer: v => { $('timer').classList.toggle('hidden', v === null); if (v !== null) $('timer').textContent = Math.max(0, Math.ceil(v)) + ' s'; },
   get mapCanvas() { return MAPC; }, get MS() { return MS; }, MAPO: () => MAPO, yaw: () => yaw,
   rebuildPlayer, deliverCar, hurt, busted: why => busted(why),
+  edgeAct: () => edge.act, hasPrompt: () => !!promptFn, onRide: on => { if (pl.hm) pl.hm.g.visible = !on; if (on) { $('prompt').classList.add('hidden'); promptFn = null; } },
   protection: () => 1 - (1 - protection()) * perk('tough'), stealth: () => discretion(), loseRate: () => (1 + discretion() * .12) * (hasJammer() ? 1.6 : 1) * perk('heat'),
   dmgMul: () => perk('dmg'), say, openDealer: id => { openPhone('dealer', id); }, busy: () => sideActive() || !!phoneState().contract,
   onPhoneClose: () => { if (pl.act === 'phone') pl.act = 0; },
@@ -400,7 +405,7 @@ addEventListener('keydown', e => {
   if (S.state === 'cine') { if (k === 'enter' || k === ' ' || k === 'escape') endCine(); return; }
   if (e.key === 'Tab') { e.preventDefault(); if (S.state === 'play' && !dialogOpen()) { togglePhone(); if (PHONE.open) pl.act = 'phone'; } return; }
   if (PHONE.open) { if (k === 'escape') closePhone(); return; }
-  if (dialogOpen()) { if (k === 'enter' || k === ' ' || k === 'e') { next(); e.preventDefault(); } if (k >= '1' && k <= '3') pickChoice(+k - 1); return; }
+  if (dialogOpen()) { if (k === 'enter' || k === ' ' || k === 'e') { next(); e.preventDefault(); } if (k >= '1' && k <= '9') pickChoice(+k - 1); return; }
   if (S.state === 'pause') { if (k === 'escape' || k === 'p') closePause(); return; }
   if (S.state === 'map') { if (k === 'm' || k === 'escape') toggleMap(); return; }
   if (k === 'f') edge.car = true; if (k === 'e') edge.act = true; if (e.code === 'Space') { edge.jump = true; e.preventDefault(); }
@@ -520,6 +525,11 @@ function drawBig() {
   for (const key in PL) { const [x, y] = P(PL[key].x, PL[key].z); c.lineWidth = 4; c.strokeStyle = '#000'; c.strokeText(PL[key].name.toUpperCase(), x, y - 14); c.fillStyle = '#ffe9b8'; c.fillText(PL[key].name.toUpperCase(), x, y - 14); c.beginPath(); c.arc(x, y, 3.5, 0, 7); c.fill(); }
   c.font = '600 12px Barlow Condensed, sans-serif';
   for (const b of W.bridges) { const [x, y] = P((b.A[0] + b.B[0]) / 2, (b.A[1] + b.B[1]) / 2); c.lineWidth = 3; c.strokeStyle = '#000'; c.strokeText(b.name, x, y - 9); c.fillStyle = '#9fe3ff'; c.fillText(b.name, x, y - 9); }
+  // V15 : lignes de trolleybus, arrêts et stations M2 ; couches ajoutées par les autres systèmes (API.mapLayer)
+  for (const L of TRANSIT.lines) { c.strokeStyle = L.col; c.globalAlpha = .55; c.lineWidth = Math.max(1.5, BM.z * .7); c.beginPath(); L.P.forEach((p, i) => { const [x, y] = P(p[0], p[1]); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); c.globalAlpha = 1; }
+  for (const st of TRANSIT.stops) { const [x, y] = P(st.x, st.z); c.fillStyle = '#0a4fa3'; c.fillRect(x - 3.5, y - 3.5, 7, 7); c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(x - 3.5, y - 3.5, 7, 7); if (BM.z >= 4) { c.lineWidth = 3; c.strokeStyle = '#000'; c.strokeText(st.name, x, y - 8); c.fillStyle = '#bcd6ff'; c.fillText(st.name, x, y - 8); } }
+  for (const m of TRANSIT.stations) { const [x, y] = P(m.x, m.z); c.fillStyle = '#d1121b'; c.fillRect(x - 6, y - 6, 12, 12); c.fillStyle = '#fff'; c.fillText('M', x, y + 4); }
+  for (const f of MAP_LAYERS) try { f(c, P, BM.z); } catch (e) {}
   for (const d of DEALERS) if (d.x !== undefined) { const [x, y] = P(d.x, d.z); c.fillStyle = '#ff9a5a'; c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); }
   for (const g of GIVERS) { const [x, y] = P(g.x, g.z); c.fillStyle = '#e9b44c'; c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); }
   for (const r of RUELLES) { const [x, y] = P(r.x, r.z); c.fillStyle = gangCol(S.ru?.[r.id]); c.strokeStyle = '#000'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 5.5, 0, 7); c.fill(); c.stroke(); c.lineWidth = 3; c.strokeText(r.id, x, y + 13); c.fillText(r.id, x, y + 13); }
@@ -628,6 +638,11 @@ function updatePlayer(dt) {
 // ---------------------------------------------------------------- CameraController
 const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3();
 function updateCamera(dt) {
+  if (RIDE.on && RIDE.kind === 'bus') { // V15 : à bord du trolleybus, caméra de poursuite orbitale
+    const a = RIDE.h + Math.PI + (yaw - RIDE.yaw0 || 0), want = new THREE.Vector3(RIDE.x + Math.sin(a) * 17, RIDE.y + 6.5 - pitch * 4, RIDE.z + Math.cos(a) * 17);
+    want.y = Math.max(want.y, groundAt(want.x, want.z, want.y) + 1); camPos.lerp(want, Math.min(1, dt * 3)); camera.position.copy(camPos);
+    camera.lookAt(RIDE.x, RIDE.y + 2.5, RIDE.z); return;
+  }
   if (pl.car) {
     const c = pl.car;
     if (carCamInside) {
@@ -700,7 +715,7 @@ function frame(now) {
   if (S.state === 'cine') { cineCam(dt); if (pl.hm) { pl.hm.g.position.set(pl.x, pl.y, pl.z); animate(pl.hm, 'idle', dt); } renderer.render(scene, camera); return; }
   if (S.state === 'play') {
     if (pl.enterT > 0) pl.enterT -= dt;
-    updatePlayer(dt);
+    if (RIDE.on) { $('prompt').classList.add('hidden'); promptFn = null; pl.x = RIDE.x; pl.z = RIDE.z; pl.y = RIDE.y; if (pl.hm) pl.hm.g.visible = false; } else updatePlayer(dt);
     missionTick(dt); updateChaser(dt); sideTick(dt, !!S.mission.id);
     weaponTick(dt); aimHold -= dt;
     const W0 = curWeapon(), trig = fireEdge || (firing && W0.auto) || (TB.fire && W0.auto);
@@ -708,7 +723,7 @@ function frame(now) {
     fireEdge = false;
     routeTick(dt, pl, marker && marker.userData);
     { const g = $('gpsd'), on = !!ROUTE.pts; g.classList.toggle('hidden', !on); if (on) { const d = Math.round(ROUTE.len / 10) * 10, t = 'GPS · ' + (d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : d + ' m'); if (g.textContent !== t) g.textContent = t; } }
-    updateWanted(dt); updateHostiles(dt); phoneTick(dt); cityTick(dt); gangTick(dt); careerTick(dt); eventTick(dt); updateTorch(pl, yaw);
+    updateWanted(dt); updateHostiles(dt); phoneTick(dt); cityTick(dt); transitPrompts(pl); peopleTick(dt, pl); gangTick(dt); careerTick(dt); eventTick(dt); updateTorch(pl, yaw);
     $('cross').classList.toggle('hidden', !(aiming && !curWeapon().melee) || PHONE.open || !!pl.car);
     { const r = nearRu(pl.x, pl.z), t = districtName() + (r ? ' · ' + r.id + ' ' + r.name + ' (' + ownerName(S.ru?.[r.id]) + ')' : ''); if ($('district').textContent !== t) $('district').textContent = t;
       const tt = turfText() || eventText(), te = $('turf'); te.classList.toggle('hidden', !tt); if (tt && te._t !== tt) { te._t = tt; te.querySelector('span').textContent = tt; te.querySelector('small').textContent = turfText() ? 'Ruelles' : 'Événement'; } }
@@ -718,6 +733,7 @@ function frame(now) {
     if (S.hp < 100) S.hp = Math.min(100, S.hp + dt * 1.5);
   }
   for (const c of CARS) if (!c.ai && !c.npc && c !== pl.car && c !== chaser && Math.abs(c.speed) > .1) driveCar(c, { thr: 0, steer: 0, hand: true }, dt);
+  transitTick(dt, pl, focus, S.state === 'play');
   updateHeadlight(pl.car || null); updateUrban(dt, pl);
   cellT -= dt; if (cellT <= 0) { cellT = .25; updateCells(camera.position); }
   if (S.state === 'play' || S.state === 'pause' || S.state === 'map') updateCamera(S.state === 'play' ? dt : 0);
@@ -727,6 +743,6 @@ function frame(now) {
   renderer.render(scene, camera);
 }
 
-boot().then(() => { drawMapBase(); buildRouteGraph(); try { window.__URB = buildUrban(); } catch (e) { console.warn('mobilier', e); } splitInstances(); });
+boot().then(() => { drawMapBase(); buildRouteGraph(); try { window.__URB = buildUrban(); } catch (e) { console.warn('mobilier', e); } try { window.__TR = initTransit(API); } catch (e) { console.warn('transports', e); } splitInstances(); });
 window.__LZR = ROUTE;
-window.__LZ = { snapWalk: (x, z) => snapToWalk(x, z), setMarkerXZ: (x, z) => { const q = snapToCarRoad(x, z); setMarker(q.x, q.z, 0xffc94a); }, toggleMapX: () => toggleMap(), EVENTS, careerState, SITES, PAD,  get marker() { return marker && marker.userData; }, DEALERS2: DEALERS, GIVERS, RUELLES, GANG: __gang, SQ, WANTED, HOSTILES, PHONE, togglePhone, fire, selectWeapon, deliverCar, get aiming() { return aiming; }, set aiming(v) { aiming = v; }, setYaw: v => { yaw = v; }, S, pl, W, CARS, PEDS, TRAFFIC, ENV, camera, renderer, scene, groundAt, terrainH, solidAt, advance, get missionCar() { return missionCar; }, enterCar, MAT_STATE, perf, setWeather };
+window.__LZ = { snapWalk: (x, z) => snapToWalk(x, z), setMarkerXZ: (x, z) => { const q = snapToCarRoad(x, z); setMarker(q.x, q.z, 0xffc94a); }, toggleMapX: () => toggleMap(), EVENTS, careerState, SITES, PAD,  get marker() { return marker && marker.userData; }, DEALERS2: DEALERS, GIVERS, RUELLES, GANG: __gang, SQ, WANTED, HOSTILES, PHONE, togglePhone, fire, selectWeapon, deliverCar, get aiming() { return aiming; }, set aiming(v) { aiming = v; }, setYaw: v => { yaw = v; }, S, pl, W, CARS, PEDS, TRAFFIC, RIDE, TRANSIT, ENV, camera, renderer, scene, groundAt, terrainH, solidAt, advance, get missionCar() { return missionCar; }, enterCar, MAT_STATE, perf, setWeather };
