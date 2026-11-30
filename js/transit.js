@@ -20,11 +20,11 @@ const BUS_FARE = 3, M2_FARE = 4; // billets arrondis au franc (l'argent du jeu r
 const LINES = [
   { id: '9', col: '#d1121b', name: 'Prélaz – Saint-François', stops: [['Prélaz', 'Rue de Genève', -1650, -470], ['Sébeillon', 'Rue de Genève', -1150, -300], ['Vigie', 'Rue de Genève', -620, -60],
     ['Bel-Air', 'Place Bel-Air', -254, -40], ['Grand-Pont', 'Rue du Grand-Pont', -130, 120], ['Saint-François', 'Place Saint-François', 40, 250]] },
-  { id: '1', col: '#1d64c8', name: 'Malley – Gare', stops: [['Malley', 'Avenue de Morges', -2100, -650], ['Morges-Prélaz', 'Avenue de Morges', -1500, -520], ['Valency', 'Avenue de Morges', -900, -330],
+  { id: '1', col: '#1d64c8', name: 'Malley – Gare', stops: [['Malley', 'Avenue de Morges', -1950, -450], ['Morges-Prélaz', 'Avenue de Morges', -1500, -520], ['Valency', 'Avenue de Morges', -900, -330],
     ['Chauderon', 'Place Chauderon', -440, -160], ['Montbenon', 'Avenue de Montbenon', -320, 218], ['Gare', 'Place de la Gare', -260, 495]] },
   { id: '2', col: '#0e9a5a', name: 'Gare – Ouchy', stops: [['Gare', 'Place de la Gare', -260, 495], ['Grancy', "Avenue d'Ouchy", -300, 770], ['Jordils', "Avenue d'Ouchy", -405, 1320],
-    ['Ouchy-Navigation', 'Place de la Navigation', -560, 1600], ['Rhodanie', 'Avenue de Rhodanie', -850, 1450], ['Cour', 'Avenue de Cour', -600, 1000]] },
-  { id: '3', col: '#e08a00', name: 'Saint-François – Gare', stops: [['Saint-François', 'Place Saint-François', 40, 250], ['Georgette', 'Avenue du Théâtre', 250, 380], ['Gare Est', 'Avenue de la Gare', 100, 540],
+    ['Ouchy-Navigation', 'Place de la Navigation', -560, 1600], ['Cour', 'Avenue de Cour', -600, 1000], ['Dapples', 'Avenue Edouard-Dapples', -574, 730]] },
+  { id: '3', col: '#e08a00', name: 'Saint-François – Gare', stops: [['Saint-François', 'Place Saint-François', 40, 250], ['Georgette', 'Avenue du Théâtre', 160, 300], ['Gare Est', 'Avenue de la Gare', 100, 540],
     ['Gare', 'Place de la Gare', -260, 495], ['Petit-Chêne', 'Rue du Petit-Chêne', -160, 330], ['Grand-Chêne', 'Rue du Grand-Chêne', -130, 220]] },
 ];
 

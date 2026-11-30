@@ -96,3 +96,7 @@ Vie de rue : js/streetlife.js (appelé par buildUrban), utilise W.facades.awn / 
 - `js/names.js` : noms/métiers/répliques (personOf, talkLine), BRANDS (48 enseignes parodiques, jamais de logo), atlas 4×12 ; `LIFE.shops` (streetlife.js) liste les vitrines avec marque, utile pour l'empire.
 - `js/people.js` : E pour parler aux passants (`p.person`, `p.talkT`).
 - `route.js` exporte `pathBetween(ax, az, bx, bz, car)`. `vehicle.js` exporte `carLOD(c, near)`. `API.mapLayer(fn)` ajoute une couche à la grande carte.
+
+## V16 (2026-11-30) — Histoires
+- `js/story.js` : STORY (id, kind main/perso/heist, ch, giver, need, steps). Lieux SPOTS en repère local, vérifiés dans la zone jouable. `S.x.story = { done, choices }`. `beginById(id)` pour tester en console. `API.onBusted(fn)` appelé par busted().
+- Tests : le jeu headless tourne ~3 fois moins vite que le temps réel (dt plafonné à 0,05 s à 2 i/s) : attendre en conséquence.
