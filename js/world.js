@@ -225,7 +225,7 @@ function buildRoads() {
       if (i) along += Math.hypot(x - P[i - 1][0], z - P[i - 1][1]);
       for (const s of [-1, 1]) {
         const ex = x + nx * hw * s, ez = z + nz * hw * s;
-        const y = r.bridge ? (r.bridge.deckAt(x, z) ?? terrainH(ex, ez)) : Math.max(terrainH(ex, ez), terrainH(x, z) - 0.4);
+        const yc = terrainH(x, z), y = r.bridge ? (r.bridge.deckAt(x, z) ?? terrainH(ex, ez)) : Math.min(Math.max(terrainH(ex, ez), yc - 0.4), yc + 0.6); // V20 : la chaussée ne grimpe plus les talus
         pos.push(ex, y + 0.1, ez); uv.push(s * hw, along);
       }
       if (i) { const o = (i - 1) * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
@@ -241,7 +241,7 @@ function buildRoads() {
         let tx = b[0] - a[0], tz = b[1] - a[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
         const nx = -tz * s, nz = tx * s, [x, z] = P[i]; if (i) al += Math.hypot(x - P[i - 1][0], z - P[i - 1][1]);
         const y0 = Math.max(terrainH(x + nx * hw, z + nz * hw), terrainH(x, z) - 0.4) + .1;
-        for (const [o, h] of prof) { const ex = x + nx * (hw + o), ez = z + nz * (hw + o); tp.push(ex, Math.max(y0, terrainH(ex, ez) + .1) + h, ez); tu.push(o, al); }
+        for (const [o, h] of prof) { const ex = x + nx * (hw + o), ez = z + nz * (hw + o); tp.push(ex, Math.min(Math.max(y0, terrainH(ex, ez) + .1), y0 + .35) + h, ez); tu.push(o, al); }
         if (i) { const q = (i - 1) * 5; for (let k = 0; k < 4; k++) { const a0 = q + k, b0 = q + 5 + k; s > 0 ? ti.push(a0, a0 + 1, b0, a0 + 1, b0 + 1, b0) : ti.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1); } }
       }
       put('trottoir', r, { pos: tp, uv: tu, idx: ti });
@@ -288,21 +288,40 @@ export const CROSSINGS = [];
 function buildCrossings() {
   const car = W.roads.filter(r => r.car && !r.bridge && r.w >= 5 && !COBBLE_STREETS.has(r.n));
   const G = new Map(), C = 6, cell = (x, z) => Math.floor(x / C) + ',' + Math.floor(z / C);
-  car.forEach((r, ri) => { for (let i = 0; i < r.p.length - 1; i++) { const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(l / 3)); for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, key = cell(x, z); if (!G.has(key)) G.set(key, []); G.get(key).push([x, z, ri]); } } });
-  const otherNear = (x, z, ri) => { let w = 0; const gx = Math.floor(x / C), gz = Math.floor(z / C); for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const [px, pz, rj] of G.get((gx + dx) + ',' + (gz + dz)) || []) if (rj !== ri && (px - x) ** 2 + (pz - z) ** 2 < 9) w = Math.max(w, car[rj].w); return w; };
+  // V20 : échantillons tous les 1,5 m avec la direction locale (pour distinguer un vrai carrefour d'une simple continuation)
+  car.forEach((r, ri) => { for (let i = 0; i < r.p.length - 1; i++) { const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1], l = Math.hypot(bx - ax, bz - az) || 1, n = Math.max(1, Math.ceil(l / 1.5)); for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, key = cell(x, z); if (!G.has(key)) G.set(key, []); G.get(key).push([x, z, ri, (bx - ax) / l, (bz - az) / l]); } } });
+  const near = (x, z, fn) => { const gx = Math.floor(x / C), gz = Math.floor(z / C); for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const s of G.get((gx + dx) + ',' + (gz + dz)) || []) fn(s); };
+  // largeur de la route transversale qui touche l'extrémité (0 si c'est la même rue qui continue tout droit)
+  const otherNear = (x, z, ri, tx, tz) => { let w = 0; near(x, z, ([px, pz, rj, ux, uz]) => { if (rj === ri || (px - x) ** 2 + (pz - z) ** 2 >= 9) return; const cos = Math.abs(ux * tx + uz * tz); if (cos > .9 && car[rj].n === car[ri].n) return; w = Math.max(w, car[rj].w); }); return w; };
+  // un point est-il sur la chaussée d'une autre route ?
+  const onOther = (x, z, ri) => { let hit = false; near(x, z, ([px, pz, rj]) => { if (!hit && rj !== ri) { const rr = car[rj].w / 2 + .4; if ((px - x) ** 2 + (pz - z) ** 2 < rr * rr) hit = true; } }); return hit; };
+  // direction moyenne de la route entre deux distances (corde), pour des bandes bien parallèles à la chaussée
+  const at = (P, d) => { let acc = 0; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], l = Math.hypot(bx - ax, bz - az); if (acc + l >= d) { const t = (d - acc) / (l || 1); return [ax + (bx - ax) * t, az + (bz - az) * t]; } acc += l; } return null; };
   const bars = [], seen = [];
   car.forEach((r, ri) => {
     for (const end of [0, 1]) {
-      const P = end ? [...r.p].reverse() : r.p, [x0, z0] = P[0], w2 = otherNear(x0, z0, ri); if (!w2) continue;
-      // avance le long de la route jusqu'à sortir du carrefour
-      const d = w2 / 2 + 3.2; let acc = 0, x = x0, z = z0, tx = 0, tz = 1, ok = false;
-      for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], l = Math.hypot(bx - ax, bz - az); if (acc + l >= d) { const t = (d - acc) / l; x = ax + (bx - ax) * t; z = az + (bz - az) * t; tx = (bx - ax) / l; tz = (bz - az) / l; ok = true; break; } acc += l; }
-      if (!ok || !inPlay(x, z, 60) || hash(x * .37 + z * 1.3) > .8) continue;
-      if (seen.some(([sx, sz]) => (sx - x) ** 2 + (sz - z) ** 2 < 100)) continue; seen.push([x, z]);
+      const P = end ? [...r.p].reverse() : r.p, [x0, z0] = P[0];
+      const p1 = at(P, 3); if (!p1) continue;
+      let t0x = p1[0] - x0, t0z = p1[1] - z0; const t0l = Math.hypot(t0x, t0z) || 1; t0x /= t0l; t0z /= t0l;
+      const w2 = otherNear(x0, z0, ri, t0x, t0z); if (!w2) continue;
+      const d = w2 / 2 + 3.2, pA = at(P, d - 2.5), pM = at(P, d), pB = at(P, d + 2.5);
+      if (!pA || !pM || !pB) continue;
+      const [x, z] = pM; let tx = pB[0] - pA[0], tz = pB[1] - pA[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+      // pas de passage dans un virage serré
+      const ax1 = pM[0] - pA[0], az1 = pM[1] - pA[1], bx1 = pB[0] - pM[0], bz1 = pB[1] - pM[1];
+      if ((ax1 * bx1 + az1 * bz1) / ((Math.hypot(ax1, az1) * Math.hypot(bx1, bz1)) || 1) < .93) continue;
+      if (!inPlay(x, z, 60) || hash(x * .37 + z * 1.3) > .8) continue;
+      if (seen.some(([sx, sz]) => (sx - x) ** 2 + (sz - z) ** 2 < 225)) continue;
       const nx = -tz, nz = tx, hw = r.w / 2 - .25, a = Math.atan2(tx, tz);
-      const yF = terrainH(x + tx * 2, z + tz * 2), yB = terrainH(x - tx * 2, z - tz * 2), pitch = -Math.atan2(yF - yB, 4);
-      for (let o = -hw + .25; o <= hw - .25 + 1e-3; o += 1) { const bx = x + nx * o, bz = z + nz * o; bars.push({ x: bx, z: bz, y: Math.max(terrainH(bx, bz), terrainH(x, z) - .4) + .12, a, pitch }); }
-      CROSSINGS.push({ x, z, a, w: r.w });
+      // les bandes ne doivent pas déborder sur la chaussée transversale
+      let clash = false;
+      for (const o of [-hw, 0, hw]) for (const f of [-2, 2]) if (onOther(x + nx * o + tx * f, z + nz * o + tz * f, ri)) clash = true;
+      if (clash) continue;
+      const yF = terrainH(x + tx * 2, z + tz * 2), yB = terrainH(x - tx * 2, z - tz * 2), raw = Math.atan2(yF - yB, 4);
+      if (Math.abs(raw) > .3) continue; // rue trop raide : pas de passage
+      const pitch = -raw; seen.push([x, z]);
+      for (let o = -hw + .25; o <= hw - .25 + 1e-3; o += 1) { const bx = x + nx * o, bz = z + nz * o; bars.push({ x: bx, z: bz, y: Math.max(terrainH(bx, bz), terrainH(x, z) - .4) + .12 + Math.abs(raw) * .9, a, pitch }); }
+      CROSSINGS.push({ x, z, a, w: r.w, pitch });
       W.crossings = CROSSINGS;
     }
   });
@@ -617,6 +636,7 @@ export function solidAt(x, z, y) {
 // repousse un cercle (p.x, p.z, rayon r) hors des bâtiments ; renvoie true en cas de contact
 export function resolve(p, r, y) {
   let hit = false;
+  if (W.inside && y < W.inside.y + 8 && y > W.inside.y - 5) return false; // V20 : dans une salle, seuls ses murs comptent (solidAt), pas les bâtiments en pente au-dessus
   const seen = new Set();
   for (const ox of [-r, 0, r]) for (const oz of [-r, 0, r]) for (const i of near(p.x + ox, p.z + oz)) {
     if (seen.has(i)) continue; seen.add(i);

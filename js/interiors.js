@@ -8,6 +8,9 @@ import { S, addMoney, save } from './game.js';
 import { PL } from './mission.js';
 import { WANTED } from './wanted.js';
 import { ENV } from './env.js';
+import { addWanted } from './wanted.js';
+import { curWeapon, makeHostile, HOSTILES, removeHostile } from './weapons.js';
+import { DISTRICTS } from './lausanne.js';
 
 let A = null;
 export const INT = { cur: null, list: [] };
@@ -24,6 +27,14 @@ const DEFS = [
   { id: 'notaire', name: 'Étude du Notaire', at: 'cath', r: 60, hw: 5.5, hd: 4.5, wall: 0x3a2a20, floor: 0x5a3a26, ceil: 0x2a2018, build: office, needDone: 'c1m1',
     act: { txt: 'consulter les registres', cost: 0, run: () => 'Les registres parlent de terrains au bord du lac. Le Notaire n’en dira pas plus… pour l’instant.' } },
 ];
+// V20 : banques et épiceries (noms parodiques) réparties dans les quartiers ; on peut y entrer et les braquer
+const centre = name => { const d = DISTRICTS.find(k => k.name === name); if (!d) return null; if (d.circle) return { x: d.circle[0], z: d.circle[1] }; const [a, b, c, e] = d.rect; return { x: (a + b) / 2, z: (c + e) / 2 }; };
+const BANKS = [['BCV Vaudrouille', 'Saint-François', 0x1f6a3a], ['UBZ Banque', 'Flon', 0xc8102e], ['Crédit Suissou', 'Gare', 0x1a3a6a], ['Raiffeisoon', 'Ouchy', 0xd23a2a], ['PostFinasse', 'Chauderon', 0xf2c200], ['Banque Migrosso', 'Malley', 0xf07a10]];
+const SHOPS = [['Migrosso', 'Palud', 0xf07a10], ['Coopla City', 'Riponne', 0xe2231a], ['Dennair', 'Bel-Air', 0xc8102e], ['Aldo Discount', 'Sous-Gare', 0x1a4a9a], ['Liddle', 'Sévelin', 0x0050aa], ['Volgue', 'Prélaz', 0xd8201a], ['Épicerie du Coin', 'Cité', 0x6a8a3a], ['Kayoss Kiosque', 'Grand-Chêne', 0x2a6ab0], ['Spargne', 'Montbenon', 0x1a8a3a], ['Manorite Food', 'Gare', 0xb01a2a, 140]];
+for (const [name, dist, col, dx = 0] of BANKS) { const c = centre(dist); if (c) DEFS.push({ id: 'bank-' + name, name, pos: { x: c.x + dx, z: c.z }, r: 90, hw: 8, hd: 6.5, wall: 0xe8e2d6, floor: 0xcfc8bc, ceil: 0xf2efe8, build: bank, col, rob: 'bank',
+  act: { txt: 'te renseigner au guichet', cost: 0, run: () => 'Le guichetier sourit : « Un compte chez ' + name + ' ? Il faut trois rendez-vous. » (Arme en main : braquage possible)' } }); }
+for (const [name, dist, col, dx = 0] of SHOPS) { const c = centre(dist); if (c) DEFS.push({ id: 'shop-' + name, name, pos: { x: c.x + dx + 40, z: c.z + 30 }, r: 90, hw: 6, hd: 5, wall: 0xf0ece2, floor: 0xbab4a8, ceil: 0xf4f2ec, build: grocery, col, rob: 'shop',
+  act: { txt: 'acheter un sandwich · 8 CHF', cost: 8, run: () => { S.hp = Math.min(100, S.hp + 25); return 'Sandwich jambon-beurre de chez ' + name + '. Santé +25. (Arme en main : braquage possible)'; } } }); }
 
 // ------------------------------------------------------------------ construction
 const mats = new Map();
@@ -94,6 +105,34 @@ function office(R) {
   R.actAt = [0, -hd + 2.9];
 }
 
+function bank(R) {
+  const { hw, hd } = R;
+  box(R, hw * 2 - 2, .02, hd * 2 - 2, 0xe8e4dc, 0, .005, 0, { r: .2, ei: .25 }); // dallage clair
+  box(R, 9, 1.1, .6, 0x3a2a20, 0, 0, -hd + 2.6, { r: .35 }, true); box(R, 9.2, .06, .8, 0x1a1a1a, 0, 1.1, -hd + 2.6, { r: .15, m: .5 });
+  { const gl = box(R, 9, .9, .04, 0xbfe6ff, 0, 1.16, -hd + 2.6); gl.material = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, roughness: .05, metalness: .2, transparent: true, opacity: .25, depthWrite: false }); } // vitre de guichet
+  for (const x of [-3, 0, 3]) { box(R, .5, .35, .05, 0x101418, x, 1.15, -hd + 2.75, { e: 0x2a5a8a, ei: .9 }); npc(R, LK({ outfit: 1, hair: (x + 3) / 3 | 0, glasses: x === 0 ? 1 : 0 }), x, -hd + 1.8, 0, 'idle'); }
+  // salle des coffres : porte ronde au fond
+  const v = cyl(R, 1.3, .35, 0x8a8f96, hw - 2, 1.4, -hd + .25, { m: .85, r: .3 }); v.rotation.x = Math.PI / 2; v.position.y = 1.5;
+  for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28; box(R, .06, .5, .06, 0xd0d4da, hw - 2 + Math.cos(a) * .45, 1.25 + Math.sin(a) * .45, -hd + .5, { m: .9 }); }
+  for (const x of [-5, -2, 1, 4]) { cyl(R, .04, .95, 0xc8b070, x, 0, 1.2, { m: .8 }); } box(R, 9, .04, .04, 0x8a1a2a, -.5, .9, 1.2); // file d'attente
+  for (const [x, z] of [[-hw + .7, hd - 1.2], [hw - .7, hd - 1.2]]) { cyl(R, .35, .5, 0x6a4a2a, x, 0, z, {}, true); const pl = new THREE.Mesh(new THREE.SphereGeometry(.55, 10, 8), mat(0x2a6a2a)); pl.position.set(x, 1, z); R.g.add(pl); }
+  box(R, 3, .5, .06, R.col, 0, 2.4, -hd + .05, { e: R.col, ei: 1.2, tm: false }); // bandeau aux couleurs de la banque
+  npc(R, LK({ outfit: 6, build: 2, hair: 3 }), -hw + 1.2, hd - 2.4, Math.PI * .75, 'idle'); // vigile
+  for (const [x, z] of [[-3, -.5], [3, -.5], [0, 2.5]]) lamp(R, x, z, R.H, 0xf4f0e8);
+  R.actAt = [0, -hd + 3.9];
+}
+function grocery(R) {
+  const { hw, hd } = R, cols = [0xe23a2a, 0x2a8a3a, 0xf2c200, 0x2a5ab0, 0xf07a10, 0xffffff, 0x8a3a8a];
+  for (const x of [-3.2, -.4, 2.4]) { box(R, 1, 1.8, 6, 0xd8d4cc, x, 0, .2, { r: .5 }, true);
+    for (let sh = 0; sh < 3; sh++) for (let k = 0; k < 10; k++) for (const sd of [-1, 1]) box(R, .22, .26, .5, cols[((k + sh * 3 + (x | 0)) % cols.length + cols.length) % cols.length], x + sd * .42, .25 + sh * .55, -2.4 + k * .52, { ei: .35 }); }
+  box(R, 1, 2, 5, 0xe8eef2, hw - .55, 0, .4, { r: .2, m: .3 }, true); box(R, .05, 1.7, 4.8, 0xbfe6ff, hw - 1.07, .15, .4, { e: 0xbfe6ff, ei: .6, tm: false }); // frigo
+  box(R, 2.2, .95, .8, 0x3a3a3a, -hw + 2, 0, -hd + 1.6, {}, true); box(R, .5, .3, .4, 0x101418, -hw + 1.5, .95, -hd + 1.6, { e: 0x3a8a3a, ei: .9 }); // caisse
+  npc(R, LK({ outfit: 1, hair: 2, hairCol: 3, body: 1 }), -hw + 2, -hd + .9, 0, 'idle');
+  box(R, 3, .45, .06, R.col, 0, 2.5, -hd + .05, { e: R.col, ei: 1.2, tm: false });
+  for (const [x, z] of [[-2, -1.5], [1.5, 1.5]]) lamp(R, x, z, R.H, 0xf4f8ff);
+  R.actAt = [-hw + 2, -hd + 2.8];
+}
+
 function findDoor(ref, rad) {
   let best = null, bd = 1e9;
   for (const f of W.foot) {
@@ -111,16 +150,16 @@ function findDoor(ref, rad) {
   }
   return best;
 }
-function signTex(txt) {
+function signTex(txt, col) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 112; const x = c.getContext('2d');
-  x.fillStyle = 'rgba(12,10,14,.78)'; x.fillRect(0, 0, 512, 112); x.fillStyle = '#ffc94a'; x.fillRect(0, 0, 512, 6);
+  x.fillStyle = 'rgba(12,10,14,.78)'; x.fillRect(0, 0, 512, 112); x.fillStyle = col ? '#' + col.toString(16).padStart(6, '0') : '#ffc94a'; x.fillRect(0, 0, 512, col ? 14 : 6);
   x.font = '600 44px Barlow Condensed, sans-serif'; x.fillStyle = '#efe6d6'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 256, 60);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 export function buildInteriors(api) {
   A = api;
   for (const D of DEFS) {
-    const ref = PL[D.at]; if (!ref) continue;
+    const ref = D.pos || PL[D.at]; if (!ref) continue;
     const door = findDoor(ref, D.r); if (!door) continue;
     const R = { ...D, ...door, H: 3.2, g: new THREE.Group(), solids: [], npcs: [], fy: door.y - DEPTH };
     // salle fermée (faces intérieures)
@@ -135,11 +174,12 @@ export function buildInteriors(api) {
     const out = new THREE.Group(), ang = Math.atan2(door.nx, door.nz);
     const fr = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.5, .14), mat(0x2a1e16, { ei: .1 })); fr.position.set(door.wx + door.nx * .05, door.y + 1.25, door.wz + door.nz * .05); fr.rotation.y = ang; out.add(fr);
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.25, .06), mat(0x5a3a22, { ei: .15 })); leaf.position.set(door.wx + door.nx * .12, door.y + 1.13, door.wz + door.nz * .12); leaf.rotation.y = ang; out.add(leaf);
-    const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .52), new THREE.MeshBasicMaterial({ map: signTex(D.name), transparent: true, toneMapped: false })); sg.position.set(door.wx + door.nx * .2, door.y + 2.95, door.wz + door.nz * .2); sg.rotation.y = ang; out.add(sg);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .52), new THREE.MeshBasicMaterial({ map: signTex(D.name, D.col), transparent: true, toneMapped: false })); sg.position.set(door.wx + door.nx * .2, door.y + 2.95, door.wz + door.nz * .2); sg.rotation.y = ang; out.add(sg);
     const ring = new THREE.Mesh(groundRing(.9, 1.15, door.x, door.y, door.z, 28), new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: .55, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); ring.position.set(door.x, door.y, door.z); out.add(ring);
     scene.add(out); R.out = out;
     INT.list.push(R);
   }
+  A.mapLayer && A.mapLayer((c, P) => { for (const R of INT.list) if (R.rob) { const [x, y] = P(R.x, R.z); c.fillStyle = R.rob === 'bank' ? '#3aa86a' : '#e9b44c'; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.rect(x - 6, y - 6, 12, 12); c.fill(); c.stroke(); c.fillStyle = '#111'; c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; c.fillText(R.rob === 'bank' ? '$' : 'É', x, y + 3.5); } });
   return INT.list.length;
 }
 
@@ -157,10 +197,48 @@ function enter(R) {
 }
 function leave() {
   const R = INT.cur; if (!R) return;
+  if (ROB && ROB.R === R) { ROB = null; A.timer(null); addWanted(1, 'braquage raté'); A.toast('Braquage abandonné : le caissier a appuyé sur l’alarme', true); }
+  const guards = R.alarm; R.alarm = false;
   fade(() => {
     INT.cur = null; W.inside = null; R.g.visible = false; R.out.visible = true;
     const p = A.pl; p.saveAt = null; p.x = R.x + R.nx * .6; p.z = R.z + R.nz * .6; p.y = R.y; p.vy = 0; if (p.hm) p.hm.g.position.set(p.x, p.y, p.z); A.setYaw && A.setYaw(Math.atan2(R.nx, R.nz) + Math.PI);
+    if (guards) spawnGuards(R);
   });
+}
+// ------------------------------------------------------------------ V20 : braquages (banques, épiceries)
+let ROB = null;
+const robState = () => { S.x = S.x || {}; return S.x.rob = S.x.rob || {}; };
+const COOL = { bank: 15 * 60e3, shop: 6 * 60e3 };
+export const ROBBERY = { get cur() { return ROB; } };
+function armed() { const w = curWeapon(); return !!w && !w.melee; }
+function startRob(R) {
+  const last = robState()[R.id] || 0, left = COOL[R.rob] - (Date.now() - last);
+  if (left > 0) { A.toast('La caisse est vide : reviens dans ' + Math.ceil(left / 60e3) + ' min', true); return; }
+  ROB = { R, t: 0, need: R.rob === 'bank' ? 14 : 7 };
+  for (const n of R.npcs) n.anim = 'hands_up';
+  A.toast(R.rob === 'bank' ? 'Braquage ! Garde les guichetiers en joue pendant qu’ils remplissent le sac' : 'Braquage ! Le caissier vide la caisse', true);
+  if (R.rob === 'bank') addWanted(1, 'alarme silencieuse');
+}
+function robTick(dt, R) {
+  const p = A.pl, [ax, az] = R.actAt;
+  if (Math.hypot(p.x - (R.x + ax), p.z - (R.z + az)) > 3.2) { A.hint('Reste près du comptoir !'); ROB.t = Math.max(0, ROB.t - dt * .5); }
+  else { ROB.t += dt; A.hint((R.rob === 'bank' ? 'Les guichetiers remplissent le sac' : 'Le caissier vide la caisse') + ' · ' + Math.round(ROB.t / ROB.need * 100) + ' %'); }
+  A.timer(Math.max(0, ROB.need - ROB.t));
+  if (ROB.t >= ROB.need) {
+    const loot = R.rob === 'bank' ? 900 + (Math.random() * 900 | 0) : 120 + (Math.random() * 160 | 0);
+    addMoney(loot, 'Braquage · ' + R.name); robState()[R.id] = Date.now(); ROB = null; A.timer(null);
+    addWanted(R.rob === 'bank' ? 3 : 2, 'braquage');
+    if (R.rob === 'bank') R.alarm = true;
+    A.toast('Butin : ' + loot + ' CHF · ' + (R.rob === 'bank' ? 'des vigiles armés t’attendent dehors !' : 'file avant la Garde Lémanique !'), true);
+    save(A.pl);
+  }
+}
+function spawnGuards(R) {
+  const hs = [];
+  for (let k = 0; k < 4; k++) { const a = k / 4 * 6.28 + .4, q = A.snapToWalk(R.x + R.nx * 14 + Math.sin(a) * 9, R.z + R.nz * 14 + Math.cos(a) * 9);
+    hs.push(makeHostile(q.x, terrainH(q.x, q.z), q.z, 0x2a3a5a, { gang: 'rob', alert: true, look: { skin: k % 5, hair: 3, hairCol: 0, beard: 0, build: 2, outfit: 6, shoes: 0, watch: false, chain: false } })); }
+  A.toast('Vigiles de la banque : ils ouvrent le feu !', true); A.alert && A.alert('⚠ WARNING', 'Les vigiles de la banque t’attendent dehors · 4 hommes');
+  setTimeout(() => hs.forEach(h => { if (HOSTILES.includes(h)) removeHostile(h); }), 90e3);
 }
 export const insideNow = () => !!INT.cur;
 export function updateInteriors(dt) {
@@ -177,9 +255,11 @@ export function updateInteriors(dt) {
   for (const [a, b, c, d] of W.inside.solids) if (p.x > a && p.x < b && p.z > c && p.z < d) { const dl = [p.x - a, b - p.x, p.z - c, d - p.z], m = Math.min(...dl); if (m === dl[0]) p.x = a; else if (m === dl[1]) p.x = b; else if (m === dl[2]) p.z = c; else p.z = d; }
   for (const n of R.npcs) animate(n.hm, n.anim, dt);
   if (Math.hypot(p.x - R.x, p.z - (R.z + R.hd - .6)) < 1.3) { A.prompt('<b>E</b> sortir', leave); return; }
+  if (ROB && ROB.R === R) { robTick(dt, R); return; }
   const [ax, az] = R.actAt;
   if (Math.hypot(p.x - (R.x + ax), p.z - (R.z + az)) < 1.6) {
     const ac = R.act;
+    if (R.rob && armed()) { A.prompt('<b>E</b> braquer ' + R.name, () => startRob(R)); return; }
     A.prompt('<b>E</b> ' + ac.txt, () => { if (S.money < ac.cost) { A.toast('Pas assez d’argent', true); return; } if (ac.cost) addMoney(-ac.cost, R.name); A.toast(ac.run()); });
   }
 }

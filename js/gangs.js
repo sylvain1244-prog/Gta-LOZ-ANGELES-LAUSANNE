@@ -143,7 +143,7 @@ export function gangTick(dt) {
     if (attackT <= 0) { attackT = rand(200, 320);
       if (mine.length && free()) { const r = pick(mine), g = r.home && rival(me, r.home) ? r.home : pick(GIDS.filter(x => rival(me, x)));
         const kills = []; for (let k = 0; k < 3; k++) kills.push(member(g, r.x, r.z, { alert: true })); attack = { r, g, kills, t: 120 };
-        A.toast(GANGS[g].name + ' attaquent ta ruelle ' + r.id + ' !', true); }
+        A.toast(GANGS[g].name + ' attaquent ta ruelle ' + r.id + ' !', true); A.alert && A.alert('⚠ WARNING', 'Le clan ' + GANGS[g].name + ' attaque ta ruelle ' + r.id + ' · ' + Math.round(Math.hypot(r.x - A.pl.x, r.z - A.pl.z)) + ' m'); }
     }
   } else {
     const a = attack; a.t -= dt;

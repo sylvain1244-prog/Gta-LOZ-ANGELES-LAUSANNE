@@ -146,7 +146,7 @@ function extrasTick(dt, pl) {
     if (b.t <= 0 || d > 320) removeBlock(b);
   }
   // hélicoptère
-  if (WANTED.level >= 4 && !WANTED.heli) { WANTED.heli = makeHeli(); A.toast('Hélicoptère de la Garde Lémanique en approche', true); }
+  if (WANTED.level >= 4 && !WANTED.heli) { WANTED.heli = makeHeli(); A.toast('Hélicoptère de la Garde Lémanique en approche', true); A.alert && A.alert('⚠ HÉLICOPTÈRE', 'La Garde Lémanique t’a repéré du ciel'); }
   if (WANTED.heli) {
     const H = WANTED.heli, tx = pl.x, tz = pl.z, dx = tx - H.x, dz = tz - H.z, d = Math.hypot(dx, dz), v = Math.min(d, 21 * dt);
     if (d > .1) { H.x += dx / d * v; H.z += dz / d * v; }

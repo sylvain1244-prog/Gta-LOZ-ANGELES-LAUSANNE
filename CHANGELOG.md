@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## V20 — Alertes, banques, épiceries et quêtes annexes (2026-11-30)
+- **Alertes animées** : bandeau « ⚠ WARNING » à rayures quand un groupe armé alerté fonce sur toi dans un rayon de 200 m (« Le clan Svrenjak arrive · 3 hommes · 144 m à l’est »). Les ennemis alertés courent désormais vers toi jusqu’à 200 m. Arc rouge au bord de l’écran du côté du tireur et bandeau « ON TE TIRE DESSUS » ; flèche orange vers l’ennemi le plus proche. Bandeaux aussi pour les raids sur tes commerces, les attaques de ruelles, l’hélicoptère et les vigiles de banque. Vibration sur téléphone.
+- **6 banques** (BCV Vaudrouille, UBZ Banque, Crédit Suissou, Raiffeisoon, PostFinasse, Banque Migrosso) et **10 épiceries** (Migrosso, Coopla City, Dennair, Aldo Discount, Liddle, Volgue, Épicerie du Coin, Kayoss Kiosque, Spargne, Manorite Food) réparties dans les quartiers. On y entre (E) : guichets vitrés, coffre-fort, file d’attente et vigile, ou rayons, frigo et caisse. Symboles $ et É sur la carte.
+- **Braquages** : arme à feu en main, E au comptoir. Les employés lèvent les mains ; reste près du comptoir pendant qu’ils remplissent le sac (épicerie 7 s, 120 à 280 CHF, 2 étoiles ; banque 14 s, 900 à 1800 CHF, alarme puis 3 étoiles et 4 vigiles armés dehors). Partir avant la fin déclenche l’alarme. Délai avant de pouvoir revenir : 6 min (épicerie) et 15 min (banque), gardé dans la sauvegarde.
+- **8 quêtes annexes** (colonnes vertes « A ») : Le latte de 8 h 02 (Starbubuck), Les vélos de la Riponne, Taxi pour Ouchy, Graffitis au Flon, La fondue qui fuit, Garde rapprochée, Courses de nuit (Kayoss), Le chat du syndic.
+- **Rues** : les passages piétons ne sont plus posés dans les virages serrés, sur les pentes de plus de 17°, à cheval sur la route transversale, ni au milieu d’une rue qui continue tout droit (1112 → 286, mieux placés). Trottoirs et bords de chaussée ne grimpent plus les talus (ils formaient des pans presque verticaux).
+- Correctif : dans un intérieur, les bâtiments en pente situés au-dessus ne repoussent plus le joueur.
+- Tests (Chromium headless, LOW) : 20 intérieurs placés ; épicerie braquée ; banque braquée (+1228 CHF, 3 étoiles, 4 vigiles dehors, bandeau WARNING, arc de tir) ; groupe Svrenjak signalé à 144 m ; quête an1 lancée ; vues aériennes des passages piétons. Non testé sur téléphone ; les quêtes annexes n’ont pas toutes été jouées jusqu’au bout.
+
 ## V19 — Ambiance, radio et tactile (2026-11-30)
 - **Radio en voiture** (touche N, bouton RADIO sur téléphone) : 5 stations synthétisées (Léman Lounge 94.2, Flon FM 101.7, Rap du Lac 89.0, Radio Accordéon Vaudois 97.5, Ouchy Classique 88.4) avec sous-titres d'animateurs et publicités parodiques ; la dernière station est retenue.
 - **Ambiance sonore** : pluie, vent, tonnerre et rumeur de la ville selon la météo.
