@@ -1,13 +1,13 @@
-// v55 : la vie à la maison avec Inès (façon Sims), nos deux chats, le garage du Petit-Chêne et notre voiture.
+// v55 : la vie à la maison avec Leïla (façon Sims), nos deux chats, le garage du Petit-Chêne et notre voiture.
 // Module ajouté par-dessus appart.js (aucune modification de la pièce elle-même) :
-// - Inès a une petite IA : besoins (faim, énergie, social, envie de s'amuser), une routine selon l'heure
+// - Leïla a une petite IA : besoins (faim, énergie, social, envie de s'amuser), une routine selon l'heure
 //   (cuisine, canapé, bureau, plantes, fenêtre, chats, salle de bain, lit) et elle vient parfois te proposer quelque chose.
 // - Menu d'interactions à la Sims quand tu es près d'elle : discuter, blague, compliment, câlin, bisou, s'asseoir
 //   ensemble sur le canapé et regarder la télé, cuisiner, danser, console, jouer avec les chats, improviser une sortie,
 //   partir en voiture, demande en mariage, aller dormir.
 // - Deux chats qui vivent dans l'appartement (arbre à chat, gamelles, canapé, lit, rebord de la baie).
 // - Garage souterrain « Parking du Petit-Chêne » au pied de l'immeuble, avec notre voiture (modèle et couleur réglables).
-// - Sorties : Inès t'accompagne dehors (à pied ou en voiture, assise à côté de toi) jusqu'au lieu choisi.
+// - Sorties : Leïla t'accompagne dehors (à pied ou en voiture, assise à côté de toi) jusqu'au lieu choisi.
 import { THREE, scene } from './core.js';
 import { S, save, say, dialogOpen, addMoney } from './game.js';
 import { makeHuman, animate } from './human.js';
@@ -21,14 +21,16 @@ import { WANTED } from './wanted.js';
 
 let A = null;
 const AY = 6400, GY = 7600; // appartement (appart.js) et garage
-const INES = { who: 'Inès', col: '#ff9ac8', look: { skin: 1, body: 1, hair: 4, hairCol: 1, build: 0, outfit: 7, shoes: 1, glasses: 0, face: true, beard: 0, hat: 0, watch: false, chain: true } };
+const INES = { who: 'Leïla', col: '#ff9ac8', look: { skin: 1, body: 1, hair: 4, hairCol: 1, build: 0, outfit: 7, shoes: 1, glasses: 0, face: true, beard: 0, hat: 0, watch: false, chain: true } };
 // notre voiture : réglable dans le garage ; « Notre voiture » par défaut en attendant le vrai modèle
 export const CAR_DEFAULT = { base: 'break', col: 0x3d4248, name: 'Notre voiture' };
-const CAT_DEFAULT = [{ name: 'Moka', fur: 0x8a8580, stripe: 0x4a4644, belly: 0xe8e2da, eye: 0x9adf5a }, { name: 'Caramel', fur: 0xd98a3a, stripe: 0xa0521c, belly: 0xf4e2c8, eye: 0xf0c040 }];
+// nos chats (noms donnés par Toledo le 9 déc.) : Adès, « la tornade noir et blanc », et Mitsukette « la croquette », siamoise
+const CAT_DEFAULT = [{ name: 'Adès', pat: 'tux', fur: 0x16161a, stripe: 0x16161a, belly: 0xf4f2ee, eye: 0xd8c040 }, { name: 'Mitsukette', pat: 'siam', fur: 0xeee2cc, stripe: 0x4a3226, belly: 0xf6eee0, eye: 0x4a9ae8 }];
+const OLD_CATS = { Moka: 'Adès', Caramel: 'Mitsukette' };
 const st = () => {
   if (!S.sup) S.sup = {}; let m = S.sup.maison;
   if (!m) m = S.sup.maison = { amour: married() ? 85 : 62, faim: 70, energie: 80, social: 60, fun: 60, sorties: 0, souv: [], car: { ...CAR_DEFAULT }, cats: CAT_DEFAULT.map(c => ({ name: c.name, faim: 70 })), with: false, dest: null };
-  if (!m.car) m.car = { ...CAR_DEFAULT }; if (!m.cats) m.cats = CAT_DEFAULT.map(c => ({ name: c.name, faim: 70 })); if (!m.souv) m.souv = [];
+  if (!m.car) m.car = { ...CAR_DEFAULT }; if (!m.cats) m.cats = CAT_DEFAULT.map(c => ({ name: c.name, faim: 70 })); for (const c of m.cats) if (OLD_CATS[c.name]) c.name = OLD_CATS[c.name]; if (!m.souv) m.souv = [];
   return m;
 };
 const ap = () => window.__APPART;
@@ -107,7 +109,7 @@ function path(from, to) {
   return out.length ? out : [to];
 }
 
-// ------------------------------------------------------------------ Inès : routine, besoins, déplacements
+// ------------------------------------------------------------------ Leïla : routine, besoins, déplacements
 // endroits de l'appartement (coordonnées de la pièce d'appart.js) ; ry : direction du regard ; a : animation
 const SPOTS = {
   cuisine: { x: -5.4, z: -3.85, ry: Math.PI, a: 'interact', need: 'faim', ico: '🍳', txt: 'cuisine' },
@@ -125,12 +127,12 @@ const H = { hm: null, x: -4.2, z: -3.4, ry: 0, act: 'cuisine', pts: [], t: 30, a
 let R = null, SCA = null, inst = false, dummy = null;
 function install() {
   const P = ap(); if (!P || !P.R || inst) return; R = P.R; SCA = P.SC; inst = true;
-  // on reprend la main sur Inès : appart.js anime désormais un double invisible
+  // on reprend la main sur Leïla : appart.js anime désormais un double invisible
   const real = R.ines; H.hm = real.hm; H.x = real.x; H.z = real.z;
   dummy = makeHuman({ ...INES.look }); R.ines = { hm: dummy, x: 1e4, z: 1e4, spot: 'ia' };
   buildGrid(SCA, [R.inesSolid]);
   wallsForCamera(SCA.solids, AY, 2.8);
-  // plumbob (losange) et bulle d'activité au-dessus d'Inès
+  // plumbob (losange) et bulle d'activité au-dessus de Leïla
   const bob = new THREE.Mesh(new THREE.OctahedronGeometry(.11, 0), new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x2a9a50, emissiveIntensity: .7, roughness: .3 })); bob.scale.y = 1.7; R.g.add(bob); H.bob = bob;
   decor(R.g);
   cats = CAT_DEFAULT.map((c, i) => makeCat(R.g, c, i));
@@ -233,7 +235,7 @@ function propose() {
   if (h > 9 && h < 22) A0.push(['J’ai envie de sortir… on improvise quelque chose, toi et moi ?', 'Bonne idée, on sort !', () => sortieMenu()]);
   if (h > 8 && h < 21) A0.push(['Tu m’emmènes faire un tour en voiture ? Juste nous deux, fenêtres ouvertes.', 'En voiture !', () => driveTogether()]);
   if (m.faim < 55) A0.push(['J’ai faim… on cuisine un truc ensemble ?', 'On cuisine !', () => cookTogether()]);
-  A0.push(['Moka et Caramel font n’importe quoi, viens voir !', 'J’arrive', () => playCats()]);
+  A0.push(['Adès fait sa tornade et Mitsukette lui court après, viens voir !', 'J’arrive', () => playCats()]);
   const [q, yes, f] = pick(A0);
   say([{ ...I_(q), choices: [{ txt: yes, fn: () => { love(2); bump('social', 15); setTimeout(f, 50); } }, { txt: 'Pas maintenant, ma belle', fn: () => { bump('social', 5); setTimeout(() => say([I_(pick(['D’accord… plus tard alors 😘', 'Ok, ok. Je ne bouge pas !', 'Tant pis, je garde l’idée pour ce soir.']))]), 50); H.t = 2; } }] }]);
 }
@@ -251,7 +253,7 @@ function seatTick(dt) {
   if (seatT > .4 && A.moveDir && A.moveDir()) { standUp(); return; }
   p.x = SEAT_ME.x; p.z = SEAT_ME.z; p.y = AY; p.vy = 0; p.act = 'sit'; if (p.hm) { p.hm.g.position.set(p.x, p.y, p.z); p.hm.g.rotation.y = Math.PI; p.h = Math.PI; }
   if (R.tv.ch >= 0) {
-    tvT += dt; bump('fun', dt * .3); if (H.sitWith && !H.pts.length) { if (tvT > 6) { tvT = 0; love(1); bump('social', 3); if (Math.random() < .55) A.toast('Inès : ' + tvLine()); } }
+    tvT += dt; bump('fun', dt * .3); if (H.sitWith && !H.pts.length) { if (tvT > 6) { tvT = 0; love(1); bump('social', 3); if (Math.random() < .55) A.toast('Leïla : ' + tvLine()); } }
   }
 }
 const CHN = () => { try { return R.tv.ch; } catch (e) { return -1; } };
@@ -291,7 +293,7 @@ function btn(parent, ico, txt, sub, fn, dis) {
 function bar(parent, name, v, col) { const r = document.createElement('div'); r.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:14px;min-width:0'; r.innerHTML = `<span style="width:58px;flex:none;opacity:.85">${name}</span><span style="flex:1;height:8px;border-radius:5px;background:#ffffff22;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(v)}%;background:${col}"></i></span>`; parent.appendChild(r); }
 function inesMenu() {
   const m = st(), mo = mood(), mar = married(), a = m.amour, h = ENV.hour, night = h >= 22 || h < 6;
-  const box = overlay('💗 Inès', mo[0] + ' ' + mo[1] + ' · ' + loveName());
+  const box = overlay('💗 Leïla', mo[0] + ' ' + mo[1] + ' · ' + loveName());
   const bars = document.createElement('div'); bars.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin-top:6px'; box.appendChild(bars);
   bar(bars, 'Amour', a, '#ff5a9a'); bar(bars, 'Social', m.social, '#6ab8ff'); bar(bars, 'Faim', m.faim, '#ffb84a'); bar(bars, 'Énergie', m.energie, '#8ae06a'); bar(bars, 'Envie', m.fun, '#c88aff');
   const sec = t => { const d = document.createElement('div'); d.style.cssText = 'margin-top:8px;font-weight:700;color:#ffd0e6;letter-spacing:.04em;font-size:15px'; d.textContent = t; box.appendChild(d); return grid(box); };
@@ -316,7 +318,7 @@ function inesMenu() {
 }
 function face() { const p = A.pl; H.pts = []; H.ry = Math.atan2(p.x - H.x, p.z - H.z); if (A.setYaw) A.setYaw(Math.atan2(-(H.x - p.x), -(H.z - p.z))); if (p.hm) p.h = Math.atan2(H.x - p.x, H.z - p.z); }
 const TALK = {
-  base: ['Tu sais ce qui me ferait plaisir ? Un dimanche à Ouchy, une glace, et rien d’autre.', 'Ma collègue m’a demandé si mon copain était vraiment celui qui vole au-dessus du Flon. J’ai dit non… hihi.', 'Tu crois qu’on pourrait adopter un troisième chat ? Je rigole ! …quoique.', 'J’ai réservé un brunch à la Cité samedi. Tu viens ?', 'Moka a encore dormi sur tes habits. Il t’aime bien, tu vois.', 'La vue sur le lac ce matin… les Alpes étaient toutes roses.', 'Raconte-moi ta journée. Et pas de « rien de spécial », hein !', 'On devrait aller voir ma tante à Vevey un de ces jours.'],
+  base: ['Tu sais ce qui me ferait plaisir ? Un dimanche à Ouchy, une glace, et rien d’autre.', 'Ma collègue m’a demandé si mon copain était vraiment celui qui vole au-dessus du Flon. J’ai dit non… hihi.', 'Tu crois qu’on pourrait adopter un troisième chat ? Je rigole ! …quoique.', 'J’ai réservé un brunch à la Cité samedi. Tu viens ?', 'Adès a encore dormi sur tes habits. Il t’aime bien, tu vois.', 'Mitsukette a réclamé ses croquettes à 5 h du matin. Une vraie siamoise.', 'La vue sur le lac ce matin… les Alpes étaient toutes roses.', 'Raconte-moi ta journée. Et pas de « rien de spécial », hein !', 'On devrait aller voir ma tante à Vevey un de ces jours.'],
   love: ['Tu sais que tu es la meilleure chose qui me soit arrivée ?', 'Quand tu pars en mission, je regarde la fenêtre jusqu’à ce que tu reviennes.', 'Je t’aime. Voilà, c’est dit.'],
   wed: ['Mon mari… j’adore dire ça. Mon mari !', 'On pourrait refaire la fête de mariage chaque année à Ouchy, non ?'],
 };
@@ -345,7 +347,7 @@ async function cookTogether() {
   ENV.hour = (ENV.hour + 1) % 24; H.x = SPOTS.table.x; H.z = SPOTS.table.z; H.pts = []; H.act = 'table'; H.target = SPOTS.table; H.t = 25;
   const p = A.pl; p.x = -5.1; p.z = -2.1; if (A.setYaw) A.setYaw(Math.PI); await wait(300); fade(false);
   st().faim = 100; S.hp = 100; love(5); bump('social', 15);
-  say([I_('Et voilà ' + plat + ' maison ! Tu as coupé les oignons comme un chef.'), ME('C’est toi la cheffe. Je n’ai fait que goûter.')], () => A.toast('🍝 ' + plat + ' : santé au maximum, Inès est ravie'));
+  say([I_('Et voilà ' + plat + ' maison ! Tu as coupé les oignons comme un chef.'), ME('C’est toi la cheffe. Je n’ai fait que goûter.')], () => A.toast('🍝 ' + plat + ' : santé au maximum, Leïla est ravie'));
   keep();
 }
 let radioOn = false, danceT = 0;
@@ -378,13 +380,13 @@ async function bedTogether() {
 const DESTS = () => [
   { id: 'cath', ico: '⛪', n: 'Coucher de soleil à la Cathédrale', where: () => PL.cath, cost: 0, line: 'La vue sur le lac depuis l’esplanade… tu m’embrasses ici, tout de suite.', act: 'Vous regardez le soleil se coucher sur le Léman, assis sur le muret.' },
   { id: 'flon', ico: '🍹', n: 'Un verre au Flon', where: () => PL.flon, cost: 40, line: 'Deux cocktails, une terrasse, et toi. Parfait.', act: 'Deux cocktails en terrasse au Flon, vous refaites le monde.' },
-  { id: 'stf', ico: '🛍️', n: 'Shopping à Saint-François', where: () => PL.stf, cost: 120, line: 'Cette robe ou celle-là ? … Les deux ? Tu es fou !', act: 'Inès essaie dix robes. Tu en portes trois sacs.' },
+  { id: 'stf', ico: '🛍️', n: 'Shopping à Saint-François', where: () => PL.stf, cost: 120, line: 'Cette robe ou celle-là ? … Les deux ? Tu es fou !', act: 'Leïla essaie dix robes. Tu en portes trois sacs.' },
   { id: 'riponne', ico: '🧀', n: 'Marché de la Riponne', where: () => PL.riponne, cost: 25, line: 'Du gruyère, du pain, des fraises… pique-nique ce soir !', act: 'Vous remplissez un panier au marché : gruyère, pain, fraises.' },
   { id: 'ouchy', ico: '🍦', n: 'Glace au bord du lac à Ouchy', scene: 'ouchy', cost: 12, line: 'Fraise-vanille pour moi. Et tu me laisses goûter la tienne.', act: 'Une glace sur les quais d’Ouchy, les pieds au-dessus de l’eau.' },
 ];
 function sortieMenu() {
-  const box = overlay('✨ Improviser une sortie', 'avec Inès'), g = grid(box);
-  const L = DESTS(); btn(g, '🎲', 'Surprise !', 'Inès choisit', () => { const d = pick(L); say([I_('Laisse-moi choisir… ' + d.n + ' ! Allez, viens.')], () => howGo(d)); });
+  const box = overlay('✨ Improviser une sortie', 'avec Leïla'), g = grid(box);
+  const L = DESTS(); btn(g, '🎲', 'Surprise !', 'Leïla choisit', () => { const d = pick(L); say([I_('Laisse-moi choisir… ' + d.n + ' ! Allez, viens.')], () => howGo(d)); });
   for (const d of L) btn(g, d.ico, d.n, d.cost ? d.cost + ' CHF' : 'gratuit', () => howGo(d));
 }
 function howGo(d) {
@@ -408,12 +410,12 @@ function arrive(d) {
 }
 async function date(d) {
   const m = st(); if (d.cost && S.money < d.cost) { say([I_('Oups, on n’a plus assez de sous… pas grave, une balade c’est gratuit !')]); love(1); return; }
-  fade(true); await wait(600); if (d.cost) addMoney(-d.cost, 'Sortie avec Inès'); ENV.hour = (ENV.hour + 1.5) % 24; await wait(600); fade(false);
+  fade(true); await wait(600); if (d.cost) addMoney(-d.cost, 'Sortie avec Leïla'); ENV.hour = (ENV.hour + 1.5) % 24; await wait(600); fade(false);
   m.sorties++; m.souv.push(d.n); if (m.souv.length > 20) m.souv.shift(); love(8); m.fun = 100; m.social = 100; keep();
-  say([I_(d.act), I_(pick(['C’était parfait. On rentre, ou on traîne encore un peu ?', 'Je m’en souviendrai longtemps de celle-là.', 'Merci pour ce moment. Je t’aime, tu sais.']))], () => A.toast('📸 Nouveau souvenir avec Inès : ' + d.n + ' · touche Maison pour rentrer ensemble'));
+  say([I_(d.act), I_(pick(['C’était parfait. On rentre, ou on traîne encore un peu ?', 'Je m’en souviendrai longtemps de celle-là.', 'Merci pour ce moment. Je t’aime, tu sais.']))], () => A.toast('📸 Nouveau souvenir avec Leïla : ' + d.n + ' · touche Maison pour rentrer ensemble'));
 }
 
-// ------------------------------------------------------------------ Inès dehors (compagne qui te suit, passagère en voiture)
+// ------------------------------------------------------------------ Leïla dehors (compagne qui te suit, passagère en voiture)
 let comp = null;
 function startCompanion() {
   endCompanion(); const p = A.pl; const hm = makeHuman({ ...INES.look }); scene.add(hm.g);
@@ -428,7 +430,7 @@ function compTick(dt) {
   if (car) {
     if (comp.inCar !== car) { comp.inCar = car; car.g.add(hm.g); if (car.bike) hm.g.position.set(0, .62, -.66); else hm.g.position.set(-.42, .28, -.12); hm.g.rotation.set(0, 0, 0); if (car === myCar && m.dest) gps(); }
     animate(hm, 'sit', dt);
-    comp.talkT -= dt; if (comp.talkT < 0 && Math.abs(car.speed) > 3) { comp.talkT = rnd(30, 55); A.toast('Inès : ' + pick(DRIVE_L)); bump('fun', 5); }
+    comp.talkT -= dt; if (comp.talkT < 0 && Math.abs(car.speed) > 3) { comp.talkT = rnd(30, 55); A.toast('Leïla : ' + pick(DRIVE_L)); bump('fun', 5); }
     // arrivée en voiture : on s'arrête près du lieu choisi
     const d = m.dest && DESTS().find(x => x.id === m.dest), q = d && d.where && d.where();
     if (q && Math.hypot(car.x - q.x, car.z - q.z) < 45 && Math.abs(car.speed) < 1.5) { comp.stopT += dt; if (comp.stopT > 1 && !dialogOpen()) { comp.stopT = 0; A.exitCar && A.exitCar(); arrive(d); } } else comp.stopT = 0;
@@ -450,34 +452,37 @@ function compTick(dt) {
 
 // ------------------------------------------------------------------ nos deux chats
 let cats = [];
-function catTex(fur, stripe, belly) {
+function catTex(fur, stripe, belly, pat) {
   const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d');
   const hx = n => '#' + n.toString(16).padStart(6, '0');
   x.fillStyle = hx(fur); x.fillRect(0, 0, 128, 64); x.fillStyle = hx(stripe);
-  for (let i = 0; i < 9; i++) { const X = 6 + i * 14; x.beginPath(); x.moveTo(X, 0); x.quadraticCurveTo(X + 6, 18, X - 2, 30); x.lineTo(X + 3, 30); x.quadraticCurveTo(X + 10, 18, X + 6, 0); x.fill(); }
+  if (pat === 'siam') { const gr = x.createLinearGradient(0, 0, 0, 40); gr.addColorStop(0, 'rgba(120,90,70,.35)'); gr.addColorStop(1, 'rgba(120,90,70,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 40); }
+  if (pat === 'tux') { x.fillStyle = hx(belly); x.beginPath(); x.ellipse(64, 64, 70, 26, 0, 0, 7); x.fill(); }
+  if (!pat) for (let i = 0; i < 9; i++) { const X = 6 + i * 14; x.beginPath(); x.moveTo(X, 0); x.quadraticCurveTo(X + 6, 18, X - 2, 30); x.lineTo(X + 3, 30); x.quadraticCurveTo(X + 10, 18, X + 6, 0); x.fill(); }
   x.fillStyle = hx(belly); x.fillRect(0, 46, 128, 18);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function makeCat(g, C, i) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); g.add(root);
-  const fur = new THREE.MeshStandardMaterial({ map: catTex(C.fur, C.stripe, C.belly), roughness: .95 }), plain = std(C.fur, { r: .95 }), bel = std(C.belly, { r: .95 }), pink = std(0xf0a0b0, { r: .6 });
+  const fur = new THREE.MeshStandardMaterial({ map: catTex(C.fur, C.stripe, C.belly, C.pat), roughness: .95 }), plain = std(C.fur, { r: .95 }), bel = std(C.belly, { r: .95 }), pink = std(0xf0a0b0, { r: .6 });
+  const siam = C.pat === 'siam', pt = std(C.stripe, { r: .95 }), ext = siam ? pt : plain; // siamoise : oreilles, masque, pattes et queue foncés
   const torso = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), fur); torso.scale.set(1, .95, 1.9); torso.position.set(0, .2, 0); body.add(torso);
   const chest = new THREE.Mesh(new THREE.SphereGeometry(.1, 12, 10), bel); chest.position.set(0, .2, .17); body.add(chest);
   const head = new THREE.Group(); head.position.set(0, .31, .25); body.add(head);
   const sk = new THREE.Mesh(new THREE.SphereGeometry(.085, 16, 12), plain); sk.scale.set(1.08, .95, 1); head.add(sk);
-  const muz = new THREE.Mesh(new THREE.SphereGeometry(.042, 10, 8), bel); muz.scale.set(1.2, .8, 1); muz.position.set(0, -.025, .065); head.add(muz);
+  const muz = new THREE.Mesh(new THREE.SphereGeometry(.042, 10, 8), siam ? pt : bel); muz.scale.set(1.2, .8, 1); muz.position.set(0, -.025, .065); head.add(muz);
   const nose = new THREE.Mesh(new THREE.SphereGeometry(.012, 6, 5), pink); nose.position.set(0, -.008, .105); head.add(nose);
   for (const s of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.ConeGeometry(.035, .07, 4), plain); ear.position.set(s * .05, .075, -.005); ear.rotation.set(-.1, 0, -s * .3); head.add(ear);
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(.035, .07, 4), ext); ear.position.set(s * .05, .075, -.005); ear.rotation.set(-.1, 0, -s * .3); head.add(ear);
     const ein = new THREE.Mesh(new THREE.ConeGeometry(.02, .045, 4), pink); ein.position.set(s * .05, .07, .006); ein.rotation.set(-.1, 0, -s * .3); head.add(ein);
     const eye = new THREE.Mesh(new THREE.SphereGeometry(.016, 8, 6), new THREE.MeshStandardMaterial({ color: C.eye, emissive: C.eye, emissiveIntensity: .25, roughness: .2 })); eye.position.set(s * .033, .015, .074); head.add(eye);
     const pup = new THREE.Mesh(new THREE.SphereGeometry(.008, 6, 5), std(0x111111)); pup.scale.set(.5, 1.2, .5); pup.position.set(s * .034, .015, .088); head.add(pup);
     for (const k of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.0015, .0015, .09, 3), std(0xffffff)); w.rotation.z = Math.PI / 2 + k * .15; w.position.set(s * .07, -.02 + k * .008, .09); head.add(w); }
   }
   const legs = [];
-  for (const [x, z] of [[-.06, .16], [.06, .16], [-.06, -.15], [.06, -.15]]) { const l = new THREE.Group(); l.position.set(x, .17, z); const m = new THREE.Mesh(new THREE.CylinderGeometry(.022, .018, .17, 8), plain); m.position.y = -.085; l.add(m); const paw = new THREE.Mesh(new THREE.SphereGeometry(.024, 8, 6), bel); paw.position.set(0, -.165, .01); l.add(paw); body.add(l); legs.push(l); }
+  for (const [x, z] of [[-.06, .16], [.06, .16], [-.06, -.15], [.06, -.15]]) { const l = new THREE.Group(); l.position.set(x, .17, z); const m = new THREE.Mesh(new THREE.CylinderGeometry(.022, .018, .17, 8), ext); m.position.y = -.085; l.add(m); const paw = new THREE.Mesh(new THREE.SphereGeometry(.024, 8, 6), siam ? pt : bel); paw.position.set(0, -.165, .01); l.add(paw); body.add(l); legs.push(l); }
   const tail = []; let par = body, tx = 0, ty = .24, tz = -.24;
-  for (let k = 0; k < 6; k++) { const seg = new THREE.Group(); seg.position.set(tx, ty, tz); par.add(seg); const m = new THREE.Mesh(new THREE.CylinderGeometry(.02 - k * .0015, .022 - k * .0015, .07, 6), k > 3 ? std(C.stripe, { r: .95 }) : plain); m.position.y = .035; seg.add(m); tail.push(seg); par = seg; tx = 0; ty = .07; tz = 0; }
+  for (let k = 0; k < 6; k++) { const seg = new THREE.Group(); seg.position.set(tx, ty, tz); par.add(seg); const m = new THREE.Mesh(new THREE.CylinderGeometry(.02 - k * .0015, .022 - k * .0015, .07, 6), siam || k > 3 && !C.pat ? pt : C.pat === 'tux' && k > 4 ? bel : plain); m.position.y = .035; seg.add(m); tail.push(seg); par = seg; tx = 0; ty = .07; tz = 0; }
   tail[0].rotation.x = -.9;
   const c = { i, C, root, body, head, legs, tail, x: 0, z: 0, y: AY, ry: 0, mode: 'idle', t: rnd(2, 6), pts: [], ph: rnd(0, 6), h: 0, mood: 0, s: i ? 1.05 : .95 };
   root.scale.setScalar(c.s); return c;
@@ -501,6 +506,8 @@ function catTick(c, dt) {
   } else if (c.mode === 'jump') { c.jt += dt * 2.2; c.h = c.spot.h * Math.min(1, c.jt) + Math.sin(Math.min(1, c.jt) * Math.PI) * .25; c.x += (c.spot.x - c.x) * Math.min(1, dt * 5); c.z += (c.spot.z - c.z) * Math.min(1, dt * 5); if (c.jt >= 1) { c.h = c.spot.h; c.mode = c.spot.sleep && Math.random() < .6 ? 'sleep' : c.spot.k === 'gamelle' ? 'eat' : 'sit'; c.t = c.mode === 'sleep' ? rnd(25, 60) : rnd(6, 16); if (c.mode === 'eat') { const ss = st().cats[c.i]; ss.faim = 100; } } }
   else if (c.t <= 0) {
     const s = st().cats[c.i]; c.mode = 'walk';
+    if (c.C.pat === 'tux' && Math.random() < .3) { c.mode = 'play'; c.t = rnd(4, 7); c.pts = []; return; } // Adès, la tornade noir et blanc
+    if (c.C.pat === 'siam' && s.faim < 65 && R.bowl.visible && Math.random() < .6) { c.spot = CSP.find(q => q.k === 'gamelle'); c.pts = path({ x: c.x, z: c.z }, c.spot); return; } // Mitsukette la croquette
     c.spot = s.faim < 40 && R.bowl.visible ? CSP.find(q => q.k === 'gamelle') : Math.random() < .25 && inHome() ? { x: p.x + rnd(-.6, .6), z: p.z + rnd(-.6, .6), h: 0, k: 'toi' } : pick(CSP);
     c.pts = path({ x: c.x, z: c.z }, c.spot);
   }
@@ -532,9 +539,9 @@ function homeTick(dt) {
   if (seated) seatTick(dt);
   if (A.busyUI() || menuOpen() || document.getElementById('appart-console')) return true;
   const dI = Math.hypot(p.x - H.x, p.z - H.z);
-  if (seated) { A.prompt('<b>E</b> ' + (H.sitWith ? '💗 Inès · interagir' : R.tv.ch < 0 ? 'allumer la télé' : 'chaîne suivante'), H.sitWith ? inesMenu : () => ap().tvNext()); return true; }
-  if (dI < 1.9 && H.anim !== 'lie') { A.prompt('<b>E</b> 💗 Inès · interagir', inesMenu); return true; }
-  if (dI < 2.2 && H.anim === 'lie') { A.prompt('<b>E</b> 💤 Inès dort · lui faire un bisou sur le front', () => { love(2); hearts(); A.toast('Inès sourit dans son sommeil'); }); return true; }
+  if (seated) { A.prompt('<b>E</b> ' + (H.sitWith ? '💗 Leïla · interagir' : R.tv.ch < 0 ? 'allumer la télé' : 'chaîne suivante'), H.sitWith ? inesMenu : () => ap().tvNext()); return true; }
+  if (dI < 1.9 && H.anim !== 'lie') { A.prompt('<b>E</b> 💗 Leïla · interagir', inesMenu); return true; }
+  if (dI < 2.2 && H.anim === 'lie') { A.prompt('<b>E</b> 💤 Leïla dort · lui faire un bisou sur le front', () => { love(2); hearts(); A.toast('Leïla sourit dans son sommeil'); }); return true; }
   const c = nearestCat(1.2); if (c) { const n = st().cats[c.i].name; A.prompt('<b>E</b> 🐈 caresser ' + n + (c.mode === 'sleep' ? ' (il dort)' : ''), () => petCat(c)); return true; }
   if (Math.hypot(p.x + 7.1, p.z - .4) < 1) { A.prompt('<b>E</b> 🥫 donner des croquettes aux chats', feedCats); return true; }
   if (Math.hypot(p.x - .55, p.z - 3.7) < .9) { A.prompt('<b>E</b> 🪶 jouer avec les chats (plumeau)', playCats); return true; }
@@ -643,7 +650,7 @@ function garageTick(sc, dt) {
   if (Math.hypot(p.x - (-L.WX + .9), p.z - 1.6) < 1.4) { A.prompt('<b>E</b> monter à l’appartement · Chez nous', () => goHomeFrom()); return true; }
   if (Math.abs(p.x) < 2.2 && p.z > L.DZ - 1.5) { A.prompt('<b>E</b> sortir à pied · Rue du Petit-Chêne', () => toStreet()); return true; }
   if (Math.hypot(p.x - (-L.WX + .9), p.z + 2.6) < 1.5) { A.prompt('<b>E</b> 🔑 Tableau des clés · ' + nv(L.spots.length), keysMenu); return true; }
-  if (c) { A.prompt('<b>E</b> ' + carIco(c.k) + ' ' + carName(c.k) + (st().with ? ' · partir avec Inès' : ' · la prendre'), () => carMenu(c.k)); return true; }
+  if (c) { A.prompt('<b>E</b> ' + carIco(c.k) + ' ' + carName(c.k) + (st().with ? ' · partir avec Leïla' : ' · la prendre'), () => carMenu(c.k)); return true; }
   return true;
 }
 function keysMenu() {
@@ -651,13 +658,13 @@ function keysMenu() {
   for (const k of ids) btn(g, carIco(k), carName(k), (k === m.car.base ? '✅ la dernière prise · ' : '') + (MODELS[k].maxV ? Math.round(MODELS[k].maxV * 3.6) + ' km/h' : ''), () => carMenu(k));
   const t = document.createElement('div'); t.style.cssText = 'margin-top:10px;font-weight:700;color:#ffd0e6'; t.textContent = 'GÉRER'; box.appendChild(t); const g2 = grid(box);
   btn(g2, '➕', 'Ajouter un véhicule', 'n’importe quel modèle du jeu', fleetPicker);
-  if (!m.with) btn(g2, '💗', 'Appeler Inès', 'elle descend te rejoindre', inesComes);
+  if (!m.with) btn(g2, '💗', 'Appeler Leïla', 'elle descend te rejoindre', inesComes);
 }
 function inesComes() { const m = st(); m.with = true; startCompanion(); comp.x = A.pl.x - 1.5; comp.z = A.pl.z + .8; comp.y = GY; say([I_(pick(['J’arrive ! … Voilà. On prend laquelle aujourd’hui ?', 'Me voilà ! Laisse-moi choisir… non, choisis, toi.']))]); love(2); keep(); }
 function carMenu(k) {
   const m = st(), box = overlay(carIco(k) + ' ' + carName(k), MODELS[k].name + ' · notre garage'), g = grid(box);
-  btn(g, '🛣️', m.with ? 'Partir avec Inès' : 'Sortir avec', 'vers le centre de Lausanne', () => driveOut(k));
-  if (!m.with) btn(g, '💗', 'Proposer à Inès de venir', 'elle descend te rejoindre', inesComes);
+  btn(g, '🛣️', m.with ? 'Partir avec Leïla' : 'Sortir avec', 'vers le centre de Lausanne', () => driveOut(k));
+  if (!m.with) btn(g, '💗', 'Proposer à Leïla de venir', 'elle descend te rejoindre', inesComes);
   btn(g, '🎨', 'Couleur et nom', 'à notre goût', () => paintMenu(k));
   if (fleetIds().length > 1) btn(g, '📦', 'Ranger ailleurs', 'il quitte notre garage', () => { const F = fleetSt(); if (!F.hide.includes(k)) F.hide.push(k); F.add = F.add.filter(x => x !== k); keep(); if (GSC && GSC.g) layoutGarage(GSC); A.toast('📦 ' + carName(k) + ' rangé ailleurs (retour possible : Tableau des clés)'); closeMenu(); });
   btn(g, '🔑', 'Tableau des clés', 'tous nos véhicules', keysMenu);
@@ -699,7 +706,7 @@ export async function goGarage(withInes) {
 async function goHomeFrom() { const m = st(); const w = m.with; try { await ap().goHome(); } catch (e) {} if (w) { m.with = false; H.x = -6.6; H.z = 3.0; H.pts = []; } }
 async function toStreet() {
   fade(true); await wait(450);
-  try { const sc = await TRAINS_DBG.ensure('cff'); const d = ap().door; if (sc) { setupGate(sc); const q = gate ? { x: gate.x + gate.nx * 1.2, z: gate.z + gate.nz * 1.2 } : d ? { x: d.x + d.nx, z: d.z + d.nz } : sc.m2; TRAINS_DBG.place(sc, q); if (gate && A.setYaw) A.setYaw(Math.atan2(-gate.nx, -gate.nz)); } } catch (e) { console.warn('garage rue', e); toLausanne(-200, W.play + 12, 'Lausanne · près de la gare'); }
+  try { const sc = await TRAINS_DBG.ensure('cff'); const d = ap().door; if (sc) { setupGate(sc); const q = gate ? { x: gate.x + gate.nx * 1.2, z: gate.z + gate.nz * 1.2 } : d ? { x: d.x + d.nx, z: d.z + d.nz } : sc.m2; TRAINS_DBG.place(sc, q); if (gate && A.setYaw) A.setYaw(Math.atan2(-gate.nx, -gate.nz)); for (const ms of [300, 900, 1800]) setTimeout(() => { const c = trCur(); if (!c || c.id !== 'cff') return; setupGate(sc); const d2 = ap().door, q2 = gate ? { x: gate.x + gate.nx * 1.2, z: gate.z + gate.nz * 1.2 } : d2 ? { x: d2.x + d2.nx, z: d2.z + d2.nz } : null, p = A.pl; if (q2 && Math.hypot(p.x - q2.x, p.z - q2.z) > 6) { TRAINS_DBG.place(sc, q2); if (gate && A.setYaw) A.setYaw(Math.atan2(-gate.nx, -gate.nz)); } }, ms); } } catch (e) { console.warn('garage rue', e); toLausanne(-200, W.play + 12, 'Lausanne · près de la gare'); }
   setTimeout(() => fade(false), 250);
 }
 async function driveOut(k) {
@@ -758,9 +765,46 @@ function loop(now) {
   if (!inHome()) { fxTick(dt); if (seated) standUp(); if (menuEl && !(cur && cur.id === 'garage')) closeMenu(); }
 }
 export function initMaison(api) {
+  try { const s = document.createElement('style'); s.id = 'maison-phone-css'; s.textContent = 'body.phoneon #prompt,body.phoneon #cov-hud{visibility:hidden!important}'; document.head.appendChild(s); } catch (e) {} // rien sous le téléphone ouvert
   A = api;
   GSC = registerScene('garage', { name: 'Parking du Petit-Chêne', Y: GY, build: sc => buildGarage(sc) });
   requestAnimationFrame(loop);
 }
-export const MAISON_DBG = { st, H, get cats() { return cats; }, inesMenu, watchTogether, sortieMenu, goOut, DESTS, driveTogether, goGarage, driveOut, carPicker, keysMenu, carMenu, fleetIds, fleetPicker, get layout() { return GL; }, get garage() { return GSC; }, feedCats, playCats, petCat, get comp() { return comp; }, get myCar() { return myCar; }, get gate() { return gate; }, path, closeMenu, propose, standUp, sitDown, get seated() { return seated; } };
+
+// ------------------------------------------------------------------ téléphone : app Maison et voyages instantanés (phone.js appelle ces fonctions)
+function TRV() {
+  const c = st().cats.map(x => x.name).join(' et ');
+  return [
+    { id: 'home', ico: '🏠', n: 'Chez nous', sub: 'Leïla, ' + c + ' · Petit-Chêne 17', go: () => ap().goHome() },
+    { id: 'garage', ico: '🚗', n: 'Notre garage', sub: nv(fleetIds().length) + ' · en bas de chez nous', go: () => goGarage(false) },
+    { id: 'gate', ico: '🚉', n: 'Devant chez nous', sub: 'Rue du Petit-Chêne, à deux pas de la gare', go: () => toStreet() },
+    { id: 'ouchy', ico: '⛵', n: 'Quais d’Ouchy', sub: 'le lac et les bateaux', go: () => goTo('ouchy') },
+  ];
+}
+const atHome = () => { const c = trCur(); return c && c.id === 'appart'; };
+function travelHtml(bl, esc) {
+  return TRV().map(p => `<div class="ph-card"><div><b>${p.ico} ${esc(p.n)}</b><span>${esc(p.sub)}</span></div><button class="ph-btn" data-mgo="${p.id}" ${bl || (p.id === 'home' && atHome()) ? 'disabled' : ''} type="button">Y aller</button></div>`).join('');
+}
+function phoneHtml(bl, esc) {
+  const m = st(), [e, md] = mood(), where = atHome() ? 'Elle est à la maison avec toi.' : m.with ? 'Elle est avec toi.' : 'Elle t’attend à la maison.';
+  return `<div class="ph-card big"><small>Leïla · ${esc(loveName())}</small><span>${e} ${esc(md)}. ${esc(where)}</span></div>` +
+    `<div class="ph-card big"><small>Nos chats</small><span>🐈‍⬛ ${esc(m.cats[0].name)}, la tornade noir et blanc · 🐈 ${esc(m.cats[1].name)}, la croquette siamoise</span></div>` +
+    (bl ? `<div class="ph-card big"><span class="neg">${esc(bl)}</span></div>` : '') + travelHtml(bl, esc);
+}
+async function travelGo(id) { const p = TRV().find(q => q.id === id); if (!p || WANTED.level > 0) return; closeMenu(); standUp(); try { await p.go(); A.toast('Voyage instantané : ' + p.n); } catch (e) { console.warn('voyage', e); } }
+function travelTo(x, z) { closeMenu(); standUp(); if (trCur()) toLausanne(x, z, null); else A.teleport(x, z); }
+
+// ------------------------------------------------------------------ icône « Chez nous » sur la mini-carte et la grande carte
+function homeIcon(c, P, r, edge, id) {
+  let q = null; const d = ap() && ap().door;
+  if (id === 'cff' && d) q = { x: d.x, z: d.z }; else if (id === 'lausanne') q = { x: -170, z: W.play - 6 }; else return;
+  let [x, y] = P(q.x, q.z), out = false; if (edge) { const l = Math.hypot(x, y); if (l > edge) { x *= edge / l; y *= edge / l; out = true; } }
+  const R = r * 1.15; c.save(); c.translate(x, y); c.globalAlpha = out ? .85 : 1;
+  c.fillStyle = '#ff9ac8'; c.strokeStyle = '#1a0e16'; c.lineWidth = R * .18; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = '#1a0e16'; c.beginPath(); c.moveTo(0, -R * .62); c.lineTo(R * .62, -R * .02); c.lineTo(R * .42, -R * .02); c.lineTo(R * .42, R * .55); c.lineTo(-R * .42, R * .55); c.lineTo(-R * .42, -R * .02); c.lineTo(-R * .62, -R * .02); c.closePath(); c.fill();
+  c.fillStyle = '#ff9ac8'; c.fillRect(-R * .12, R * .14, R * .24, R * .41);
+  c.restore();
+}
+(window.__MAPX = window.__MAPX || []).push(homeIcon);
+export const MAISON_DBG = { phoneHtml, travelHtml, travelGo, travelTo, st, H, get cats() { return cats; }, inesMenu, watchTogether, sortieMenu, goOut, DESTS, driveTogether, goGarage, driveOut, carPicker, keysMenu, carMenu, fleetIds, fleetPicker, get layout() { return GL; }, get garage() { return GSC; }, feedCats, playCats, petCat, get comp() { return comp; }, get myCar() { return myCar; }, get gate() { return gate; }, path, closeMenu, propose, standUp, sitDown, get seated() { return seated; } };
 window.__MAISON = MAISON_DBG;

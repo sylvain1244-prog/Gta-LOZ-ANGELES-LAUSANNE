@@ -550,8 +550,12 @@ function signTex(txt) {
   x.font = '600 44px Barlow Condensed, sans-serif'; x.fillStyle = '#efe6d6'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 256, 60);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+// v56 : pendant qu'on est près de la porte (ou d'une action) d'un intérieur, les autres modules (habitants « ? », animaux,
+// arrêts de bus… qui ne regardent que x et z) ne peuvent plus remplacer « E sortir » par leur propre invite.
+function iPrompt(h, f) { INT.lock = false; A.prompt(h, f); INT.lock = true; }
 export function buildInteriors(api) {
   A = api;
+  if (!api.__intWrap) { const P0 = api.prompt; api.prompt = (h, f) => { if (INT.cur && INT.lock) return; P0(h, f); }; api.__intWrap = true; }
   for (const D of DEFS) {
     if (D.late) continue;
     const ref0 = PL[D.at]; if (!ref0) continue; const ref = { x: ref0.x + (D.dx || 0), z: ref0.z + (D.dz || 0) };
@@ -762,6 +766,7 @@ export const insideNow = () => !!INT.cur;
 export function interiorsMini(dot) { if (!INT.cur) for (const o of INT.list) if (!/^(bij|pal|res)_(?!lausanne)/.test(o.id)) dot(o.x, o.z, '#ffc94a', 2.6); }
 export function updateInteriors(dt) {
   if (!A || S.state !== 'play' || changingRoom) return;
+  INT.lock = false; // v56 Claude : la sortie et les actions de la pièce gardent la main sur le bouton Action
   const p = A.pl, R = INT.cur;
   studioControl(R);
   if (!R) {
@@ -783,15 +788,15 @@ export function updateInteriors(dt) {
   if (R.tick) R.tick(dt);
   if (R.spin) { R.spin.rotation.y += dt * .8; R.spin.position.y += Math.sin(performance.now() * .002) * .002; }
   if (A.busyUI?.()) return;
-  if (Math.abs(p.x-R.x)<1.48 && p.z>R.z+(R.studioFront??R.hd)-2.18) { A.prompt('<b>E</b> sortir', leave); return; }
+  if (Math.abs(p.x-R.x)<1.48 && p.z>R.z+(R.studioFront??R.hd)-2.18) { iPrompt('<b>E</b> sortir', leave); return; }
   if (R.studioPending) return;
   if (R.acts) { let best = null, bd = 1.5; for (const a of R.acts) { if (a.when && !a.when()) continue; const d = Math.hypot(p.x - (R.x + a.at[0]), p.z - (R.z + a.at[1])); if (d < bd) { bd = d; best = a; } }
-    if (best) { A.prompt('<b>E</b> ' + (typeof best.txt === 'function' ? best.txt() : best.txt), () => { const c = best.cost || 0; if (S.money < c) { A.toast('Pas assez d’argent', true); return; } if (c) addMoney(-c, R.name); const m = best.run(R); if (m) A.toast(m); }); return; } }
+    if (best) { iPrompt('<b>E</b> ' + (typeof best.txt === 'function' ? best.txt() : best.txt), () => { const c = best.cost || 0; if (S.money < c) { A.toast('Pas assez d’argent', true); return; } if (c) addMoney(-c, R.name); const m = best.run(R); if (m) A.toast(m); }); return; } }
   if (!R.actAt) return;
   const [ax, az] = R.actAt;
   if (Math.hypot(p.x - (R.x + ax), p.z - (R.z + az)) < 1.6) {
     const ac = R.act;
-    A.prompt('<b>E</b> ' + ac.txt, () => { if (S.money < ac.cost) { A.toast('Pas assez d’argent', true); return; } if (ac.cost) addMoney(-ac.cost, R.name); A.toast(ac.run()); });
+    iPrompt('<b>E</b> ' + ac.txt, () => { if (S.money < ac.cost) { A.toast('Pas assez d’argent', true); return; } if (ac.cost) addMoney(-ac.cost, R.name); A.toast(ac.run()); });
   }
 }
 window.__LZI = INT; // accès pour les tests navigateur

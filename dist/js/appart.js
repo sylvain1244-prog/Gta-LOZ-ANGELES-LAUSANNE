@@ -1,5 +1,5 @@
 // v49 : notre premier appartement, Rue du Petit-Chêne, juste au-dessus de la gare de Lausanne.
-// Au début de l'histoire, le héros rencontre Inès (sa future femme) près du Flon : elle l'invite à dormir chez elle,
+// Au début de l'histoire, le héros rencontre Leïla (sa future femme) près du Flon : elle l'invite à dormir chez elle,
 // et il se réveille le lendemain matin dans l'appartement, qui devient « chez nous ».
 // L'appartement est une petite scène à part (comme chez papa / chez maman de famille.js) : lit, table à manger avec
 // un bac à fruits (une banane et une pomme), télé avec cinq chaînes, console de jeux, radio, café, frigo, douche,
@@ -20,10 +20,10 @@ import { decorateVisitHome } from './home-decor.js';
 import { HOME_PALETTES, tintHomeFurniture } from './home-palettes.js';
 import { MONDES_DBG, mondesActive } from './mondes.js';
 
-let A = null, SC = null, R = null; // R : objets de la pièce (télé, fruits, Inès…)
+let A = null, SC = null, R = null; // R : objets de la pièce (télé, fruits, Leïla…)
 const Y = 6400, WX = 8, DZ = 5, HH = 2.8;
 const DOOR_PT = [-197, 420]; // immeuble d'habitation de la Rue du Petit-Chêne, à 80 m de la Place de la Gare
-const INES = { who: 'Inès', col: '#ff9ac8', look: { skin: 1, body: 1, hair: 4, hairCol: 1, build: 0, outfit: 7, shoes: 1, glasses: 0, face: true, beard: 0, hat: 0, watch: false, chain: true } };
+const INES = { who: 'Leïla', col: '#ff9ac8', look: { skin: 1, body: 1, hair: 4, hairCol: 1, build: 0, outfit: 7, shoes: 1, glasses: 0, face: true, beard: 0, hat: 0, watch: false, chain: true } };
 const st = () => { if (!S.sup) S.sup = {}; if (!S.sup.appart) S.sup.appart = { met: false, day: 0, fruit: { pomme: true, banane: true }, talks: 0, married: false, plants: 0, last: 0 }; return S.sup.appart; };
 const hero = () => 'Kaito';
 const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? .75, metalness: o.m ?? 0, ...(o.e !== undefined ? { emissive: o.e, emissiveIntensity: o.ei ?? 1 } : {}), ...(o.t ? { transparent: true, opacity: o.t, depthWrite: false } : {}) });
@@ -49,7 +49,7 @@ function news() {
   const L = ['Trafic fluide au Grand-Pont ce matin', 'Le m2 circule normalement entre Ouchy et Croisettes', 'Marché de la Riponne : les fraises sont arrivées', 'Fête au bord du lac samedi à Ouchy'];
   if (WANTED.level) L.unshift('URGENT : la Garde Lémanique recherche un individu (niveau ' + WANTED.level + ')');
   if (S.sup && S.sup.on) L.unshift('Un mystérieux héros aperçu dans le ciel de Lausanne');
-  if (st().married) L.push('Félicitations à Inès et ' + hero() + ', jeunes mariés du Petit-Chêne !');
+  if (st().married) L.push('Félicitations à Leïla et ' + hero() + ', jeunes mariés du Petit-Chêne !');
   return L;
 }
 function drawTV(x, w, h, t, room = R) {
@@ -304,7 +304,7 @@ function build(sc, visit = null) {
   const sun = new THREE.DirectionalLight(0xfff2dc, 1.1); sun.position.set(3, yBase + 8, 14); sun.target.position.set(0, yBase, 0); g.add(sun); g.add(sun.target); room.sun = sun;
   room.hemi = new THREE.HemisphereLight(0xfff6e8, 0x6a5a48, .85); g.add(room.hemi);
   if(visit)return {g,solids}; // Pas de PNJ, de récompenses ni d’état privé copiés.
-  // Inès
+  // Leïla
   const hm = makeHuman({ ...INES.look }); g.add(hm.g); room.ines = { hm, x: -4.2, z: -3.4, spot: 'cuisine' }; hm.g.position.set(-4.2, yBase, -3.4);
   room.inesSolid = { x: -4.2, z: -3.4, r: .45, y0: yBase, top: yBase + 2 }; solids.push(room.inesSolid);
   const inRoom = (x, z) => Math.abs(x) < WX - .25 && Math.abs(z) < DZ - .25;
@@ -323,7 +323,7 @@ function build(sc, visit = null) {
     { x: -6.85, z: -3.85, r: .8, t: () => 'faire un café', f: coffee },
     { x: 4.8, z: -3.9, r: 1, t: () => 'ouvrir l’armoire (tenues)', f: wardrobe },
     { x: 6.3, z: 2.4, r: 1, t: () => 'prendre une douche', f: shower },
-    { x: WX - .9, z: 1.5, r: .8, t: () => 'se regarder dans le miroir', f: () => A.toast('Pas mal du tout. Inès a bon goût.') },
+    { x: WX - .9, z: 1.5, r: .8, t: () => 'se regarder dans le miroir', f: () => A.toast('Pas mal du tout. Leïla a bon goût.') },
     { x: -2.6, z: 3.2, r: .9, t: () => 'regarder l’ordinateur', f: laptop },
     { x: -5.6, z: 3.8, r: 1, t: () => 'arroser les plantes', f: water }, { x: 2.2, z: 3.8, r: 1, t: () => 'arroser les plantes', f: water }, { x: -1.4, z: -3.8, r: 1, t: () => 'arroser les plantes', f: water },
   ];
@@ -334,12 +334,12 @@ function build(sc, visit = null) {
 }
 
 // ------------------------------------------------------------------ actions
-function fruitText() { const f = st().fruit; return f.pomme ? 'manger la pomme 🍎' : f.banane ? 'manger la banane 🍌' : 'le bac est vide (Inès en rachète demain)'; }
+function fruitText() { const f = st().fruit; return f.pomme ? 'manger la pomme 🍎' : f.banane ? 'manger la banane 🍌' : 'le bac est vide (Leïla en rachète demain)'; }
 function eatFruit() {
   const f = st().fruit;
   if (f.pomme) { f.pomme = false; S.hp = Math.min(100, S.hp + 15); A.toast('🍎 Croquante ! +15 santé'); }
   else if (f.banane) { f.banane = false; S.hp = Math.min(100, S.hp + 15); S.stamina = 100; A.toast('🍌 La banane, parfait avant de sortir. +15 santé, endurance au max'); }
-  else A.toast('Plus de fruits. Inès en rachète demain matin.');
+  else A.toast('Plus de fruits. Leïla en rachète demain matin.');
   applyDay(); keep();
 }
 function tvNext() { const t = R.tv; t.ch = t.ch >= CH.length - 1 ? -1 : t.ch + 1; t.zap = t.ch >= 0 ? .25 : 0; t.light.intensity = t.ch >= 0 ? 1.2 : 0; if (t.ch >= 0) A.toast('📺 ' + CH[t.ch]); drawTV(t.x, 512, 288, t.t); t.tex.needsUpdate = true; placeIness(); }
@@ -399,9 +399,9 @@ function inesTalk() {
 function propose() {
   const s = st(); if (S.money < 2000) { A.toast('Il te faut 2 000 CHF pour la bague', true); return; }
   addMoney(-2000, 'Bague de fiançailles');
-  A.say([{ who: hero(), col: '#ffd36a', txt: 'Inès… depuis que tu m’as trouvé sous le Grand-Pont, tout a changé. Tu veux m’épouser ?' }, { who: INES.who, col: INES.col, txt: 'Oh… OUI ! Oui, mille fois oui !' }, { who: INES.who, col: INES.col, txt: 'On fera la fête au bord du lac, à Ouchy. Et ici, ce sera pour toujours chez nous.' }], () => {
+  A.say([{ who: hero(), col: '#ffd36a', txt: 'Leïla… depuis que tu m’as trouvé sous le Grand-Pont, tout a changé. Tu veux m’épouser ?' }, { who: INES.who, col: INES.col, txt: 'Oh… OUI ! Oui, mille fois oui !' }, { who: INES.who, col: INES.col, txt: 'On fera la fête au bord du lac, à Ouchy. Et ici, ce sera pour toujours chez nous.' }], () => {
     s.married = true; keep(); R.frames[0].material.map = frameTex(0, true); R.frames[0].material.needsUpdate = true;
-    A.toast('💍 Inès est ta femme ! Une photo de mariage est accrochée au mur.'); A.shake && A.shake(.2);
+    A.toast('💍 Leïla est ta femme ! Une photo de mariage est accrochée au mur.'); A.shake && A.shake(.2);
   });
 }
 
@@ -441,19 +441,19 @@ function tick(dt) {
   coffeeT = Math.max(0, coffeeT - dt); R.steam.forEach((s, i) => { const k = ((t.t * .6 + i / 6) % 1); s.position.y = Y + 1.1 + k * .5; s.position.x = -6.85 + Math.sin(k * 6 + i) * .03; s.material.opacity = coffeeT > 0 ? (1 - k) * .5 : 0; });
   showerT = Math.max(0, showerT - dt); R.drops.forEach((s, i) => { const k = ((t.t * 2 + i / 14) % 1); s.position.set(7.6 + Math.sin(i * 7) * .25, Y + 2 - k * 1.9, 3.6 + Math.cos(i * 5) * .25); s.material.opacity = showerT > 0 ? .7 : 0; });
   if (consoleWatch && MONDES_DBG && !MONDES_DBG.game) { consoleWatch = 0; const m = document.getElementById('mondes'); if (m) m.classList.add('hidden'); }
-  // Inès
+  // Leïla
   if (I.spot !== 'canape' && d < 5) I.hm.g.rotation.y += (Math.atan2(p.x - I.x, p.z - I.z) - I.hm.g.rotation.y) * .1;
   animate(I.hm, I.spot === 'canape' ? 'sit' : d < 3 && dialogOpen() ? 'talk' : 'idle', dt);
   if (A.busyUI() || document.getElementById('appart-console')) return true;
   if (d < 1.8) { const s = st();
-    if (!s.married && (s.talks || 0) >= 3 && S.money >= 2000) { A.prompt('<b>E</b> 💍 demander Inès en mariage (bague 2 000 CHF)', propose); return true; }
-    A.prompt('<b>E</b> parler à Inès' + (!s.married && (s.talks || 0) >= 3 ? ' · 💍 bague : 2 000 CHF' : ''), inesTalk); return true; }
+    if (!s.married && (s.talks || 0) >= 3 && S.money >= 2000) { A.prompt('<b>E</b> 💍 demander Leïla en mariage (bague 2 000 CHF)', propose); return true; }
+    A.prompt('<b>E</b> parler à Leïla' + (!s.married && (s.talks || 0) >= 3 ? ' · 💍 bague : 2 000 CHF' : ''), inesTalk); return true; }
   let best = null, bd = 1e9; for (const it of R.items) { const dd = Math.hypot(p.x - it.x, p.z - it.z); if (dd < it.r && dd < bd) { bd = dd; best = it; } }
   if (best) { A.prompt('<b>E</b> ' + best.t(), best.f); return true; }
   return true;
 }
 
-// ------------------------------------------------------------------ la rencontre avec Inès (début de l'histoire)
+// ------------------------------------------------------------------ la rencontre avec Leïla (début de l'histoire)
 let meet = null, pendingWake = false, idle = 0, last = 0, resumed = false;
 function canStart() {
   const p = A.pl; if (S.state !== 'play' || !S.sup || !S.sup.intro28) return false;
@@ -473,14 +473,14 @@ function startMeet() {
   A.say([
     { ...I, txt: 'Hé… ça va ? Tu es tout pâle. Je t’ai vu sortir de nulle part, sous le Grand-Pont.' },
     { ...M, txt: 'Je… je ne sais plus trop où je suis. C’est Lausanne, ici ?' },
-    { ...I, txt: 'Oui, Lausanne. Moi c’est Inès. Et toi, tu n’as nulle part où dormir, hein ?' },
+    { ...I, txt: 'Oui, Lausanne. Moi c’est Leïla. Et toi, tu n’as nulle part où dormir, hein ?' },
     { ...M, txt: 'Nulle part. Pas d’appart, pas d’amis. Juste… ces drôles de pouvoirs.' },
     { ...I, txt: 'Écoute. J’habite à la Rue du Petit-Chêne, juste au-dessus de la gare. Il y a de la place. Viens dormir chez moi ce soir.' },
-    { ...M, txt: 'Tu ferais ça pour un inconnu ? Merci, Inès.' },
+    { ...M, txt: 'Tu ferais ça pour un inconnu ? Merci, Leïla.' },
     { ...I, txt: 'Allez, viens. Et ne me fais pas regretter ma gentillesse, hein !' },
   ], () => sleepAtInes());
 }
-// v50 : la nuit chez Inès puis le réveil à l'appartement ; appelable seul par un autre module (ex. une autre rencontre)
+// v50 : la nuit chez Leïla puis le réveil à l'appartement ; appelable seul par un autre module (ex. une autre rencontre)
 async function sleepAtInes() {
   const I = { who: INES.who, col: INES.col };
   {

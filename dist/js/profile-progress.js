@@ -8,7 +8,7 @@ export const MORAL_TIERS=[
 ];
 const PATHS=[
  ['campagne',180,'Histoire de Lausanne'],['récit',175,'Récit de la Riviera'],['saga',210,'Actes des super-héros'],
- ['arrivée',135,'Carnet d’Inès'],['annexe',90,'Missions annexes'],['riviera',105,'Quêtes de quartier'],
+ ['arrivée',135,'Carnet de Leïla'],['annexe',90,'Missions annexes'],['riviera',105,'Quêtes de quartier'],
  ['casino',110,'Enquêtes de la Riviera'],['sport',50,'Défis sportifs'],['course',65,'Premières courses'],
  ['pilotage',110,'Podiums et victoires sur asphalte'],['exploration',80,'Exploration'],['aviation',90,'Défis aériens'],['cargaison',230,'Cargaison fantôme'],
 ];

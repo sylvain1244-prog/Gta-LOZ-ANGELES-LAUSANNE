@@ -626,6 +626,9 @@ export function solidAt(x, z, y) {
 }
 // repousse un cercle (p.x, p.z, rayon r) hors des bâtiments ; renvoie true en cas de contact
 export function resolve(p, r, y) {
+  // v51/v56 Claude : dans un intérieur (salle sous la porte), les bâtiments de la ville ne comptent plus. Sans ça, au bord du Flon,
+  // l'empreinte d'un immeuble plus bas dans la pente repoussait le héros contre un mur invisible de la boulangerie.
+  { const I = W.inside; if (I && y < I.y + 8 && y > I.y - 5) return false; }
   let hit = false;
   const seen = new Set();
   for (const ox of [-r, 0, r]) for (const oz of [-r, 0, r]) for (const i of near(p.x + ox, p.z + oz)) {

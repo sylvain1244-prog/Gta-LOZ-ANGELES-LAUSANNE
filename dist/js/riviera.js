@@ -753,7 +753,7 @@ export function rivieraBuild(sc, D, ctx) {
   }
     const hm = q.cast && CAST[q.cast] ? makeCast(q.cast) : q.who === 'Le Père Noël' && RIV_HOOKS.santa ? RIV_HOOKS.santa() : makeHuman({ skin: (q.id.charCodeAt(1) * 3) % 6, hair: q.id.length % 8, hairCol: 2, beard: 0, build: 1, outfit: /Madame|Lucia|boulang|concierge/.test(q.who) ? 7 : 3, shoes: 1, watch: false, chain: false, body: /Madame|Lucia|boulang|concierge/.test(q.who) ? 1 : 0, hat: 0, glasses: 0, face: false });
     hm.g.position.set(x, C.Y + C.hz(x, z), z); C.g.add(hm.g);
-    const ex = label(q.story || q.war ? '!' : '?', '#1a1200', '#ffd36a', 1.1); ex.position.set(x, C.Y + C.hz(x, z) + 2.6, z); C.g.add(ex);
+    const ex = label(q.story || q.war ? '!' : '?', q.story || q.war ? '#1a1200' : '#ffffff', q.story || q.war ? '#ffd36a' : '#2f8bff', 1.1); /* v56 Claude : « ? » bleu pour les quêtes annexes */ ex.position.set(x, C.Y + C.hz(x, z) + 2.6, z); C.g.add(ex);
     C.givers.push({ q, x, z, hm, ex }); }
   refreshGivers(C);
   // les chefs des gangs se montrent sur leur territoire (Montreux)
@@ -983,7 +983,7 @@ export function rivieraEnter(C) {
   if (s['intro_' + C.sc.id] && !s['v45_' + C.sc.id]) { s['v45_' + C.sc.id] = 1; saveSt(); setTimeout(() => A.toast(C.sc.id === 'villeneuve' ? '🐺 Nouveau : les Loups du Chablais de Dario Ferraz et ton Clan du Bout-du-Lac. Histoire réécrite, nouvelles missions.' : C.sc.id === 'vevey' ? '🎩 Nouveau : histoire de Vevey réécrite (enlèvement, explosions, poursuites) et nouvelles missions.' : '🎷 Nouveau : histoire de Montreux réécrite (embuscades, poursuites, explosions) et nouvelles missions.'), 3500); }
   if (!s['intro_' + C.sc.id]) { s['intro_' + C.sc.id] = 1; s['v45_' + C.sc.id] = 1; saveSt();
     const G = GANGS[C.sc.id]; A.say([{ who: me, col: '#ffd36a', txt: (C.sc.id === 'vevey' ? heroName('Vevey, 1800. Les Moretti t’envoient aider Margaux et la Confrérie du Raisin d’Or.', 'vevey') + ' La gare, la Grand-Place et son marché, le Château de l’Aile, le quai et sa fourchette dans le lac, le Temple Saint-Martin au-dessus des vignes.' : C.sc.id === 'montreux' ? heroName('Montreux, 1820. Tu es Elio Moretti, filleul du Don Luciano Bianchi.', 'montreux') + ' Gare, quai fleuri, marché couvert au bord du lac et vignes au-dessus des toits.' : 'Villeneuve, 1844. La gare, le cimetière, l’école, l’épicerie Da Silva, le port et les vignes sous les falaises. Dario Ferraz, « le Loup », et ses Loups du Chablais tiennent la ville. À toi de monter ton clan.') + ' Les gangs : ' + G.map(g => g.name).join(', ') + '.' },
-      { who: me, col: '#ffd36a', txt: 'Les « ! » dorés sont les quêtes de l’histoire, les « ? » dorés les quêtes annexes des habitants. Les drapeaux et lignes de couleur sont les rues capturables R01 à R05 : prends-les pour toucher leur part. Le train pour Lausanne repart devant la gare.' }]); }
+      { who: me, col: '#ffd36a', txt: 'Les « ! » dorés sont les quêtes de l’histoire, les « ? » bleus les quêtes annexes des habitants. Les drapeaux et lignes de couleur sont les rues capturables R01 à R05 : prends-les pour toucher leur part. Le train pour Lausanne repart devant la gare.' }]); }
 }
 export function rivieraLeave(C) {
   if (act) { act = null; } if (cap) cap = null; clearStep(C); A.timer && A.timer(null);

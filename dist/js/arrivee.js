@@ -1,12 +1,12 @@
-// v51 « L'Arrivée de Kaito » : l'éclair sur les quais d'Ouchy, la rencontre avec Inès, et le Carnet d'Inès,
+// v51 « L'Arrivée de Kaito » : l'éclair sur les quais d'Ouchy, la rencontre avec Leïla, et le Carnet de Leïla,
 // quatre chapitres qui ouvrent le lac pas à pas : Lausanne (le point d'ancrage), Vevey (les coulisses discrètes),
 // Montreux (le prestige et les hauteurs), Villeneuve (le bout du lac).
 // Idée et répliques de départ : Toledo. Module à part : rien de l'existant n'est retiré.
-// - Nouvelle partie : après le prologue, Kaito tombe du ciel à Ouchy (scène 'ouchy' de saga.js), Inès le trouve,
-//   les hommes du Velvet Syndicate arrivent, premier combat avec les pouvoirs, puis le m2 et la nuit chez Inès
+// - Nouvelle partie : après le prologue, Kaito tombe du ciel à Ouchy (scène 'ouchy' de saga.js), Leïla le trouve,
+//   les hommes du Velvet Syndicate arrivent, premier combat avec les pouvoirs, puis le m2 et la nuit chez Leïla
 //   (window.__APPART.sleepAtInes(), qui enchaîne sur le réveil dans l'appartement).
-// - Ancienne partie (Inès déjà rencontrée) : Inès propose une fois de revivre « la nuit de ton arrivée » en souvenir.
-// - Chapitres 2 à 4 : en arrivant dans la ville du chapitre en cours, Inès appelle ; le chapitre se termine avec
+// - Ancienne partie (Leïla déjà rencontrée) : Leïla propose une fois de revivre « la nuit de ton arrivée » en souvenir.
+// - Chapitres 2 à 4 : en arrivant dans la ville du chapitre en cours, Leïla appelle ; le chapitre se termine avec
 //   la première mission de la ville (ve1, m1, v1), qui existe déjà.
 // État : S.sup.arr. Rien ne se passe près de Carroz-Derrière ni des tours d'Arvel (aucun ennemi ici).
 import { THREE, scene } from './core.js';
@@ -26,8 +26,8 @@ const HERO = 'Kaito';
 const KC = '#ffd36a', IC = '#ff9ac8', VC = '#c07af0';
 const INES_LOOK = { skin: 1, body: 1, hair: 4, hairCol: 1, build: 0, outfit: 7, shoes: 1, glasses: 0, face: true, beard: 0, hat: 0, watch: false, chain: true };
 const K = (txt, o) => ({ who: HERO, col: KC, txt, ...o });
-const I = (txt, o) => ({ who: 'Inès', col: IC, txt, ...o });
-const T = (txt, o) => ({ who: 'Inès · 📞', col: IC, txt, ...o });
+const I = (txt, o) => ({ who: 'Leïla', col: IC, txt, ...o });
+const T = (txt, o) => ({ who: 'Leïla · 📞', col: IC, txt, ...o });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const rand = (a, b) => a + Math.random() * (b - a);
 function fade(on, ms = 450) { const f = document.getElementById('fade'); if (f) { f.style.transition = 'opacity ' + ms + 'ms'; f.style.opacity = on ? 1 : 0; } }
@@ -36,11 +36,11 @@ const keep = () => { try { save(A.pl); } catch (e) {} };
 const met = () => !!(S.sup && S.sup.appart && S.sup.appart.met);
 const rivDone = id => { try { return rivSt().done.includes(id); } catch (e) { return false; } };
 
-// ------------------------------------------------------------------ les chapitres (Carnet d'Inès)
+// ------------------------------------------------------------------ les chapitres (Carnet de Leïla)
 export const CHAPTERS = [
   { n: 1, city: 'lausanne', ico: '⚡', name: 'Lausanne', title: "L'Éclair d'Ouchy", mood: "Le point d'ancrage",
-    pitch: "C'est là que tout commence : les ruelles animées, les factions qui s'affrontent, et les premiers repères d'Inès.",
-    goals: [['Tomber du ciel sur les quais d’Ouchy', s => s.seen], ['Repousser les hommes du Velvet Syndicate', s => s.done.includes('velvet')], ['Monter sur la moto d’Inès, prendre le m2 et passer la nuit chez elle', s => s.done.includes(1)]] },
+    pitch: "C'est là que tout commence : les ruelles animées, les factions qui s'affrontent, et les premiers repères de Leïla.",
+    goals: [['Tomber du ciel sur les quais d’Ouchy', s => s.seen], ['Repousser les hommes du Velvet Syndicate', s => s.done.includes('velvet')], ['Monter sur la moto de Leïla, prendre le m2 et passer la nuit chez elle', s => s.done.includes(1)]] },
   { n: 2, city: 'vevey', ico: '🍇', name: 'Vevey', title: 'Les coulisses discrètes', mood: 'Les rives et les rencontres feutrées',
     pitch: "Une étape plus posée en apparence : on y échange des informations sur les quais, et les affaires se nouent loin du tumulte.",
     goals: [['Prendre le train ou le vapeur pour Vevey', s => s.arrived.includes('vevey')], ['Libérer le marché de la Grand-Place (mission « Le Boucher »)', () => rivDone('ve1')]], quest: 've1' },
@@ -141,7 +141,7 @@ function inesTalk() {
     I('Hé ! Doucement… Ne bouge pas trop vite. Tu fumes encore. Littéralement.'),
     I('Tu as l’air de débarquer d’un autre monde… et vu les éclairs qui te suivent, ce n’est peut-être pas qu’une impression.'),
     K('Il y a une seconde, j’étais ailleurs. Une autre ville, une autre vie… et puis cette lumière. Je m’appelle Kaito.'),
-    I('Inès. Bienvenue à Lausanne, quai d’Ouchy. Le château, le lac, les palaces : la carte postale.'),
+    I('Leïla. Bienvenue à Lausanne, quai d’Ouchy. Le château, le lac, les palaces : la carte postale.'),
   ], () => { checkpoint('tuto'); tutoGate(inesBriefing); });
 }
 function checkpoint(phase) { if (!run?.memory) { st().checkpoint = phase; keep(); } }
@@ -162,8 +162,8 @@ function inesBriefing() {
     ] }),
   ], () => startFight());
 }
-// v53 : le grand tutoriel (tuto.js) se joue ici, sur le quai, avec Inès comme guide, avant l'arrivée des hommes d'Orsini.
-// Déjà fait sur cet appareil : Inès propose de le refaire ou de passer. Souvenir (ancienne partie) : on passe.
+// v53 : le grand tutoriel (tuto.js) se joue ici, sur le quai, avec Leïla comme guide, avant l'arrivée des hommes d'Orsini.
+// Déjà fait sur cet appareil : Leïla propose de le refaire ou de passer. Souvenir (ancienne partie) : on passe.
 function tutoGate(next) {
   const TU = window.__TUTO; if (!run || run.memory || !TU || !TU.startTuto) return next();
   const go = () => { if (!run) return; run.phase = 'tuto';
@@ -208,7 +208,7 @@ function fightTick(dt) {
     h.y = Y; h.hm.g.position.set(h.x, h.y, h.z); h.hm.g.rotation.y = Math.atan2(p.x - h.x, p.z - h.z); animate(h.hm, l > 1.8 ? 'run' : 'interact', dt, 1.3);
     if (l < 2.1) { h.mt = (h.mt || .6) - dt; if (h.mt <= 0) { h.mt = 1.4; A.hurt(7); } } });
   A.setObjective && A.setObjective('Repousse les hommes du Velvet Syndicate · ' + alive + ' restant' + (alive > 1 ? 's' : ''), 'Chapitre 1 · Ouchy');
-  // Inès se met à l'abri derrière un banc
+  // Leïla se met à l'abri derrière un banc
   if (run.ines) { run.ines.tx = -12; run.ines.tz = -8.2; }
   if (!alive) return endFight(true);
   if (S.hp <= 18 || run.t > 150) return endFight(false);
@@ -219,7 +219,7 @@ function endFight(won) {
   if (!s.done.includes('velvet')) s.done.push('velvet');
   s.checkpoint = 'moto'; keep();
   if (S.hp < 40) S.hp = 40;
-  A.setObjective && A.setObjective('Écoute Inès', 'Chapitre 1 · Ouchy');
+  A.setObjective && A.setObjective('Écoute Leïla', 'Chapitre 1 · Ouchy');
   const calm = s.approach !== 'eclair';
   if (run.ines) { run.ines.tx = A.pl.x - 1.8; run.ines.tz = A.pl.z - 1.2; }
   setTimeout(() => { if (!run) return; A.say([
@@ -233,7 +233,7 @@ function endFight(won) {
     I(calm ? 'Avec ton sang-froid, tu iras loin. Avec tes éclairs, on ira plus vite. On commence maintenant… mais pas ce soir.' : 'Avec une entrée pareille, tout le lac saura bientôt ton nom. On commence maintenant… mais pas ce soir.'),
   ], () => { openCarnet(() => afterCarnet()); }); }, 900);
 }
-// v52 (demande de Toledo) : Inès prend sa moto et emmène Kaito jusqu'au m2, qui les ramène chez elle
+// v52 (demande de Toledo) : Leïla prend sa moto et emmène Kaito jusqu'au m2, qui les ramène chez elle
 const MOTO_AT = { x: -14, z: -9.6, h: Math.PI / 2 };
 const RIDE = [[-14, -9.6], [-4, -8.6], [9, -8.2], [16.5, -10], [20.6, -15], [21, -24], [21, -34], [20.4, -41], [19.4, -45.2]];
 function afterCarnet(resuming = false) {
@@ -242,7 +242,7 @@ function afterCarnet(resuming = false) {
   const Y = OY(), m = makeCar('roadster', 0xc23a6a); m.g.position.set(MOTO_AT.x, Y, MOTO_AT.z); m.g.rotation.y = MOTO_AT.h; scene.add(m.g); run.moto = m;
   if (run.ines) { run.ines.tx = MOTO_AT.x + .9; run.ines.tz = MOTO_AT.z - .6; run.ines.sp = 1.8; }
   if (resuming) {
-    A.setObjective?.('Monte derrière Inès sur sa moto', 'Chapitre 1 · Ouchy');
+    A.setObjective?.('Monte derrière Leïla sur sa moto', 'Chapitre 1 · Ouchy');
     beam(MOTO_AT.x, MOTO_AT.z);
     return;
   }
@@ -251,7 +251,7 @@ function afterCarnet(resuming = false) {
     I('Pour un type qui vient de chasser le Velvet Syndicate de mon quai ? Oui.'),
     I('Ma moto est garée là, sous les platanes. Monte derrière moi : je nous emmène au m2, et le m2 nous ramène chez moi. Accroche-toi, hein !')], () => {
     if (!run) return;
-    A.setObjective && A.setObjective('Monte derrière Inès sur sa moto', 'Chapitre 1 · Ouchy');
+    A.setObjective && A.setObjective('Monte derrière Leïla sur sa moto', 'Chapitre 1 · Ouchy');
     beam(MOTO_AT.x, MOTO_AT.z);
   });
 }
@@ -274,7 +274,7 @@ function rideTick(dt) {
   m.g.position.set(q.x, Y, q.z); m.g.rotation.set(0, R.h, 0); m.g.rotateZ(roll);
   for (const w of m.wheels) { if (w.children[0]) w.children[0].rotation.x += R.v * dt / .33; if (w.children[1]) w.children[1].rotation.x += R.v * dt / .33; }
   const sx = Math.sin(R.h), sz = Math.cos(R.h);
-  // Inès au guidon, Kaito derrière elle
+  // Leïla au guidon, Kaito derrière elle
   if (run.ines) { const I0 = run.ines; I0.x = q.x - sx * .22; I0.z = q.z - sz * .22; I0.tx = I0.x; I0.tz = I0.z; I0.hm.g.position.set(I0.x, Y + .22, I0.z); I0.hm.g.rotation.set(0, R.h, 0); I0.hm.g.rotateZ(roll); animate(I0.hm, 'ride', dt); }
   p.x = q.x - sx * .78; p.z = q.z - sz * .78; p.y = Y; p.vy = 0; p.h = R.h; p.act = 'ride';
   if (p.hm) { p.hm.g.position.set(p.x, Y + .3, p.z); p.hm.g.rotation.set(0, R.h, 0); p.hm.g.rotateZ(roll); }
@@ -305,14 +305,14 @@ async function takeM2() {
   keep();
   fade(true, 500); await wait(600);
   const wasMet = met(); cleanup(); hold(false);
-  card('LE m2 REMONTE VERS LE FLON', 'Lausanne', 'Inès te montre les lumières de la ville', 2300); await wait(900);
+  card('LE m2 REMONTE VERS LE FLON', 'Lausanne', 'Leïla te montre les lumières de la ville', 2300); await wait(900);
   if (!wasMet && window.__APPART && window.__APPART.sleepAtInes) { fade(false, 10); window.__APPART.sleepAtInes(); }
   else {
     try { const ap = await import('./appart.js'); const a = ap.APPART_DBG && ap.APPART_DBG.st && ap.APPART_DBG.st(); if (a) a.met = true; await ap.goHome(true); } catch (e) { console.warn('arrivee', e); }
     fade(false, 400);
-    setTimeout(() => A.say([I('Chez nous. Repose-toi, Kaito. Demain, on ouvre le Carnet : Vevey nous attend.')], () => A.toast('📖 Chapitre 1 terminé · le Carnet d’Inès est dans le menu Histoire. Prochain chapitre : Vevey')), 900);
+    setTimeout(() => A.say([I('Chez nous. Repose-toi, Kaito. Demain, on ouvre le Carnet : Vevey nous attend.')], () => A.toast('📖 Chapitre 1 terminé · le Carnet de Leïla est dans le menu Histoire. Prochain chapitre : Vevey')), 900);
   }
-  setTimeout(() => { if (A.setObjective) A.setObjective('Chapitre 2 · Prends le train ou le vapeur pour Vevey', 'Carnet d’Inès'); }, 9000);
+  setTimeout(() => { if (A.setObjective) A.setObjective('Chapitre 2 · Prends le train ou le vapeur pour Vevey', 'Carnet de Leïla'); }, 9000);
 }
 function cleanup() {
   if (!run) return; for (const h of run.foes) removeHostile(h); run.foes = [];
@@ -335,26 +335,26 @@ function ouchyHook(dt) {
     if (!stage || A.busyUI() || A.inside() || dialogOpen() || A.pl.fly || A.pl.car) return false;
     const at = stopFor(stage);
     if (Math.hypot(A.pl.x - at.x, A.pl.z - at.z) > 3.2) return false;
-    A.prompt('<b>E</b> ' + (stage === 'm2' ? 'Prendre le m2 avec Inès' : stage === 'moto' ? 'Monter derrière Inès' : 'Reprendre avec Inès'), () => resumeOnQuay(stage));
+    A.prompt('<b>E</b> ' + (stage === 'm2' ? 'Prendre le m2 avec Leïla' : stage === 'moto' ? 'Monter derrière Leïla' : 'Reprendre avec Leïla'), () => resumeOnQuay(stage));
     return true;
   }
   if (run.phase === 'fight') fightTick(dt);
-  if (run.phase === 'moto' && !dialogOpen()) { const p = A.pl; if (Math.hypot(p.x - MOTO_AT.x, p.z - MOTO_AT.z) < 3.2) A.prompt('<b>E</b> Monter derrière Inès sur sa moto', startRide); }
+  if (run.phase === 'moto' && !dialogOpen()) { const p = A.pl; if (Math.hypot(p.x - MOTO_AT.x, p.z - MOTO_AT.z) < 3.2) A.prompt('<b>E</b> Monter derrière Leïla sur sa moto', startRide); }
   if (run.phase === 'ride') rideTick(dt);
-  if (run.phase === 'm2' && !dialogOpen()) { const p = A.pl; if (Math.hypot(p.x - 22, p.z + 48.6) < 4) A.prompt('<b>E</b> Prendre le m2 avec Inès', takeM2); }
+  if (run.phase === 'm2' && !dialogOpen()) { const p = A.pl; if (Math.hypot(p.x - 22, p.z + 48.6) < 4) A.prompt('<b>E</b> Prendre le m2 avec Leïla', takeM2); }
   return true;
 }
 
-// ------------------------------------------------------------------ le Carnet d'Inès (carte du lac + chapitres)
+// ------------------------------------------------------------------ le Carnet de Leïla (carte du lac + chapitres)
 let carnet = null;
 export function openCarnet(onClose) {
   closeCarnet(); const s = st(), cur = curChapter();
   const ov = document.createElement('div'); ov.id = 'arr-carnet';
   const stops = CHAPTERS.map(c => { const d = chDone(c, s), on = cur && cur.n === c.n, lock = !d && !on; return `<div class="ac-st ${d ? 'done' : on ? 'on' : 'lock'}" data-n="${c.n}"><i>${d ? '✔' : c.ico}</i><b>${c.name}</b><small>${c.mood}</small></div>`; }).join('<span class="ac-rail"></span>');
   const cards = CHAPTERS.map(c => { const d = chDone(c, s), on = cur && cur.n === c.n, lock = !d && !on;
-    return `<div class="ac-c ${d ? 'done' : on ? 'on' : 'lock'}"><h4><em>Chapitre ${c.n}</em> ${c.ico} ${c.title}</h4><p>${lock ? 'Inès te le racontera quand tu auras fini le chapitre ' + (c.n - 1) + '.' : c.pitch}</p>${lock ? '' : '<ul>' + c.goals.map(([t, f]) => `<li class="${f(s) ? 'ok' : ''}">${f(s) ? '✔' : '○'} ${t}</li>`).join('') + '</ul>'}</div>`; }).join('');
+    return `<div class="ac-c ${d ? 'done' : on ? 'on' : 'lock'}"><h4><em>Chapitre ${c.n}</em> ${c.ico} ${c.title}</h4><p>${lock ? 'Leïla te le racontera quand tu auras fini le chapitre ' + (c.n - 1) + '.' : c.pitch}</p>${lock ? '' : '<ul>' + c.goals.map(([t, f]) => `<li class="${f(s) ? 'ok' : ''}">${f(s) ? '✔' : '○'} ${t}</li>`).join('') + '</ul>'}</div>`; }).join('');
   const ap = s.approach === 'eclair' ? '⚡ Puissance' : s.approach === 'calme' ? '🧊 Sang-froid' : '—';
-  ov.innerHTML = `<div class="ac-box"><div class="ac-h"><div><small>LE CARNET D’INÈS</small><b>Les rives du Léman</b></div><span class="ac-ap">Ton style : ${ap}</span>${cur && !run ? '<button type="button" class="ac-play">▶ ' + (cur.n === 1 ? (s.seen ? 'Rejouer' : 'Jouer') + ' l’arrivée' : 'Partir pour ' + cur.name) + '</button>' : ''}<button type="button" class="ac-x">Fermer</button></div>
+  ov.innerHTML = `<div class="ac-box"><div class="ac-h"><div><small>LE CARNET D’LEÏLA</small><b>Les rives du Léman</b></div><span class="ac-ap">Ton style : ${ap}</span>${cur && !run ? '<button type="button" class="ac-play">▶ ' + (cur.n === 1 ? (s.seen ? 'Rejouer' : 'Jouer') + ' l’arrivée' : 'Partir pour ' + cur.name) + '</button>' : ''}<button type="button" class="ac-x">Fermer</button></div>
     <div class="ac-lake">${stops}</div><div class="ac-cards">${cards}</div>
     <p class="ac-f">${cur ? 'En cours : <b>Chapitre ' + cur.n + ' · ' + cur.title + '</b>. ' + (cur.n > 1 ? 'Trains à la gare de Lausanne, vapeur au débarcadère d’Ouchy.' : '') : 'Les quatre chapitres sont terminés. La suite : <b>la Bataille du Léman</b>, dans le Mode Histoire.'}</p></div>`;
   document.body.appendChild(ov); carnet = { ov, onClose };
@@ -366,7 +366,7 @@ export function openCarnet(onClose) {
 export function closeCarnet() { if (!carnet) return; const c = carnet; carnet = null; c.ov.remove(); c.onClose && c.onClose(); }
 export const carnetOpen = () => !!carnet;
 
-// ------------------------------------------------------------------ appels d'Inès dans les villes du lac
+// ------------------------------------------------------------------ appels de Leïla dans les villes du lac
 const CALLS = {
   vevey: s => [T('Alors, Vevey ? Ça a l’air calme, hein. Les quais, le marché, le château… Ne te fie pas aux apparences.'),
     T('Sur la Grand-Place, le Boucher et son clan rackettent les maraîchers. Margaux, de la Confrérie du Raisin d’Or, m’a tout raconté : c’est elle qui me renseigne, ici.'),
@@ -388,10 +388,10 @@ function cityTick(dt) {
   const cur = curChapter(); if (!s.done.includes(1)) return;
   const free = !dialogOpen() && !A.busyUI() && !A.pl.fly && !A.pl.car && WANTED.level === 0;
   // fin d'un chapitre de ville : appel de félicitations (une fois)
-  for (const c of CHAPTERS.slice(1)) { const key = c.city + '_done'; if (chDone(c, s) && !s.called.includes(key)) { if (!free) return; idle += dt; if (idle < 2.5) return; idle = 0; s.called.push(key); keep(); A.say(CALLS[key](s), () => { const n = curChapter(); A.toast(n ? '📖 Chapitre ' + c.n + ' terminé · prochain : ' + n.name : '📖 Le Carnet d’Inès est complet !'); if (n && A.setObjective) A.setObjective('Chapitre ' + n.n + ' · Prends le train ou le vapeur pour ' + n.name, 'Carnet d’Inès'); }); return; } }
-  // arrivée dans la ville du chapitre en cours : Inès appelle
+  for (const c of CHAPTERS.slice(1)) { const key = c.city + '_done'; if (chDone(c, s) && !s.called.includes(key)) { if (!free) return; idle += dt; if (idle < 2.5) return; idle = 0; s.called.push(key); keep(); A.say(CALLS[key](s), () => { const n = curChapter(); A.toast(n ? '📖 Chapitre ' + c.n + ' terminé · prochain : ' + n.name : '📖 Le Carnet de Leïla est complet !'); if (n && A.setObjective) A.setObjective('Chapitre ' + n.n + ' · Prends le train ou le vapeur pour ' + n.name, 'Carnet de Leïla'); }); return; } }
+  // arrivée dans la ville du chapitre en cours : Leïla appelle
   if (cur && cur.n > 1 && id === cur.city && !s.called.includes(cur.city)) { if (!free) { idle = 0; return; } idle += dt; if (idle < 2.5) return; idle = 0; s.called.push(cur.city); keep();
-    A.say(CALLS[cur.city](s), () => { if (A.setObjective) A.setObjective('Chapitre ' + cur.n + ' · ' + cur.goals[1][0], 'Carnet d’Inès'); A.toast('📖 ' + cur.goals[1][0] + ' : le donneur de mission a un « ! » au-dessus de la tête'); }); }
+    A.say(CALLS[cur.city](s), () => { if (A.setObjective) A.setObjective('Chapitre ' + cur.n + ' · ' + cur.goals[1][0], 'Carnet de Leïla'); A.toast('📖 ' + cur.goals[1][0] + ' : le donneur de mission a un « ! » au-dessus de la tête'); }); }
 }
 
 // ------------------------------------------------------------------ déclenchement
@@ -414,9 +414,9 @@ export function prepareArrivalResume(continuing) {
 }
 export function arrivalResumeHint() {
   const stage = arrivalCheckpoint();
-  return stage === 'm2' ? 'Retrouve Inès près de l’entrée du m2'
-    : stage === 'moto' ? 'Retrouve Inès près de sa moto, sous les platanes'
-    : stage ? 'Retrouve Inès sur le quai, face au lac' : null;
+  return stage === 'm2' ? 'Retrouve Leïla près de l’entrée du m2'
+    : stage === 'moto' ? 'Retrouve Leïla près de sa moto, sous les platanes'
+    : stage ? 'Retrouve Leïla sur le quai, face au lac' : null;
 }
 function arrivalCheckpoint() {
   if (!resumedGame || trCur()?.id !== 'ouchy' || met()) return null;
@@ -437,14 +437,14 @@ function resumeOnQuay(stage) {
   else if (stage === 'moto') { afterCarnet(true); startRide(); }
   else if (stage === 'fight') { spawnVelvet(); startFight(); }
   else if (stage === 'tuto') {
-    A.setObjective?.('Termine la préparation avec Inès', 'Chapitre 1 · Ouchy');
+    A.setObjective?.('Termine la préparation avec Leïla', 'Chapitre 1 · Ouchy');
     A.say([I('On reprend ton entraînement, ou tu veux continuer directement ?',{choices:[
       {txt:'Reprendre le tutoriel',fn:()=>setTimeout(()=>tutoGate(inesBriefing),300)},
       {txt:'Continuer l’histoire',fn:()=>setTimeout(inesBriefing,300)}
     ]})]);
   } else if (stage === 'brief') inesBriefing();
   else {
-    A.setObjective?.('Parle à Inès', 'Chapitre 1 · Ouchy');
+    A.setObjective?.('Parle à Leïla', 'Chapitre 1 · Ouchy');
     A.say([I('Tu as repris tes esprits. Le Velvet nous surveille ; restons près du quai.')], inesBriefing);
   }
 }
@@ -467,9 +467,9 @@ function loop(now) {
   if (pendingPlay) { if (resumedGame && !met() && st().seen && !st().done.includes(1)) { pendingPlay = false; return; } if (canStartHere(true)) waitT += dt; else waitT = 0; if (waitT > .6) { waitT = 0; pendingPlay = false; startArrival(met()); } return; }
   // nouvelle partie : Kaito tombe à Ouchy juste après le prologue (la rencontre du Flon attend)
   if (!resumedGame && !s.seen && !met()) { hold(true); if (canStartHere()) waitT += dt; else waitT = 0; if (waitT > .8) { waitT = 0; startArrival(false); } return; }
-  // ancienne partie : Inès propose une fois de revivre la nuit de l'arrivée
+  // ancienne partie : Leïla propose une fois de revivre la nuit de l'arrivée
   if (!resumedGame && !s.seen && !s.offered && met()) { if (canStartHere()) waitT += dt; else waitT = 0; if (waitT > 6) { waitT = 0; s.offered = true; keep();
-    A.say([T('Kaito ? C’est Inès. Tu te souviens de la nuit où tu es tombé du ciel, sur les quais d’Ouchy ?'), T('J’ai tout écrit dans un carnet : Lausanne, Vevey, Montreux, Villeneuve. On le reprend ensemble ?', { choices: [
+    A.say([T('Kaito ? C’est Leïla. Tu te souviens de la nuit où tu es tombé du ciel, sur les quais d’Ouchy ?'), T('J’ai tout écrit dans un carnet : Lausanne, Vevey, Montreux, Villeneuve. On le reprend ensemble ?', { choices: [
       { txt: 'Revivre ce souvenir maintenant', fn: () => setTimeout(() => startArrival(true), 300) },
       { txt: 'Plus tard (menu Histoire › Arrivée)', fn: () => A.toast('📖 Le chapitre « L’Éclair d’Ouchy » t’attend dans le menu Histoire') }] })]); } return; }
   cityTick(dt);
@@ -517,8 +517,8 @@ function playChapter(c) {
 function hubChapter() {
   try { if (!window.__HUB || !window.__HUB.addChapter || hubChapter.done) return; hubChapter.done = true;
     // dans le menu, la station « Arrivée » compte les étapes du chapitre 1 ; Vevey, Montreux et Villeneuve
-    // avancent ensuite avec leurs propres missions (et le Carnet d'Inès les suit)
-    window.__HUB.addChapter({ id: 'arrivee', name: 'Arrivée', ico: '⚡', tag: 'Prologue · L’Éclair d’Ouchy, la rencontre avec Inès', before: 'lausanne',
+    // avancent ensuite avec leurs propres missions (et le Carnet de Leïla les suit)
+    window.__HUB.addChapter({ id: 'arrivee', name: 'Arrivée', ico: '⚡', tag: 'Prologue · L’Éclair d’Ouchy, la rencontre avec Leïla', before: 'lausanne',
       state: () => { const s = st(), g = CHAPTERS[0].goals, done = g.filter(([, f]) => f(s)).length; return { done, n: g.length, next: done < g.length ? { title: g[done][0] } : null }; },
       play() { playCh1(); },
       open() { openCarnet(); } });

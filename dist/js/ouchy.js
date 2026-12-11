@@ -341,7 +341,7 @@ function updatePlants(force) {
 function buildLifeProps() {
   const g = [];
   // kiosque à glaces (stores rayés)
-  const kx = -31.5, kz = -12.1; // à l'écart du chemin de la moto d'Inès (arrivee.js)
+  const kx = -31.5, kz = -12.1; // à l'écart du chemin de la moto de Leïla (arrivee.js)
   g.push(bx(2.4, 1.1, 1.4, kx, Y + .55, kz, 0xf2efe6), bx(2.5, .08, 1.5, kx, Y + 1.12, kz, 0x8a6a4a), bx(2.4, 1.2, .1, kx, Y + 1.75, kz - .65, 0xf2efe6));
   for (let i = 0; i < 6; i++) g.push(col(new THREE.BoxGeometry(.42, .05, 1.2).rotateX(.35).translate(kx - 1.05 + i * .42, Y + 2.45, kz + .25), i % 2 ? 0xffffff : 0xd8405a));
   for (const s of [-1, 1]) g.push(cy(.04, .04, 1.4, kx + s * 1.15, Y + 1.8, kz + .55, 0xb8b8bc, 5));
@@ -373,7 +373,7 @@ function buildPeople() {
   // groupes qui discutent
   for (const [cx, cz] of [[-62, -6.2], [36, -7], [96, -5.6]]) { const n = 2 + (R() < .5 ? 1 : 0); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + R(); const x = cx + Math.cos(a) * .75, z = cz + Math.sin(a) * .75;
     agent({ kind: 'stand', x, z, ry: Math.atan2(cx - x, cz - z), pose: i === 0 ? 'talk' : PICK(['idle', 'talk', 'idle']) }); } }
-  // danseur de rue sur le quai et son public (hors du trajet de la moto d'Inès)
+  // danseur de rue sur le quai et son public (hors du trajet de la moto de Leïla)
   const BX = -86, BZ = -6.4; agent({ kind: 'stand', x: BX, z: BZ, ry: 0, pose: 'dance', look: { ...LOOK(), outfit: 6 } });
   for (const a of [-.9, .1, 1.0, 2.4]) { const x = BX + Math.sin(a) * 2.4, z = BZ + Math.cos(a) * 2.4; agent({ kind: 'stand', x, z, ry: Math.atan2(BX - x, BZ - z), pose: R() < .3 ? 'phone' : 'idle' }); }
   // glacier : vendeur et clients

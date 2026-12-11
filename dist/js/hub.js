@@ -149,7 +149,7 @@ const MODES = {
   libre: [
     { ico: '🏙️', name: 'Lausanne', d: 'La ville entière, du Flon à la Cathédrale, sans mission imposée.', run: () => ensureGame(() => { A.setMarker(); A.toast('🏙️ Monde libre · Lausanne est à toi'); }) },
     { ico: '🚆', name: 'Riviera en train', d: 'Vevey, Montreux, Villeneuve : choisis ta destination sur le quai.', run: () => ensureGame(async () => { const sc = await TRAINS_DBG.ensure('cff'); if (sc) { TRAINS_DBG.place(sc, sc.quai); A.toast('🚆 Quais de la gare · approche-toi du train et touche ACTION'); } }) },
-    { ico: '🏠', name: 'Chez nous', d: 'L’appartement du Petit-Chêne, avec Inès.', run: () => ensureGame(() => { const H = window.__APPART; if (H && H.st().met) H.goHome(); else A.toast('Rencontre d’abord Inès dans le Mode Histoire', true); }, { lausanne: false }) },
+    { ico: '🏠', name: 'Chez nous', d: 'L’appartement du Petit-Chêne, avec Leïla.', run: () => ensureGame(() => { const H = window.__APPART; if (H && H.st().met) H.goHome(); else A.toast('Rencontre d’abord Leïla dans le Mode Histoire', true); }, { lausanne: false }) },
     { ico: '🌀', name: 'Monde parallèle', d: 'L’archipel flottant au-dessus de la ville et ses Reflets.', run: () => ensureGame(() => PARA_DBG.enter()) },
     { ico: '🌆', name: 'Époques de Los Angeles', d: 'Neige, 2088, tempête, sunset, 1925, 2100.', run: () => ensureGame(() => MONDES_DBG.openMenu()) },
   ],

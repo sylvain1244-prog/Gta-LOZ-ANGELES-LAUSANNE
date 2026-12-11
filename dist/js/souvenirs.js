@@ -21,7 +21,7 @@ const C1 = '#e9b44c', C2 = '#9fd8ff', C3 = '#f08a6a', ME = '#ffffff';
 
 export const SOUVENIRS = {
   w: { name: 'La montre réglée', obj: 'une montre de poche sur un socle', line: '« Une montre juste, c’est une promesse qu’on tient à chaque seconde. » (M. Vautier, horloger)' },
-  t: { name: 'Le billet impossible', obj: 'un billet encadré', line: '« Personne ne fait Flon–Ouchy en trois minutes. Pas même toi. » (Inès, guichetière)' },
+  t: { name: 'Le billet impossible', obj: 'un billet encadré', line: '« Personne ne fait Flon–Ouchy en trois minutes. Pas même toi. » (Leïla, guichetière)' },
   b: { name: 'Le dernier bus', obj: 'une maquette de trolleybus', line: '« Tu freines comme ma grand-mère conduisait : avec respect. » (Nadia, conductrice)' },
 };
 
@@ -157,8 +157,8 @@ function talkWatch() {
   say([{ who: 'M. Vautier, horloger', col: C1, txt: lines[0], choices: [{ txt: 'Écouter la couronne', fn: () => watchGame(ok => ok && reward('w')) }, { txt: 'Juste passer dire bonjour', fn: () => {} }] }]);
 }
 function talkTicket() {
-  if (!ST.t) return say([{ who: 'Inès, guichetière', col: C2, txt: 'Un certain Allan a déposé une réclamation avec quatre billets. Un de ses trajets ne tient pas debout. Tu as l’œil ?' }], () => ticketGame(ok => ok ? reward('t', () => say([{ who: 'Inès, guichetière', col: C2, txt: 'Bien vu. Allan mentait sur au moins un trajet. Je garde ça pour moi… pour l’instant.' }])) : A.toast('Les billets sont toujours sur le comptoir.')));
-  say([{ who: 'Inès, guichetière', col: C2, txt: ST.story === 1 ? 'Tu cherches à reconstituer une soirée ? Les billets ne mentent pas. Enfin, presque jamais.' : 'Allan n’est jamais revenu chercher ses billets. Tu veux revoir les horaires ?', choices: [{ txt: 'Examiner des billets', fn: () => ticketGame(ok => ok && reward('t')) }, { txt: 'Plus tard', fn: () => {} }] }]);
+  if (!ST.t) return say([{ who: 'Leïla, guichetière', col: C2, txt: 'Un certain Allan a déposé une réclamation avec quatre billets. Un de ses trajets ne tient pas debout. Tu as l’œil ?' }], () => ticketGame(ok => ok ? reward('t', () => say([{ who: 'Leïla, guichetière', col: C2, txt: 'Bien vu. Allan mentait sur au moins un trajet. Je garde ça pour moi… pour l’instant.' }])) : A.toast('Les billets sont toujours sur le comptoir.')));
+  say([{ who: 'Leïla, guichetière', col: C2, txt: ST.story === 1 ? 'Tu cherches à reconstituer une soirée ? Les billets ne mentent pas. Enfin, presque jamais.' : 'Allan n’est jamais revenu chercher ses billets. Tu veux revoir les horaires ?', choices: [{ txt: 'Examiner des billets', fn: () => ticketGame(ok => ok && reward('t')) }, { txt: 'Plus tard', fn: () => {} }] }]);
 }
 function rainy() { return ENV.weather === 'pluie' || ENV.weather === 'orage'; }
 function talkBus() {

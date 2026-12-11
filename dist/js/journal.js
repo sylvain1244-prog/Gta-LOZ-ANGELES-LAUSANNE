@@ -1,5 +1,5 @@
 // v54 : Journal de bord (application du téléphone) : ce qu'il faut faire maintenant, la suite de l'histoire,
-// le Carnet d'Inès, les rencontres « ? », comment gagner de l'argent et l'historique des objectifs.
+// le Carnet de Leïla, les rencontres « ? », comment gagner de l'argent et l'historique des objectifs.
 import { S, RANKS } from './game.js';
 import { CHAPTERS } from './arrivee.js';
 import { GENS, openJournal as openAnnexes } from './annexes.js';
@@ -57,7 +57,7 @@ function advice() {
   if (S.state === 'play' && S.hp < 35) L.push({ hot: true, h: 'Soigne-toi', t: 'Ta vie est basse : mets-toi à couvert, éloigne-toi des tirs et attends qu’elle remonte (ou dors chez toi).' });
   try { const W = window.__LZ && window.__LZ.WANTED ? window.__LZ.WANTED.level : 0; if (W) L.push({ hot: true, h: 'Sème la police', t: 'Des étoiles de recherche : sors du champ de vision des patrouilles et reste caché jusqu’à ce qu’elles disparaissent.' }); } catch (e) {}
   if (tuto !== '1') L.push({ h: 'Fais le grand tutoriel', t: 'Environ 6 minutes : les boutons, le couvert, les pouvoirs, les voitures, le téléphone et toute l’histoire.', btn: ['tuto', '🎓 Lancer le tutoriel'] });
-  if (ar) L.push({ h: 'Carnet d’Inès · Chapitre ' + ar.c.n + ' · ' + ar.c.title, t: ar.goal + ' (' + ar.done + '/' + ar.c.goals.length + ' étapes).', btn: ['carnet', '📔 Ouvrir le Carnet'] });
+  if (ar) L.push({ h: 'Carnet de Leïla · Chapitre ' + ar.c.n + ' · ' + ar.c.title, t: ar.goal + ' (' + ar.done + '/' + ar.c.goals.length + ' étapes).', btn: ['carnet', '📔 Ouvrir le Carnet'] });
   if (ln) { const nx = ln.find(x => x.s.n && x.s.done < x.s.n); if (nx) { const q = nx.s.next; L.push({ h: 'Histoire · ' + nx.c.name + ' (' + nx.s.done + '/' + nx.s.n + ')', t: q ? q.title + (q.brief ? ' : ' + q.brief : '') + (q.where ? ' · ' + q.where : '') : nx.c.tag || '', btn: ['hub', '▶ Continuer l’histoire'] }); } }
   if (an.done < an.tot) L.push({ h: 'Rencontres « ? » (' + an.done + '/' + an.tot + ')', t: an.act ? 'En cours : ' + an.act + '.' : 'Des habitants avec un « ? » doré attendent ton aide en ville : chaque quête rapporte de l’argent et des points.', btn: ['annexes', '❓ Voir les rencontres'] });
   L.push({ h: 'Gagner de l’argent', t: 'Missions « ! » et « ? », contrats reçus par Messages, ruelles prises aux bandes (drapeau), propriétés à acheter dans Banque & Empire (revenus chaque heure).', app: ['bank', '₣ Banque & Empire'] });
@@ -76,7 +76,7 @@ export function journalHTML() {
     h += '<div class="jr-h">📖 La Ligne du Léman</div><div class="jr-c"><b>' + tot + ' / ' + all + ' missions de l’histoire</b><div class="jr-bar"><i style="width:' + (all ? Math.round(tot / all * 100) : 0) + '%"></i></div><div class="jr-st">' +
       ln.map(x => '<em class="' + (x.s.n && x.s.done >= x.s.n ? 'ok' : x.s.done ? 'cur' : '') + '">' + x.c.ico + ' ' + esc(x.c.name) + ' ' + x.s.done + '/' + x.s.n + '</em>').join('') + '</div></div>'; }
   if (S.sup && S.sup.arr) { const s = S.sup.arr;
-    h += '<div class="jr-h">📔 Carnet d’Inès</div><div class="jr-c"><ul class="jr-ul">' + CHAPTERS.map(c => { let n = 0; for (const [, f] of c.goals) { try { if (f(s)) n++; } catch (e) {} } const ok = n >= c.goals.length; return '<li class="' + (ok ? 'ok' : n ? 'nx' : '') + '">' + (ok ? '✔ ' : c.ico + ' ') + 'Chapitre ' + c.n + ' · ' + esc(c.title) + ' <small>' + n + '/' + c.goals.length + '</small></li>'; }).join('') + '</ul></div>'; }
+    h += '<div class="jr-h">📔 Carnet de Leïla</div><div class="jr-c"><ul class="jr-ul">' + CHAPTERS.map(c => { let n = 0; for (const [, f] of c.goals) { try { if (f(s)) n++; } catch (e) {} } const ok = n >= c.goals.length; return '<li class="' + (ok ? 'ok' : n ? 'nx' : '') + '">' + (ok ? '✔ ' : c.ico + ' ') + 'Chapitre ' + c.n + ' · ' + esc(c.title) + ' <small>' + n + '/' + c.goals.length + '</small></li>'; }).join('') + '</ul></div>'; }
   h += '<div class="jr-h">👤 Toi</div><div class="jr-c"><span>Rang : <b style="display:inline">' + esc(RANKS[S.rank] || '') + '</b> · ' + Math.round(S.money || 0).toLocaleString('fr-CH') + ' CHF</span>' +
     '<div class="ph-ch"><button class="ph-btn" data-jr="guide" type="button">📘 Comprendre le jeu</button><button class="ph-btn" data-jr="pause" type="button">💾 Sauvegarder (Empire)</button></div></div>';
   h += '<div class="jr-h">🗒 Historique</div><div class="jr-c">' + (hist.length ? '<ul class="jr-ul">' + hist.slice(-12).reverse().map(x => '<li><small>' + esc(x.t) + '</small>' + esc(x.o) + '</li>').join('') + '</ul>' : '<span>Tes objectifs s’inscriront ici au fil de la partie.</span>') + '</div>';

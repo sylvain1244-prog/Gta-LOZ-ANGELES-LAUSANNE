@@ -30,7 +30,7 @@ const P = {
   touriste: { lab: 'touriste', col: 0x3a8ac8, look: () => ({ outfit: 11, hat: 1, glasses: Math.random() < .6 ? 1 : 0 }), names: ['Kenji', 'Mary-Lou', 'Hans', 'Giulia', 'Sven'],
     lines: ['Excuse me… euh, pardon ! C’est par où, la Cathédrale ? Tout monte, ici !', 'On m’a dit que Lausanne avait trois étages. Je suis au rez-de-chaussée ou au sous-sol ?', 'J’ai déjà pris quatre cents photos du lac. Ma femme dit que c’est trop. Elle a tort.'],
     gift: { txt: 'Tu peux me prendre en photo devant la fontaine ? … Parfait ! Tiens, pour le service.', cash: 20 } },
-  etudiant: { lab: 'étudiante', col: 0x5a5e66, look: () => ({ outfit: 6, body: 1, hair: 5, glasses: Math.random() < .5 ? 1 : 0 }), names: ['Léa', 'Noémie', 'Inès', 'Chloé'],
+  etudiant: { lab: 'étudiante', col: 0x5a5e66, look: () => ({ outfit: 6, body: 1, hair: 5, glasses: Math.random() < .5 ? 1 : 0 }), names: ['Léa', 'Noémie', 'Leïla', 'Chloé'],
     lines: ['J’ai un partiel de physique demain à l’EPFL. Tu sais calculer la trajectoire d’un humain qui vole ? Pour… une amie.', 'Le m2 était encore bondé. Si tu voles, tu me prends sur ton dos la prochaine fois ?', 'Je révise ici, la terrasse c’est ma bibliothèque. Le serveur me connaît par mon prénom.'] },
   banquier: { lab: 'banquier', col: 0x14161a, look: () => ({ outfit: Math.random() < .5 ? 0 : 1, watch: true, hair: 1 }), names: ['Monsieur Delacrétaz', 'Maître Rochat', 'Monsieur Zbinden'],
     lines: ['Les marchés tremblent à chaque orage sur le Léman. Vos histoires de super-pouvoirs, c’est mauvais pour les assurances.', 'Un conseil gratuit : ne gardez jamais tout votre argent au même endroit. Surtout pas dans un coffre que quelqu’un peut traverser.', 'Je déjeune ici depuis vingt-deux ans. Même table, même risotto.'],

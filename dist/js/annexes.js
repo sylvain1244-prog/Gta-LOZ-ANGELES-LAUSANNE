@@ -203,7 +203,8 @@ function qTex(ch = '?', bg = '#ffd36a', fg = '#1a1200') {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 let QT = null;
-function qMark() { if (!QT) QT = qTex(); const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: QT, depthWrite: false, transparent: true })); m.scale.set(1.4, 1.4, 1); m.renderOrder = 5; return m; }
+function qMark() { if (!QT) QT = qTex('?', '#2f8bff', '#ffffff'); // v56 Claude : « ? » bleu des quêtes annexes (le jaune est pour le Mode Histoire)
+ const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: QT, depthWrite: false, transparent: true })); m.scale.set(1.4, 1.4, 1); m.renderOrder = 5; return m; }
 function ring(col) { const m = new THREE.Mesh(new THREE.RingGeometry(.75, 1.05, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .55, depthWrite: false })); m.position.y = .06; return m; }
 
 // ------------------------------------------------------------------ état
@@ -366,7 +367,7 @@ function tick(dt) {
   }
   // premier passage près d'un « ? » : explication
   const s = st();
-  if (!s.tip && here && !busy) { tipT += dt; if (tipT > 2) { const nn = NPCS.find(n => n.mk.visible && Math.hypot(p.x - n.x, p.z - n.z) < 70); if (nn) { s.tip = 1; A.toast('❓ Un « ? » doré = un habitant qui a une quête pour toi. Approche-toi et appuie sur Action.'); } } }
+  if (!s.tip && here && !busy) { tipT += dt; if (tipT > 2) { const nn = NPCS.find(n => n.mk.visible && Math.hypot(p.x - n.x, p.z - n.z) < 70); if (nn) { s.tip = 1; A.toast('❓ Un « ? » bleu = un habitant qui a une quête pour toi. Approche-toi et appuie sur Action.'); } } }
   if (act) stepTick(dt);
 }
 // course « à pied » : 3 s pour se poser si on volait au départ, puis interdit de voler (ou d'être en voiture)
@@ -486,7 +487,7 @@ function journalHTML() {
       (nx && !act ? '<button type="button" class="an-go" data-g="' + g.id + '">📍 GPS</button>' : '') + (n ? '' : '') + '</div>';
   }).join('');
   return '<div class="an-top"><b>❓ Rencontres de Lausanne</b><span>' + ok + '/' + tot + ' quêtes</span><button type="button" class="an-x">✕</button></div>' +
-    '<p class="an-p">Les habitants avec un <b class="an-q">?</b> doré au-dessus de la tête ont besoin de toi. Approche-toi et appuie sur <b>E</b> (ou le bouton d’action).</p>' +
+    '<p class="an-p">Les habitants avec un <b class="an-q">?</b> bleu au-dessus de la tête ont besoin de toi. Approche-toi et appuie sur <b>E</b> (ou le bouton d’action).</p>' +
     (act ? '<div class="an-act">En cours : <b>' + esc(act.q.title) + '</b> <button type="button" class="an-ab">Abandonner</button></div>' : '') +
     '<div class="an-grid">' + rows + '</div>';
 }
@@ -496,7 +497,7 @@ function css() {
   e.textContent = '#an-j{position:fixed;inset:0;z-index:70;background:rgba(6,8,14,.98);color:#f4efe2;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) 14px calc(14px + env(safe-area-inset-left,0px));font:14px system-ui,sans-serif;-webkit-overflow-scrolling:touch}' +
     '#an-j .an-top{display:flex;align-items:center;gap:10px;position:sticky;top:-12px;background:rgba(6,8,14,.96);padding:6px 0;z-index:1}#an-j .an-top b{font-size:18px;color:#ffd36a}#an-j .an-top span{opacity:.7;flex:1}' +
     '#an-j button{font:inherit;border-radius:10px;border:1px solid #ffd36a88;background:#1a1610;color:#ffd36a;padding:6px 12px;cursor:pointer}#an-j .an-x{font-size:18px;padding:4px 12px}' +
-    '#an-j .an-p{margin:4px 0 10px;opacity:.85}#an-j .an-q{display:inline-block;width:20px;height:20px;border-radius:50%;background:#ffd36a;color:#1a1200;text-align:center;line-height:20px}' +
+    '#an-j .an-p{margin:4px 0 10px;opacity:.85}#an-j .an-q{display:inline-block;width:20px;height:20px;border-radius:50%;background:#2f8bff;color:#ffffff;text-align:center;line-height:20px}' +
     '#an-j .an-act{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#2a2010}#an-j .an-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}' +
     '#an-j .an-c{background:#11141c;border:1px solid #ffffff1a;border-radius:12px;padding:10px}#an-j .an-h{display:flex;flex-direction:column}#an-j .an-h small{opacity:.6}' +
     '#an-j ul{list-style:none;margin:6px 0;padding:0}#an-j li{padding:2px 0}#an-j li.ok{color:#7ad86a}#an-j li.cur{color:#ffd36a}#an-j li.nx{color:#fff}#an-j li.lk{opacity:.45}' +

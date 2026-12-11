@@ -8,8 +8,8 @@ import { S, save } from './game.js';
 import { makeHuman, animate } from './human.js';
 import { ENV } from './env.js';
 import { registerScene, goTo, trCur, backdrop, label, TR_HOOKS } from './trains.js';
-import { initAppart } from './appart.js'; // v49 : notre premier appartement près de la gare (rencontre avec Inès)
-import { initMaison } from './maison.js'; // v55 : la vie avec Inès (façon Sims), nos 2 chats, le garage et notre voiture
+import { initAppart } from './appart.js'; // v49 : notre premier appartement près de la gare (rencontre avec Leïla)
+import { initMaison } from './maison.js'; // v55 : la vie avec Leïla (façon Sims), nos 2 chats, le garage et notre voiture
 import { initHub } from './hub.js'; // v50 : menu principal défilant (Mode Histoire en avant, modes de jeu)
 
 let A = null;
