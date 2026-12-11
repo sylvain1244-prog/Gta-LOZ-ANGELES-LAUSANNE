@@ -86,6 +86,18 @@ button{font-family:var(--body);cursor:pointer}
 #ld-dots{position:absolute;z-index:1;left:calc(16px + env(safe-area-inset-left));bottom:calc(66px + env(safe-area-inset-bottom));display:flex;gap:5px}#ld-dots i{width:6px;height:6px;border-radius:50%;background:#ffffff40}#ld-dots i.on{background:var(--gold)}
 @media (max-height:420px){#ld-cap{bottom:calc(62px + env(safe-area-inset-bottom))}#ld-cap b{font-size:22px}#ld-cap span{font-size:12px;max-width:52vw}#ld-tip{bottom:calc(62px + env(safe-area-inset-bottom));font-size:11.5px;width:min(270px,36vw)}#ld-dots{bottom:calc(52px + env(safe-area-inset-bottom))}#loading>#loadwrap{bottom:calc(34px + env(safe-area-inset-bottom))}#loading>#loadtxt{bottom:calc(14px + env(safe-area-inset-bottom));font-size:11px}#loading>h1{font-size:24px;top:calc(8px + env(safe-area-inset-top))}}
 @media (orientation:portrait){#ld-cap{bottom:calc(200px + env(safe-area-inset-bottom));max-width:90vw}#ld-tip{left:16px;right:16px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom))}#ld-dots{bottom:calc(182px + env(safe-area-inset-bottom))}}
+/* v58 : vidéo d'intro pendant le chargement de la ville (assets/intro/intro.mp4) */
+#ivid{position:fixed;inset:0;z-index:61;background:#000;transition:opacity .7s}
+#ivid.gone{opacity:0;pointer-events:none}
+#ivid video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#ivid .iv-b{position:absolute;z-index:2;border:1px solid #d9b46a88;background:#0a0c10b8;color:#f3ead8;font:700 12px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;padding:9px 13px;border-radius:999px;backdrop-filter:blur(4px)}
+#iv-skip{right:calc(12px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom))}
+#iv-snd{left:calc(12px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom))}
+#iv-load{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));width:min(260px,34vw);height:3px;background:#ffffff22;border-radius:2px;overflow:hidden}
+#iv-load i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .3s}
+#iv-st{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:#ffffffb0;text-shadow:0 1px 6px #000;white-space:nowrap}
+#ivid.ready #iv-skip{background:#d9b46a;color:#14100a;border-color:#d9b46a}
+@media (orientation:portrait){#iv-load{width:40vw}#iv-st{bottom:calc(30px + env(safe-area-inset-bottom))}}
 /* titre */
 #title{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;background:linear-gradient(180deg,#05070acc 0%,transparent 30%,transparent 60%,#05070aee 100%)}
 #title .sig{font-family:var(--serif);font-weight:700;font-size:clamp(44px,11vw,118px);letter-spacing:.08em;line-height:1;color:var(--gold);text-shadow:0 0 40px #d9b46a55,0 6px 30px #000;animation:rise 1.8s cubic-bezier(.2,.8,.2,1) both}
@@ -526,6 +538,32 @@ html body.touch.pow-open #prompt,html body.touch.pow-open #cov-hud{visibility:hi
     if (i % 2 === 0) { T.classList.add('out'); setTimeout(function () { T.innerHTML = '<i>ASTUCE</i>' + TIPS[k++ % TIPS.length]; T.classList.remove('out'); }, i ? 500 : 0); }
   }
   show(); timer = setInterval(show, 5200);
+})();
+</script>
+
+<div id="ivid"><video id="iv-v" src="assets/intro/intro.mp4" poster="assets/intro/poster.jpg" playsinline webkit-playsinline muted autoplay preload="auto"></video><button class="iv-b" id="iv-snd" type="button">🔇 Son</button><div id="iv-st">Chargement de la ville…</div><div id="iv-load"><i></i></div><button class="iv-b" id="iv-skip" type="button">Passer ▸</button></div>
+<script>
+// v58 : la vidéo d'intro joue pendant que la ville se charge. Le jeu attend la fin de la vidéo (ou « Passer ») avant d'ouvrir l'écran titre.
+(function () {
+  var O = document.getElementById('ivid'), V = document.getElementById('iv-v'), B = document.getElementById('iv-snd'), K = document.getElementById('iv-skip'), ST = document.getElementById('iv-st'), LB = O.querySelector('#iv-load i');
+  var ended = false, ready = false, waiters = [];
+  function finish() { if (ended) return; ended = true; try { V.pause(); } catch (e) {} O.classList.add('gone'); setTimeout(function () { O.remove(); }, 750); waiters.splice(0).forEach(function (f) { f(); }); }
+  V.addEventListener('ended', finish);
+  V.addEventListener('error', finish);
+  K.onclick = function (e) { e.stopPropagation(); finish(); };
+  function setSnd() { B.textContent = V.muted ? '🔇 Son' : '🔊 Son'; }
+  B.onclick = function (e) { e.stopPropagation(); V.muted = !V.muted; if (!V.muted) V.volume = 1; V.play().catch(function () {}); setSnd(); };
+  O.addEventListener('pointerdown', function (e) { if (e.target === V && V.muted) { V.muted = false; V.play().catch(function () {}); setSnd(); } });
+  var p = V.play(); if (p && p.catch) p.catch(function () { V.muted = true; setSnd(); V.play().catch(function () { finish(); }); });
+  // si la vidéo ne démarre pas du tout (réseau, format), on ne bloque pas le jeu
+  setTimeout(function () { if (!ended && V.currentTime === 0 && V.readyState < 2) finish(); }, 12000);
+  var src = document.getElementById('loadbar'), t = setInterval(function () { if (ended) return clearInterval(t); if (src) LB.style.width = src.style.width; }, 250);
+  window.__INTROVID = {
+    get ended() { return ended; },
+    ready: function () { if (ready || ended) return; ready = true; O.classList.add('ready'); ST.textContent = 'Ville prête'; LB.style.width = '100%'; K.textContent = 'Jouer ▸'; },
+    done: function () { return ended ? Promise.resolve() : new Promise(function (r) { waiters.push(r); }); },
+    skip: finish, video: V
+  };
 })();
 </script>
 
