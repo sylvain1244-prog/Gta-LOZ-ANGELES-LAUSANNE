@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ordres d’attaque</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pitch:#3f8f3a; --pitch2:#388332; --line:#e9f5df; --panel:#17233f; --edge:#0b1226;
+  --ink:#f4efe0; --blue:#3a7bff; --red:#e04848; --gold:#ffb627; --dim:#5c6b8f;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--pitch:#2f7a31;--pitch2:#2a6e2c}}
+:root[data-theme="dark"]{--pitch:#2f7a31;--pitch2:#2a6e2c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--edge);color:var(--ink);font-family:"Press Start 2P",ui-monospace,Menlo,monospace;font-size:10px;line-height:1.6}
+.app{max-width:480px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+.pitch{position:relative;flex:1;min-height:260px;margin:10px;border:4px solid var(--edge);outline:4px solid var(--line);outline-offset:-10px;
+  background:repeating-linear-gradient(0deg,var(--pitch) 0 36px,var(--pitch2) 36px 72px);overflow:hidden}
+.box{position:absolute;left:25%;right:25%;top:0;height:18%;border:3px solid var(--line);border-top:0}
+.circle{position:absolute;left:50%;bottom:-14%;width:36%;aspect-ratio:1;border:3px solid var(--line);border-radius:50%;transform:translateX(-50%)}
+.goal{position:absolute;left:38%;right:38%;top:0;height:5%;background:var(--ink);border:3px solid var(--edge);border-top:0}
+.goal2{position:absolute;left:38%;right:38%;bottom:0;height:5%;background:var(--ink);border:3px solid var(--edge);border-bottom:0}
+.p{position:absolute;width:18px;height:22px;margin:-11px 0 0 -9px;border:3px solid var(--edge);transition:left .55s steps(8),top .55s steps(8)}
+.p.me{background:var(--blue)} .p.mate{background:#7fb0ff} .p.foe{background:var(--red)} .p.gk{background:var(--gold)}
+.p::before{content:"";position:absolute;left:2px;right:2px;top:-9px;height:8px;background:#f2c9a0;border:3px solid var(--edge);border-bottom:0}
+.ball{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;background:#fff;border:3px solid var(--edge);transition:left .5s steps(8),top .5s steps(8);z-index:3}
+.ring{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border:3px dashed #ffd600;border-radius:50%;background:rgba(255,214,0,.25);opacity:.9;z-index:1;transition:left .55s steps(8),top .55s steps(8)}
+.ring.on{opacity:1;animation:spin 1s steps(8) infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.flash{position:absolute;inset:0;background:var(--gold);opacity:0;pointer-events:none;z-index:5}
+.flash.on{animation:fl .5s steps(4)}
+@keyframes fl{0%{opacity:.85}100%{opacity:0}}
+.shake{animation:sh .3s steps(3)}
+@keyframes sh{0%{transform:translate(0)}33%{transform:translate(-4px,3px)}66%{transform:translate(4px,-3px)}100%{transform:translate(0)}}
+.say{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:12px;color:var(--ink);text-shadow:3px 3px 0 var(--edge);opacity:0;z-index:6}
+.say.on{animation:say 1.1s steps(6) forwards}
+@keyframes say{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1.15)}80%{opacity:1}100%{opacity:0}}
+.hud{margin:0 10px;padding:8px 10px;background:var(--panel);border:4px solid var(--edge);display:flex;align-items:center;gap:10px}
+.bar{flex:1;height:12px;background:var(--edge);border:2px solid var(--edge);position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--gold);transition:width .4s steps(6)}
+.orders{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+button{font:inherit;color:var(--ink);background:var(--panel);border:4px solid var(--edge);padding:14px 8px;text-align:left;cursor:pointer;box-shadow:inset -4px -4px 0 rgba(0,0,0,.35),inset 4px 4px 0 rgba(255,255,255,.12);touch-action:manipulation}
+button small{display:block;margin-top:6px;font-size:8px;color:var(--dim)}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button[disabled]{opacity:.45}
+button.sp{background:#4a2a12;border-color:var(--gold)}
+button.sp small{color:var(--gold)}
+.score{display:flex;align-items:center;height:34px;margin:10px 10px 0;border:4px solid var(--edge);background:var(--edge);font-size:9px}
+.score .tb,.score .tr2{flex:1;padding:0 8px;line-height:26px}
+.score .tb{background:linear-gradient(90deg,#1fb5ff,#2a4fd6)}
+.score .tr2{text-align:right;background:linear-gradient(90deg,#d6205f,#f0702a)}
+.score .sn{padding:0 10px;font-size:12px;line-height:26px}
+.sub{margin:4px 14px 0;font-size:7px;color:var(--dim)}
+.sub b{color:var(--gold);margin:0 8px 0 3px}
+.score b{color:var(--ink)}
+.p.hold{z-index:2}
+.p.pick{animation:blink .5s steps(2) infinite;cursor:pointer}
+.p.pick::after{content:"";position:absolute;inset:-14px}
+@keyframes blink{50%{outline:3px solid var(--gold);outline-offset:3px}}
+.orders{grid-template-columns:repeat(3,84px);grid-template-rows:repeat(3,84px);gap:2px;justify-content:center;padding:6px 10px 14px}
+.orders button{border-radius:50%;padding:0;text-align:center;font-size:8px}
+.orders button small{font-size:6px;margin-top:4px;color:var(--ink);opacity:.85}
+button[data-o=dribble]{grid-area:1/2;background:#1f9d55}
+button[data-o=shoot]{grid-area:2/1;background:#d33a3a}
+button[data-o=pass]{grid-area:2/3;background:#e8892a}
+button[data-o=special]{grid-area:3/2;background:#6a3bb8;border-color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="score"><span class="tb">Bleus</span><span class="sn"><b id="sc">0</b> – <b id="sc2">0</b></span><span class="tr2">Rouges</span></div>
+  <div class="sub">Tirs<b id="tr">0</b>Enchaînement<b id="cb">0</b></div>
+  <div class="pitch" id="pitch">
+    <div class="box"></div><div class="circle"></div><div class="goal"></div><div class="goal2"></div>
+    <div class="p gk" id="gk"></div>
+    <div class="p foe" id="foe"></div>
+    <div class="p mate" id="m1"></div>
+    <div class="p mate" id="m2"></div>
+    <div class="ring" id="ring"></div>
+    <div class="p me" id="me"></div>
+    <div class="ball" id="ball"></div>
+    <div class="flash" id="flash"></div>
+    <div class="say" id="say"></div>
+  </div>
+  <div class="hud"><span>TP</span><div class="bar"><i id="tp"></i></div><span id="tpn">60</span></div>
+  <div class="orders">
+    <button data-o="pass">Passe<small>Choisis un coéquipier</small></button>
+    <button data-o="shoot">Tir<small id="shoot-h">Chance</small></button>
+    <button data-o="dribble">Dribble<small>Gagne en chance</small></button>
+    <button data-o="special" class="sp" id="spbtn">Tir spécial<small>Coûte 30 TP</small></button>
+  </div>
+</div>
+<script data-g="ordres">/* Adaptateur Cité Profesia (ajouté à la copie) : signale le jeu à la cité et transmet résultats et scores */
+(function(){if(window.parent===window)return;var G=document.currentScript.dataset.g;function send(o){o.src='fc-match';o.game='arc:'+G;try{parent.postMessage(o,'*')}catch(e){}}
+window.fcArc={score:function(v,l){send({type:'arc-score',v:v,l:l||''})},win:function(l){send({type:'arc-win',l:l||''})},end:function(a,b){send({type:'end',a:a,b:b,mode:'arc'})}};send({type:'ready'});
+addEventListener('keydown',function(e){if(e.key==='Escape'&&e.shiftKey)send({type:'close'})})})();</script>
+<script>
+var START={me:[50,72],m1:[22,52],m2:[78,48],foe:[50,58],gk:[50,10]};
+var pos,holder,tp=60,busy=false,picking=false,combo=0,score=0,tries=0,score2=0;
+var $=function(i){return document.getElementById(i)};
+var TEAM=["me","m1","m2"];
+function put(id,xy){var e=$(id);e.style.left=xy[0]+"%";e.style.top=xy[1]+"%"}
+function say(t){var s=$("say");s.textContent=t;s.classList.remove("on");void s.offsetWidth;s.classList.add("on")}
+function chance(sp){var y=pos[holder][1];var p=0.2+(80-y)/60+combo*0.08;if(sp)p=0.9;return Math.max(0.1,Math.min(0.9,p))}
+function render(){
+  for(var k in pos)put(k,pos[k]);
+  put("ball",[pos[holder][0],pos[holder][1]+6]);put("ring",pos[holder]);
+  TEAM.forEach(function(k){$(k).classList.toggle("hold",k===holder);$(k).classList.toggle("pick",picking&&k!==holder)});
+  $("tp").style.width=tp+"%";$("tpn").textContent=tp;$("spbtn").disabled=tp<30||busy;
+  $("sc").textContent=score;$("tr").textContent=tries;$("cb").textContent=combo;
+  $("shoot-h").textContent="Chance "+Math.round(chance()*100)+"%";
+  $("spbtn").querySelector("small").textContent="Coûte 30 TP, "+Math.round(chance(1)*100)+"%";
+}
+function kickoff(){$("ring").style.opacity="";pos=JSON.parse(JSON.stringify(START));holder="me";combo=0;picking=false;busy=false;render()}
+function after(ms,fn){setTimeout(fn,ms)}
+var lost=false;
+function finish(){after(1400,function(){var l=lost;lost=false;if(l)counter();else kickoff()})}
+function counter(){
+  busy=true;picking=false;$("ring").style.opacity=0;say("Contre-attaque !");
+  put("foe",[50,84]);put("ball",[50,90]);
+  after(900,function(){
+    var ok=Math.random()<0.3;
+    put("ball",[ok?50:42,98]);
+    if(ok){
+      score2++;$("sc2").textContent=score2;say("BUT ADVERSE !");
+      var f=$("flash");f.style.background="#e04848";f.classList.remove("on");void f.offsetWidth;f.classList.add("on");
+      after(600,function(){f.style.background=""});
+    }else{say("Bien défendu !")}
+  });
+  after(2300,kickoff);
+}
+function shot(sp){
+  tries++;var ok=Math.random()<chance(sp);lost=!ok;
+  put("ball",[ok?(Math.random()<.5?44:56):50,2]);
+  if(ok){
+    after(200,function(){put("gk",[pos.gk[0]+(Math.random()<.5?-14:14),10])});
+    after(550,function(){score++;window.fcArc&&fcArc.score(score,'buts');say("BUT !");$("flash").classList.remove("on");void $("flash").offsetWidth;$("flash").classList.add("on");render()});
+  }else{
+    after(200,function(){put("gk",[50,11])});
+    after(550,function(){say("Arrêté !")});
+  }
+  finish();
+}
+var acts={
+  pass:function(){picking=true;busy=false;say("Choisis");render()},
+  shoot:function(){say("Tir !");busy=true;render();shot(false)},
+  dribble:function(){
+    busy=true;say("Dribble !");var h=pos[holder];
+    pos.foe=[h[0]<50?h[0]+24:h[0]-24,pos.foe[1]+4];
+    pos[holder]=[h[0]+(h[0]<50?10:-10),Math.max(30,h[1]-18)];combo++;render();
+    after(900,function(){busy=false;render()});
+  },
+  special:function(){
+    busy=true;tp-=30;$("ring").classList.add("on");say("Tir spécial !");render();
+    after(450,function(){$("flash").classList.remove("on");void $("flash").offsetWidth;$("flash").classList.add("on");$("pitch").classList.add("shake");shot(true)});
+    after(1000,function(){$("pitch").classList.remove("shake")});
+  }
+};
+document.querySelectorAll("[data-o]").forEach(function(b){
+  b.addEventListener("click",function(){if(busy||b.disabled)return;picking=false;acts[b.dataset.o]()})
+});
+TEAM.forEach(function(k){
+  $(k).addEventListener("click",function(){
+    if(!picking||k===holder||busy)return;
+    picking=false;busy=true;$("ring").classList.remove("on");render();
+    if(Math.random()<0.12){lost=true;
+      put("ball",[(pos[holder][0]+pos[k][0])/2,(pos[holder][1]+pos[k][1])/2]);
+      after(300,function(){put("foe",[(pos[holder][0]+pos[k][0])/2,(pos[holder][1]+pos[k][1])/2]);say("Intercepté !")});
+      finish();
+    }else{
+      put("ball",[pos[k][0],pos[k][1]+6]);combo++;say("Passe !");
+      after(550,function(){holder=k;busy=false;render()});
+    }
+  });
+});
+setInterval(function(){if(!busy&&tp<100){tp=Math.min(100,tp+5);render()}},2000);
+kickoff();
+</script>
+</body>
+</html>

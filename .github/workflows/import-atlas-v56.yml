@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Fetch, verify, and commit only the atlas-v56 branch
+      - name: Import verified assets with original Git HTML on atlas-v56
         shell: bash
         env:
           GH_STEP_TOKEN: ${{ github.token }}

@@ -11,13 +11,19 @@ origin = 'https://mafia-hero-ouchy.sylvain1244.chatgpt.site'
 manifest = json.loads(Path('V56-MANIFEST.json').read_text(encoding='utf-8'))
 assert manifest['commit'] == '8ba9ede9d36c3b2e60e35fb98d12fe0e6de882cd'
 assert len(manifest['files']) == 660
-assert not Path('dist').exists()  # no overwrite of a working copy
+# The original HTML files are included verbatim from Git, not re-downloaded:
+# the public CDN adds its own browser scripts to served HTML pages.
+assert all(p.suffix=='.html' and p.as_posix() in manifest['files'] for p in Path('dist').rglob('*') if p.is_file())
 
 def restore(item):
     name, meta = item
     rel = PurePosixPath(name)
     if rel.parts[0] != 'dist' or any(p in ('..', '.git', '.openai') for p in rel.parts):
         raise ValueError(name)
+    p = Path(name)
+    if p.is_file():
+        assert len(p.read_bytes()) == meta['bytes'] and hashlib.sha256(p.read_bytes()).hexdigest() == meta['sha256'], name
+        return
     url = origin + '/' + quote('/'.join(rel.parts[1:]), safe='/')
     for i in range(4):
         try:
