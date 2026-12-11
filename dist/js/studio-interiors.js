@@ -1,5 +1,5 @@
 // Plans et modèles Möbiverse d’origine : Leïla & Charlie — Têtard Studio.
-import {Box3, Group, AmbientLight, PointLight, Mesh, MeshStandardMaterial, BoxGeometry, BackSide} from 'three';
+import {Box3, Group, AmbientLight, HemisphereLight, PointLight, Mesh, MeshStandardMaterial, BoxGeometry, BackSide} from 'three';
 const directory=new URL('../assets/mobiverse/',import.meta.url);
 const roomKeys={kiosk_lausanne:'kiosk',store_cff_news:'kiosk',pizza_bourg:'pizza',velours:'velvet',casino_montreux:'palace',notaire:'concrete',maison_nacre_montreux:'nacre',store_vevey_news:'kiosk',store_ouchy_news:'kiosk',store_montreux_news:'kiosk',store_villeneuve_news:'kiosk'};
 export const studioKey=id=>roomKeys[id]??null;
@@ -14,7 +14,8 @@ export function releaseStudio(scene){
   for(const g of geometry)g.dispose();for(const t of textures)t.dispose();
 }
 export async function loadStudio(plan,{model,stop=()=>false,refine}={}){
-  const group=new Group(), loaded=new Map(), objects=plan.objets.filter(o=>!o.optional);
+  // Comme les visionneuses Möbiverse : murs du mode fermé (murs_avant) affichés avec le reste du plan.
+  const group=new Group(), loaded=new Map(), objects=[...plan.objets,...(plan.murs_avant??[])].filter(o=>!o.optional);
   const names=[...new Set(objects.map(o=>o.id))];
   let index=0, failure;
   const disposeUnattached=()=>{const all=new Group();for(const k of loaded.values())all.add(k);releaseStudio(all);};
@@ -32,7 +33,7 @@ export async function loadStudio(plan,{model,stop=()=>false,refine}={}){
     const solids=[], baked=plan.gameCollision??null, bb=new Box3();const visibleLights=[], positions={};
     for(const o of objects){
       const mount=new Group();mount.name=o.id;mount.position.fromArray(o.pos);(positions[o.id]??=[]).push([o.pos[0],o.pos[2]]);
-      mount.rotation.set(...(o.rot??[0,0,0]));
+      mount.rotation.set(...(o.rot??[0,0,0]),'YXZ'); // ordre de rotation des visionneuses (coussins inclinés)
       mount.add(loaded.get(o.id).clone(true));mount.updateMatrixWorld(true);
       group.add(mount);bb.expandByObject(mount);
       // Les petites décorations et les tapis ne bloquent pas le passage.
@@ -52,6 +53,24 @@ export async function loadStudio(plan,{model,stop=()=>false,refine}={}){
       mount.traverse(n=>{if(n.isLight){n.castShadow=false;visibleLights.push(n);}});
     }
     if(bb.isEmpty())throw new Error('Plan sans géométrie');
+    // Collisions du mobilier fournies par le plan (gameCollision) : elles bloquent le joueur sans déplacer les meubles.
+    if(baked){
+      // Les portes intérieures du plan (cuisine, office, salon privé, toilettes…) restent passables : on ouvre leur largeur dans les murs.
+      const {w:pw,d:pd}=plan.piece, doors=[];
+      for(const m of group.children)if(/porte/.test(m.name)&&Math.abs(m.position.x)<pw/2-.15&&Math.abs(m.position.z)<pd/2-.15){
+        const b=new Box3().setFromObject(m);if(!b.isEmpty())doors.push(b);
+      }
+      const cut=(s,b)=>{
+        const [a,c,e,f]=s;if(c<=b.min.x||a>=b.max.x||f<=b.min.z||e>=b.max.z)return [s];
+        const alongX=b.max.x-b.min.x>=b.max.z-b.min.z, lo=(alongX?b.min.x:b.min.z)+.04, hi=(alongX?b.max.x:b.max.z)-.04, out=[];
+        if(alongX){if(a<lo)out.push([a,lo,e,f]);if(c>hi)out.push([hi,c,e,f]);}
+        else{if(e<lo)out.push([a,c,e,lo]);if(f>hi)out.push([a,c,hi,f]);}
+        return out;
+      };
+      let boxes=baked.map(b=>b.slice(0,4));
+      for(const b of doors)boxes=boxes.flatMap(s=>cut(s,b));
+      solids.push(...boxes);
+    }
     // Le plan règle les limites de la salle. Seuls des supports neutres sont ajoutés pour le jeu.
     const {w,d,h}=plan.piece;
     const hw=Math.max(w/2+.16,Math.abs(bb.min.x)+.16,bb.max.x+.16);
@@ -63,10 +82,13 @@ export async function loadStudio(plan,{model,stop=()=>false,refine}={}){
       solids.push([.32+1.46,hw,d/2-.1,hd+.1],[-hw,-1.23,-hd-.1,-d/2+.02],[1.83,hw,-hd-.1,-d/2+.02]);
     }
     // La lumière ambiante d’inspection reste légère ; les modèles conservent matériaux et émissifs.
-    group.add(new AmbientLight(0xffeee1,1.05));
-    const lamps=plan.lumieres_presentation??[[0,h-.15,0,'#ffe5c9',4]];
-    for(const [x,y,z,c,power] of lamps.slice(0,6)){
-      const L=new PointLight(c,power,9,1.6);L.position.set(x,y,z);group.add(L);
+    if(plan.lumieres_presentation){
+      // Maison Nacre : toutes les lumières de la visionneuse, réglées comme elle (portée infinie, atténuation 2), avec son ciel d'appoint.
+      group.add(new HemisphereLight('#fff1dc','#5a5048',.7));
+      for(const [x,y,z,c,power] of plan.lumieres_presentation){const L=new PointLight(c,power,0,2);L.position.set(x,y,z);group.add(L);}
+    }else{
+      group.add(new AmbientLight(0xffeee1,1.05));
+      const L=new PointLight('#ffe5c9',4,9,1.6);L.position.set(0,h-.15,0);group.add(L);
     }
     for(const n of visibleLights.slice(8))n.visible=false;
     const free=(x,z)=>Math.abs(x)<hw-.35&&Math.abs(z)<hd-.35&&!solids.some(([a,b,c,d])=>x>a-.16&&x<b+.16&&z>c-.16&&z<d+.16);
