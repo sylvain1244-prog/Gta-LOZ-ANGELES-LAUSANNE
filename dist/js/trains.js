@@ -34,6 +34,7 @@ import {buildStairFinishes} from './street-finish.js';
 import { THREE, scene, clamp } from './core.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { W, groundAt, solidAt, terrainH } from './world.js';
+import { smoothGrid, footprintFrozen } from './terrain-lisse.js';
 import { PL } from './mission.js';
 import { S, addMoney } from './game.js';
 import { makeHuman, animate } from './human.js';
@@ -182,6 +183,7 @@ const COLMAP = { white: 0xf4f2ec, beige: 0xe6d6b0, cream: 0xf2e6c8, yellow: 0xf0
 function buildCity(sc, D) {
   const Y = sc.Y, g = new THREE.Group(); g.name = 'ville-' + sc.id; scene.add(g);
   const G = {...D.grid,h:Float32Array.from(D.grid.h)}, step = G.step, nx = G.nx, nz = G.nz;
+  try { const fz57 = footprintFrozen(G, D.buildings); sc.smooth57 = smoothGrid(G, (i, j) => fz57(i, j) || G.h[j * G.nx + i] < 1.2); } catch (e) { console.warn("lissage", sc.id, e); } // rive du lac gardée // v57 : plus de vagues de terrain entre les immeubles
   const hAt = (x, z) => { const fx = (x - G.x0) / step, fz = (z - G.z0) / step; if (fx < 0 || fz < 0 || fx > nx - 1 || fz > nz - 1) return null; const i = Math.min(nx - 2, fx | 0), j = Math.min(nz - 2, fz | 0), u = fx - i, v = fz - j, H = G.h;
     return (sc.quartier||['vevey','montreux','villeneuve'].includes(sc.id)) ? districtHeight(H[j*nx+i],H[j*nx+i+1],H[(j+1)*nx+i],H[(j+1)*nx+i+1],u,v) : (H[j*nx+i]*(1-u)+H[j*nx+i+1]*u)*(1-v)+(H[(j+1)*nx+i]*(1-u)+H[(j+1)*nx+i+1]*u)*v; };
   const hz = (x, z) => hAt(x, z) ?? 0;

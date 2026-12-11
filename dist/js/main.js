@@ -69,6 +69,8 @@ import { initMetro, metroTick, metroMini, metroPanel } from './metro.js';
 import { initDetails, detailsTick } from './details.js';
 import { initMondes, mondesTick, mondesBlocking } from './mondes.js';
 import { initVivant, vivantTick, vivantMini } from './vivant.js';
+import { parksTick } from './parcs.js';
+import { initSurvol, survolFly, survolTick, survolCamDist, survolActive } from './avions-ville.js';
 import { initTrains, trainsTick, trainsMini, SCENE_MAP, trCur, flonTransportIcon, goTo, LOCAL_SAVE_SCENES, restoreScene, dryIn, label } from './trains.js';
 import { initBus, busTick, busMini } from './bus.js';
 import { communesLausanne, communesTick } from './communes.js';
@@ -136,7 +138,7 @@ async function boot() {
     buildEnv();
     initPlaces(W.meta);
     spawnPeds(Q().npc); spawnTraffic(Q().traffic); spawnFactionPeds();
-    initSide(API); initWanted(API); initWeapons(API); initPhone(API); initGarages(API); initToledoMarina({...API,releaseAll}); initRacing({...API,prepare:()=>{releaseAll();engineAudio(false,0,0);save(pl,pl.car);}}); initAviation({...API,releaseAll},scene,PL.riponne); initBijoux({ pl, toast }); initPalaces({ pl }); initCity(API); initShowroom(API); initGangs(API); initCareer(API); initEvents(API); initSuper(API); initStory(API); initActivities(API); initCityLife(API); initGlisse(API); initLife(API); initProfesia(API); initArene(API); initArcade(API); initParallele(API); initIntro(API); initPowers2(API); initChroniques(API); initLieux(API); initMetro(API); initMondes(API); initVivant(API); initTrains(API); initSaga(API); try { initFamille(API); } catch (e) { console.warn('famille', e); } initStoryMode(API); initTuto(API); try { initDetails(); } catch (e) { console.warn('détails', e); } window.__INT = buildInteriors(API); ensureJeweler("lausanne"); installLemanVenues(API,"lausanne",null,PL); installToledoHall(API,"lausanne",null,PL); try { initAnnexes(API); } catch (e) { console.warn('annexes', e); } try { API.redrawMap = () => { if (S.state === 'map') drawBig(); }; initCarte(API); } catch (e) { console.warn('carte', e); }
+    initSide(API); initWanted(API); initWeapons(API); initPhone(API); try { initSurvol(API); } catch (e) { console.warn('survol', e); } initGarages(API); initToledoMarina({...API,releaseAll}); initRacing({...API,prepare:()=>{releaseAll();engineAudio(false,0,0);save(pl,pl.car);}}); initAviation({...API,releaseAll},scene,PL.riponne); initBijoux({ pl, toast }); initPalaces({ pl }); initCity(API); initShowroom(API); initGangs(API); initCareer(API); initEvents(API); initSuper(API); initStory(API); initActivities(API); initCityLife(API); initGlisse(API); initLife(API); initProfesia(API); initArene(API); initArcade(API); initParallele(API); initIntro(API); initPowers2(API); initChroniques(API); initLieux(API); initMetro(API); initMondes(API); initVivant(API); initTrains(API); initSaga(API); try { initFamille(API); } catch (e) { console.warn('famille', e); } initStoryMode(API); initTuto(API); try { initDetails(); } catch (e) { console.warn('détails', e); } window.__INT = buildInteriors(API); ensureJeweler("lausanne"); installLemanVenues(API,"lausanne",null,PL); installToledoHall(API,"lausanne",null,PL); try { initAnnexes(API); } catch (e) { console.warn('annexes', e); } try { API.redrawMap = () => { if (S.state === 'map') drawBig(); }; initCarte(API); } catch (e) { console.warn('carte', e); }
     prog(1);
     $('loading').classList.add('gone'); setTimeout(() => $('loading').remove(), 600);
     showTitle();
@@ -850,6 +852,8 @@ function updatePlayer(dt) {
     if (edge.car && Math.abs(c.speed) < 5) exitCar();
     return;
   }
+  // v57 : vol panoramique en avion au-dessus de la ville (app Avion du téléphone)
+  if (survolFly(dt, mx, my, { up: keys.Space || TB.jump || PAD.held.a, down: keys.KeyC || keys.ControlLeft || TB.car, turbo: runToggle, act: edge.act })) { edge.act = false; pl.footSpeed = 0; return; }
   // mode Super : le vol prend la main sur le déplacement à pied
   if (superFly(dt, mx, my, { up: keys.Space || TB.jump || PAD.held.a, down: keys.KeyC || keys.ControlLeft || TB.car, turbo: runToggle })) { pl.footSpeed = 0; if (!dialogOpen() && pl.act === 'talk') pl.act = 0; return; }
   // à pied : marche, course, sprint (bascule), accroupi, saut, interactions
@@ -920,7 +924,7 @@ function updateCamera(dt) {
     if (fp) { camera.position.set(pl.x, head, pl.z); camera.lookAt(pl.x - Math.sin(yaw) * Math.cos(pitch) * 10, head + Math.sin(pitch) * 10, pl.z - Math.cos(yaw) * Math.cos(pitch) * 10); return; }
     camTgt.set(pl.x, head, pl.z);
     const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch) + .15, Math.cos(yaw) * Math.cos(pitch));
-    const aimC = aiming && !curWeapon().melee && !PHONE.open; let dist = aimC ? 2.1 : 4.2 + superCamDist();
+    const aimC = aiming && !curWeapon().melee && !PHONE.open; let dist = aimC ? 2.1 : 4.2 + superCamDist() + survolCamDist();
     const IN = W.inside, far = IN ? 90 : 16000; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); } // v49 : en intérieur, la ville (40 m au-dessus) n'est plus dessinée
     if (IN) { dist = Math.min(dist, aimC ? 1.8 : 3.2); off.y = Math.min(off.y, .55); } // v49 : caméra plus proche dans les pièces
     if (aimC !== (camera.fov < 60) && (aimC || camera.fov < 60)) { camera.fov = aimC ? 50 : 62; camera.updateProjectionMatrix(); }
@@ -1062,7 +1066,7 @@ function frame(now) {
       else pl.hm?.g?.position.set(pl.x,pl.y,pl.z);
     }
     onceEdgeView??=makeEdgeView(THREE,scene);onceEdgeView(W.edgeBounds,pl,!!W.inside);
-    vivantTick(dt); trainsTick(dt); garagesTick(dt); bijouxTick(dt); palacesTick(); busTick(dt); communesTick(pl); ruellesTick(); flonTick(dt); souvTick(dt); sagaTick(dt); tutoTick(dt); salonsTick(dt); annexesTick(dt); carteTick(dt);
+    vivantTick(dt); try { parksTick(dt, pl); survolTick(dt); } catch (e) {} trainsTick(dt); garagesTick(dt); bijouxTick(dt); palacesTick(); busTick(dt); communesTick(pl); ruellesTick(); flonTick(dt); souvTick(dt); sagaTick(dt); tutoTick(dt); salonsTick(dt); annexesTick(dt); carteTick(dt);
     tickPark(trCur(),API,S,dt,animate,addMoneyLocal,rivBusy());
     updateInteriors(dt);
     tickToledoMarina(trCur());

@@ -21,7 +21,8 @@ function tex(role, map, scale, srgb) {
 
 // salissures, variations et humidité procédurales, en coordonnées monde
 const NOISE = /* glsl */`
-float lzH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+// v57 : hachage sans sinus (stable en précision moyenne sur téléphone : plus de grain blanc sur l'asphalte)
+float lzH(vec2 p){p=mod(p,4096.);vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float lzN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lzH(i),lzH(i+vec2(1,0)),f.x),mix(lzH(i+vec2(0,1)),lzH(i+vec2(1,1)),f.x),f.y);}
 float lzF(vec2 p){return lzN(p)*.5+lzN(p*2.13)*.25+lzN(p*4.7)*.125;}
 `;
@@ -29,7 +30,7 @@ float lzF(vec2 p){return lzN(p)*.5+lzN(p*2.13)*.25+lzN(p*4.7)*.125;}
 // asphalte (rigoles pavées, traces de roues, rapiéçages, fissures), pavés (bordures de granit, rigole centrale),
 // dallage des ruelles, marches des escaliers, bordure de trottoir en granit. Tout en shader : aucune texture de plus.
 const STREET = /* glsl */`
-{ float hw=vRd.z, u=vRd.x, v=vRd.y, ty=mod(vRd.w,10.), e=hw-abs(u), ls=floor(vRd.w*.1);
+{ float hw=vRd.z, u=vRd.x, v=vRd.y, rw=floor(vRd.w+.5), ty=mod(rw,10.), e=hw-abs(u), ls=floor(rw*.1+.01); // v57 : arrondi, sinon l'interpolation (20 → 19,9999) bascule des pixels en « trottoir » (grain blanc)
   if(hw>.1){
   if(ty<.5){ // asphalte
     if(e<.42 && hw>2.4){ vec2 s=vec2(e/.14,v/.11+.5*floor(e/.14)); vec2 c=floor(s); float j=max(step(.84,fract(s.x)),step(.86,fract(s.y)));

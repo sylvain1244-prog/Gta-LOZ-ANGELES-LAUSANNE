@@ -14,6 +14,8 @@ import {segmentKeys,curbY} from './road-audit.js';
 import {installCiteWalk,detailCiteWalk} from './cite-walk.js';
 import {buildStairFinishes} from './street-finish.js';
 import {gardenAt,gardenReserve,buildWalkGardens} from './urban-walk.js';
+import {smoothUrbanTerrain} from './terrain-lisse.js';
+import {planParks,parkAt,buildParks} from './parcs.js';
 // WorldEngine : TerrainEngine, BuildingGenerator, RoadEngine, ponts, collisions (partition spatiale), lac et Alpes
 import { THREE, scene, Q, hash, srand, clamp, lerp } from './core.js';
 import { MAT, WORLD, refl } from './materials.js';
@@ -115,7 +117,7 @@ function buildTerrain() {
     const cx=(x+pos.getX(idx[t+1])+pos.getX(idx[t+2]))/3, cz=(z+pos.getZ(idx[t+1])+pos.getZ(idx[t+2]))/3;
     // Fini l'herbe aléatoire entre les immeubles : pelouses uniquement dans les squares.
     const urban=!out;
-    if(urban && gardenAt(cx,cz)){green.push(idx[t],idx[t+1],idx[t+2]);continue;}
+    if(urban && (gardenAt(cx,cz)||parkAt(cx,cz))){green.push(idx[t],idx[t+1],idx[t+2]);continue;}
     if(dR < 3.3 || (urban && ny >= .80)){paved.push(idx[t],idx[t+1],idx[t+2]);continue;}
     if(ny < .83){terr.push(idx[t],idx[t+1],idx[t+2]);continue;}
     (urban ? paved : green).push(idx[t],idx[t+1],idx[t+2]);
@@ -834,7 +836,9 @@ export function installLausanneTrees45(reserve=[]) {
 }
 
 export function buildWorld(progress) {
-  buildCollision(); W.citeWalk=installCiteWalk(W.roads); progress(0.82);
+  buildCollision();
+  try { W.smooth57=smoothUrbanTerrain(W,solidAt); } catch(e){ console.warn('lissage du terrain',e); }
+  W.citeWalk=installCiteWalk(W.roads); progress(0.82);
   W.roadGrade=streetGrade({x0:-W.ring,z0:-W.ring,nx:W.n,nz:W.n,step:W.grid,h:W.H},W.roads,terrainH,{city:'lausanne',limit:W.play+32});
   W.flonFinish42=reshapeFlon42(W,terrainH);
   buildBridges();
@@ -848,8 +852,10 @@ export function buildWorld(progress) {
      anchors:COURT_ANCHORS.lausanne,bounds:courtBounds,id:'lausanne',main:true,blocked:[[-190,110,18],[-124,119,15],[205,-76,13]]});
   if(W.cleanCourts.length)W.courtDecor=buildPocketUrbanism(THREE,scene,'lausanne',{plan:W.cleanCourts,floor:f});
   W.stairs = buildStairFinishes(W.roads,terrainH,scene);
+  try { planParks(W,terrainH,solidAt); } catch(e){ console.warn('parcs',e); }
   buildTerrain();
   buildRoads();
+  try { W.parks57=buildParks(THREE,scene,W,{terrainH,solidAt,addFoot}); } catch(e){ console.warn('parcs',e); }
   detailCiteWalk(THREE,scene,W.citeWalk,groundAt,solidAt);
   buildWalkGardens(THREE,scene,terrainH,solidAt,MAT.grass,MAT.wood); progress(0.88);
   W.meshes = buildBuildings(); progress(0.94);

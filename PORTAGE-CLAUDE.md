@@ -25,3 +25,13 @@ Base : V56 Atlas (commit 8ba9ede). `verifier_v56.py` signale donc les fichiers c
 - 2e passage (après les changements des intérieurs) : 73 intérieurs sur 75 entrés et quittés dans les 5 villes (Lausanne 30, Ouchy 10, Vevey 14, Villeneuve 10, Montreux 11). Les 2 échecs (bijouterie et garage Toledo de Vevey) viennent d'un événement de rue qui occupait le bouton Action devant la porte ; voir le bilan pour le contrôle à part.
 - Intérieurs de Leïla : depuis la porte, on peut atteindre 95 à 100 % de la salle (Kiosk 87 %, l'arrière du comptoir est fermé dans le plan).
 - Pas testé sur un vrai Samsung S22.
+
+# v57 (11 déc. soir) : routes, parcs, vie et avions
+
+Demande de Toledo avec 4 captures de son S22 : décors, parcs, trottoirs, balançoires et places de jeux, routes plates et plus belles, plus de vie (oiseaux, chiens, chats dans les jardins et ruelles, pas sur la route), avions pour survoler Lausanne, Montreux et Villeneuve.
+
+- `materials.js` : le dessin des rues lisait le genre de revêtement avec `mod(vRd.w,10.)` ; l'interpolation (20 → 19,9999) faisait basculer des pixels de chaussée en « trottoir » : grain blanc sur tout l'asphalte. Valeur arrondie avant usage. Hachage `lzH` sans sinus (stable en précision moyenne sur téléphone).
+- `terrain-lisse.js` (nouveau) : lissage des bosses de 0,5 à 2 m entre les immeubles avant le calage des routes (Lausanne : `world.js`, Riviera : `trains.js`). Gelé : pied des bâtiments, murs de soutènement (écart > 1,4 m), rive du lac. Écart max 0,9 m.
+- `parcs.js` (nouveau) : les espaces libres à plus de 9 m de toute rue deviennent des parcs (34 à Lausanne) : pelouse, arbres, haies, fleurs, bancs, lampadaires, poubelles, chemin en gravier. 10 places de jeux (balançoires animées avec enfants, toboggan, tape-cul, bac à sable, jeux à ressort, clôture). Riponne, Saint-François, Europe, Palud et Cathédrale restent pavées.
+- `vivant.js` : 14 chiens, 14 chats, 6 bandes de pigeons et 7 bandes de petits oiseaux (moineaux, merles, mésanges) qui volent et se posent dans les parcs. Les animaux naissent et se promènent dans les parcs et les ruelles ; ils n'entrent jamais sur une chaussée de voitures (test : 0 sur 336 relevés).
+- `avions-ville.js` (nouveau) : app « Avion » du téléphone (`phone.js`) : 3 appareils, vol au-dessus de la ville où l'on est (Lausanne, Ouchy, Vevey, Montreux, Villeneuve), Action (E) pour atterrir. Trois avions de passage tournent dans le ciel de chaque ville. L'aéro-club de la V56 (`aviation.js`) reste inchangé.

@@ -3,6 +3,7 @@
 // Tout est instancié (une poignée d'appels de rendu) pour rester fluide sur téléphone.
 import { THREE, scene, hash } from './core.js';
 import { W, groundAt, solidAt } from './world.js';
+import { PARKS57, parkAt } from './parcs.js';
 
 let A = null, ready = false;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -65,7 +66,9 @@ function pigeons(nFlocks, per) {
 }
 function placeFlock(f, near) {
   const p = A.pl;
-  for (let k = 0; k < 8; k++) { const a = rnd(0, 6.28), d = near ? rnd(12, 30) : rnd(40, 100), q = A.snapToWalk(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d); f.x = q.x; f.z = q.z; f.gy = groundAt(q.x, q.z, (q.y ?? 0) + 2); if (!solidAt(f.x, f.z, f.gy + .5)) break; }
+  const qs = quietSpot(p.x, p.z, near ? 12 : 40, near ? 30 : 100);
+  if (qs) { f.x = qs.x; f.z = qs.z; f.gy = qs.y; }
+  else for (let k = 0; k < 8; k++) { const a = rnd(0, 6.28), d = near ? rnd(12, 30) : rnd(40, 100), q = A.snapToWalk(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d); f.x = q.x; f.z = q.z; f.gy = groundAt(q.x, q.z, (q.y ?? 0) + 2); if (!solidAt(f.x, f.z, f.gy + .5)) break; }
   f.fly = 0; for (const b of f.birds) { b.x = f.x + b.dx; b.z = f.z + b.dz; b.y = groundAt(b.x, b.z, f.gy + 2); }
 }
 function pigeonTick(dt, t, hide) {
@@ -88,15 +91,77 @@ function pigeonTick(dt, t, hide) {
   pig.b.instanceMatrix.needsUpdate = pig.w.instanceMatrix.needsUpdate = true;
 }
 
+// ------------------------------------------------------------------ v57 : petits oiseaux (moineaux, merles, mésanges)
+// Ils volent en bandes au-dessus des parcs et des toits, se posent dans l'herbe, s'envolent quand on approche.
+let sb = null;
+function songbirds(nFlocks, per) {
+  const body = new THREE.SphereGeometry(.07, 7, 5).scale(1, .9, 1.6), wing = box(.18, .012, .09).translate(.09, 0, 0);
+  const bm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8 }), wm = new THREE.MeshStandardMaterial({ color: 0x3a3430, roughness: .8 });
+  const N = nFlocks * per; sb = { b: new THREE.InstancedMesh(body, bm, N), w: new THREE.InstancedMesh(wing, wm, N * 2), flocks: [], per };
+  sb.b.frustumCulled = sb.w.frustumCulled = false; scene.add(sb.b, sb.w);
+  const c = new THREE.Color(); for (let i = 0; i < N; i++) sb.b.setColorAt(i, c.set([0x8a6a48, 0x1c1a1a, 0x5a7ab0, 0xc8a050, 0x7a5a3a][(i * 7 + (i / per | 0)) % 5]));
+  for (let f = 0; f < nFlocks; f++) sb.flocks.push({ x: 1e9, z: 0, y: 0, r: rnd(8, 18), a: rnd(0, 6.3), w: rnd(.25, .5) * (f % 2 ? 1 : -1), alt: rnd(7, 22), land: 0, sit: 0, birds: Array.from({ length: per }, () => ({ ox: rnd(-2.5, 2.5), oy: rnd(-1.2, 1.2), oz: rnd(-2.5, 2.5), ph: rnd(0, 6), x: 0, y: 0, z: 0, yaw: 0, gx: 0, gz: 0 })) });
+}
+function homeFlock(f) {
+  const p = A.pl, q = quietSpot(p.x, p.z, 20, 90);
+  if (q) { f.x = q.x; f.z = q.z; f.y = q.y; } else { f.x = p.x + rnd(-60, 60); f.z = p.z + rnd(-60, 60); f.y = groundAt(f.x, f.z, p.y + 30); }
+  f.sit = 0; f.land = rnd(10, 25);
+}
+function birdTick(dt, t, hide) {
+  if (!sb) return; const p = A.pl;
+  sb.flocks.forEach((f, fi) => {
+    if (Math.hypot(f.x - p.x, f.z - p.z) > 150) homeFlock(f);
+    const near = Math.hypot(f.x - p.x, f.z - p.z) < (p.car ? 16 : 8) || A.__boom;
+    if (f.sit > 0) { f.sit -= dt; if (near || f.sit <= 0) { f.sit = 0; f.land = rnd(12, 30); } }
+    else { f.a += f.w * dt; f.land -= dt; if (f.land <= 0) { const q = quietSpot(f.x, f.z, 4, 30); if (q && parkAt(q.x, q.z)) { f.x = q.x; f.z = q.z; f.y = q.y; f.sit = rnd(6, 14); for (const b of f.birds) { b.gx = f.x + b.ox * 1.4; b.gz = f.z + b.oz * 1.4; } } else f.land = rnd(5, 12); } }
+    const cx = f.x + Math.cos(f.a) * f.r, cz = f.z + Math.sin(f.a) * f.r, cy = f.y + f.alt + Math.sin(t * .5 + fi) * 2;
+    f.birds.forEach((b, i) => {
+      const id = fi * sb.per + i; let tx, ty, tz;
+      if (f.sit > 0) { tx = b.gx; tz = b.gz; ty = groundAt(tx, tz, f.y + 2) + .07; }
+      else { tx = cx + b.ox + Math.sin(t * 1.7 + i) * .6; ty = cy + b.oy; tz = cz + b.oz + Math.cos(t * 1.3 + i) * .6; }
+      const k = Math.min(1, dt * (f.sit > 0 ? 3 : 2.2)), dx = tx - b.x, dz = tz - b.z;
+      if (Math.abs(dx) > 60 || Math.abs(dz) > 60) { b.x = tx; b.y = ty; b.z = tz; }
+      b.x += dx * k; b.y += (ty - b.y) * k; b.z += dz * k;
+      const moving = Math.hypot(dx, dz) > .15; if (moving) b.yaw = Math.atan2(dx, dz);
+      b.ph += dt * (moving || f.sit <= 0 ? 30 : 0);
+      if (hide) { sb.b.setMatrixAt(id, ZERO); sb.w.setMatrixAt(id * 2, ZERO); sb.w.setMatrixAt(id * 2 + 1, ZERO); return; }
+      const hop = f.sit > 0 && !moving ? Math.max(0, Math.sin(t * 6 + i * 2)) * .04 : 0, flap = f.sit > 0 && !moving ? .05 : Math.sin(b.ph) * 1.0;
+      E.set(f.sit > 0 ? 0 : -.15, b.yaw, 0); Q.setFromEuler(E); V.set(b.x, b.y + hop, b.z); Sv.setScalar(1); M.compose(V, Q, Sv); sb.b.setMatrixAt(id, M);
+      for (const s of [-1, 1]) { E.set(0, s < 0 ? Math.PI : 0, s * flap); R.makeRotationFromEuler(E); T.makeTranslation(0, .03, 0); P.multiplyMatrices(M, T).multiply(R); sb.w.setMatrixAt(id * 2 + (s > 0 ? 1 : 0), P); }
+    });
+  });
+  sb.b.instanceMatrix.needsUpdate = sb.w.instanceMatrix.needsUpdate = true;
+}
 // ------------------------------------------------------------------ chiens et chats
 let dogs = null, cats = null, pet = null, petT = 0, barkT = 0;
 const STORE = 'lzs-chien';
 function loadPet() { try { return JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { return null; } }
 function savePet(v) { try { localStorage.setItem(STORE, JSON.stringify(v)); } catch (e) {} }
+// v57 : les animaux vivent dans les parcs, les jardins et les ruelles, jamais sur la chaussée des voitures
+let carCells = null;
+function carRoads() {
+  if (carCells) return carCells; carCells = new Set();
+  for (const r of W.roads) if (r.car) for (let i = 1; i < r.p.length; i++) { const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L)), R = r.w / 2 + .4;
+    for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; for (let dx = -R; dx <= R; dx += 1) for (let dz = -R; dz <= R; dz += 1) if (dx * dx + dz * dz <= R * R) carCells.add(Math.floor(x + dx) + ',' + Math.floor(z + dz)); } }
+  return carCells;
+}
+const inLausanne = () => A.pl.y < 300 && !A.inside();
+const onCarRoad = (x, z) => inLausanne() && carRoads().has(Math.floor(x) + ',' + Math.floor(z));
+let lanes = null; // points des ruelles et chemins piétons (sans voitures)
+function lanePts() { if (lanes) return lanes; lanes = []; for (const r of W.roads) if (!r.car) for (let i = 1; i < r.p.length; i++) { const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 4)); for (let k = 0; k <= n; k++) lanes.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); } return lanes; }
+function parkCellsNear(x, z, d0, d1) { const out = []; for (const P of PARKS57.list) { if (Math.hypot(P.cx - x, P.cz - z) > d1 + 60) continue; for (const k of P.cells) { const [i, j] = k.split(',').map(Number), cx = (i + .5) * 2, cz = (j + .5) * 2, d = Math.hypot(cx - x, cz - z); if (d >= d0 && d <= d1) out.push([cx, cz]); } } return out; }
+function quietSpot(x, z, d0, d1) {
+  if (inLausanne()) {
+    const pool = Math.random() < .6 ? parkCellsNear(x, z, d0, d1) : lanePts().filter(([a, b]) => { const d = Math.hypot(a - x, b - z); return d >= d0 && d <= d1; });
+    for (let k = 0; k < 6 && pool.length; k++) { const [a, b] = pool[Math.floor(Math.random() * pool.length)], qx = a + rnd(-.8, .8), qz = b + rnd(-.8, .8), y = groundAt(qx, qz); if (!onCarRoad(qx, qz) && !solidAt(qx, qz, y + .4)) return { x: qx, z: qz, y }; }
+  }
+  for (let k = 0; k < 10; k++) { const ang = rnd(0, 6.28), d = rnd(d0, d1), q = A.snapToWalk(x + Math.sin(ang) * d, z + Math.cos(ang) * d), qx = q.x + rnd(-1, 1), qz = q.z + rnd(-1, 1), y = groundAt(qx, qz, (q.y ?? 0) + 2);
+    if (solidAt(qx, qz, y + .4) || onCarRoad(qx, qz)) continue; return { x: qx, z: qz, y }; }
+  return null;
+}
 function spawnAt(a, near) {
-  const p = A.pl;
-  for (let k = 0; k < 8; k++) { const ang = rnd(0, 6.28), d = near ? rnd(8, 40) : rnd(45, 110), q = A.snapToWalk(p.x + Math.sin(ang) * d, p.z + Math.cos(ang) * d);
-    const x = q.x + rnd(-1, 1), z = q.z + rnd(-1, 1), y = groundAt(x, z, (q.y ?? 0) + 2); if (solidAt(x, z, y + .4)) continue; a.x = x; a.z = z; a.y = y; break; }
+  const p = A.pl, q = quietSpot(p.x, p.z, near ? 8 : 45, near ? 40 : 110);
+  if (q) { a.x = q.x; a.z = q.z; a.y = q.y; }
   a.tx = a.x; a.tz = a.z; a.wait = rnd(0, 3); a.vis = true;
 }
 function newAnimal(sp, i) {
@@ -110,7 +175,7 @@ function stepTo(a, tx, tz, spd, dt, sp) {
   const want = Math.atan2(dx, dz); let dy = want - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.yaw += dy * Math.min(1, dt * 7);
   a.spd += (spd - a.spd) * Math.min(1, dt * 4);
   const nx = a.x + Math.sin(a.yaw) * a.spd * dt, nz = a.z + Math.cos(a.yaw) * a.spd * dt, ny = groundAt(nx, nz, a.y + 1);
-  if (ny - a.y > .6 || solidAt(nx, nz, ny + .3)) { a.wait = .3; a.tx = a.x + rnd(-6, 6); a.tz = a.z + rnd(-6, 6); return true; }
+  if (ny - a.y > .6 || solidAt(nx, nz, ny + .3) || (!a.adopted && onCarRoad(nx, nz) && !onCarRoad(a.x, a.z))) { a.wait = .3; a.tx = a.x + rnd(-6, 6); a.tz = a.z + rnd(-6, 6); return true; }
   a.x = nx; a.z = nz; a.y += (ny - a.y) * Math.min(1, dt * 12); a.ph += a.spd * dt * (sp === cats ? 9 : 7);
   return false;
 }
@@ -138,7 +203,8 @@ function animalTick(sp, dt, hide) {
     if (a.mood > 0) a.mood -= dt;
     if (a.wait > 0) { a.wait -= dt; a.spd = Math.max(0, a.spd - dt * 5); a.sit = !isDog && a.wait > 1.5; continue; }
     const arrived = stepTo(a, a.tx, a.tz, a.run > 0 ? d.run : d.walk, dt, sp); if (a.run > 0) a.run -= dt;
-    if (arrived) { a.wait = rnd(1, isDog ? 4 : 7); const q = A.snapToWalk(a.x + rnd(-14, 14), a.z + rnd(-14, 14)); a.tx = q.x + rnd(-1, 1); a.tz = q.z + rnd(-1, 1); }
+    if (arrived) { a.wait = rnd(1, isDog ? 4 : 7); const q = quietSpot(a.x, a.z, 3, 16); if (q) { a.tx = q.x; a.tz = q.z; } else { a.tx = a.x + rnd(-3, 3); a.tz = a.z + rnd(-3, 3); } }
+    if (onCarRoad(a.x, a.z) && !a.adopted) { const q = quietSpot(a.x, a.z, 2, 12); if (q) { a.tx = q.x; a.tz = q.z; a.run = 1.5; } } // perdu sur la route : il rejoint le trottoir
   }
 }
 function interact() {
@@ -191,9 +257,9 @@ function mergeTree() { // cyprès : tronc + flèche sombre, couleurs par sommet
 export function initVivant(api) {
   A = api;
   try { VIV.plants = gardens(); } catch (e) { console.warn('jardins', e); }
-  dogs = species(DOG, 9); cats = species(CAT, 7); pigeons(4, 14);
-  for (let i = 0; i < 9; i++) dogs.list.push(newAnimal(dogs, i));
-  for (let i = 0; i < 7; i++) cats.list.push(newAnimal(cats, i));
+  dogs = species(DOG, 14); cats = species(CAT, 14); pigeons(6, 14); songbirds(7, 9);
+  for (let i = 0; i < 14; i++) dogs.list.push(newAnimal(dogs, i));
+  for (let i = 0; i < 14; i++) cats.list.push(newAnimal(cats, i));
   const sp = loadPet(); if (sp) { const a = dogs.list[0]; a.name = sp.name; a.col = sp.col; a.s = sp.s || 1; a.adopted = true; pet = a; }
   colorize(dogs); colorize(cats); ready = true;
 }
@@ -202,7 +268,7 @@ export function vivantTick(dt) {
   if (!ready || !A) return;
   const p = A.pl, t = performance.now() / 1000, hide = A.inside() || p.y > 300;
   if (!placed && !hide) { placed = true; dogs.list.forEach((a, i) => { spawnAt(a, i < 3); if (a.adopted) { a.x = p.x - 2; a.z = p.z - 2; a.y = groundAt(a.x, a.z, p.y + 1); } }); cats.list.forEach((a, i) => spawnAt(a, i < 2)); pig.flocks.forEach((f, i) => placeFlock(f, i === 0)); }
-  animalTick(dogs, dt, hide); animalTick(cats, dt, hide); pose(dogs); pose(cats); pigeonTick(dt, t, hide);
+  animalTick(dogs, dt, hide); animalTick(cats, dt, hide); pose(dogs); pose(cats); pigeonTick(dt, t, hide); birdTick(dt, t, hide);
   if (!hide) interact();
   // un aboiement de temps en temps quand un chien t'a vu
   barkT -= dt; if (barkT < 0 && !hide) { barkT = rnd(14, 30); const d = dogs.list.find(a => !a.adopted && Math.hypot(a.x - p.x, a.z - p.z) < 10); if (d) A.toast('🐕 « Ouaf ! » ' + d.name + ' veut jouer'); }
@@ -211,4 +277,4 @@ export function vivantMini(dot) {
   if (!ready) return;
   if (pet) dot(pet.x, pet.z, '#ffd36a', 3.2);
 }
-export const VIV = { plants: 0, get dogs() { return dogs; }, get cats() { return cats; }, get pig() { return pig; }, get pet() { return pet; } };
+export const VIV = { get birds() { return sb; }, onCarRoad: (x, z) => onCarRoad(x, z), plants: 0, get dogs() { return dogs; }, get cats() { return cats; }, get pig() { return pig; }, get pet() { return pet; } };
