@@ -156,20 +156,24 @@ function signTex(txt, col) {
   x.font = '600 44px Barlow Condensed, sans-serif'; x.fillStyle = '#efe6d6'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 256, 60);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+// Construire uniquement à la première visite : évite les meubles et PNJ au démarrage.
+function ensureRoom(R) {
+  if (R.ready) return;
+    // salle fermée (faces intérieures)
+    const room = new THREE.Mesh(new THREE.BoxGeometry(R.hw * 2, R.H, R.hd * 2), [mat(R.wall), mat(R.wall), mat(R.ceil, { ei: .2 }), mat(R.floor, { r: .55, ei: .22 }), mat(R.wall), mat(R.wall)]);
+    room.material.forEach(m => { m.side = THREE.BackSide; }); room.position.y = R.H / 2; R.g.add(room);
+    box(R, R.hw * 2, .12, .06, 0x2a2018, 0, 0, -R.hd + .03); box(R, .06, .12, R.hd * 2, 0x2a2018, -R.hw + .03, 0, 0); box(R, .06, .12, R.hd * 2, 0x2a2018, R.hw - .03, 0, 0); // plinthes
+    // porte de sortie (paroi +z) et panneau
+    box(R, 1.1, 2.2, .08, 0x4a2e1c, 0, 0, R.hd - .05); box(R, .5, .16, .04, 0x2aff7a, 0, 2.45, R.hd - .1, { e: 0x2aff7a, ei: 2, tm: false });
+    R.build(R);
+    R.g.position.set(R.x, R.fy, R.z); R.g.visible = false; scene.add(R.g); R.ready = true;
+}
 export function buildInteriors(api) {
   A = api;
   for (const D of DEFS) {
     const ref = D.pos || PL[D.at]; if (!ref) continue;
     const door = findDoor(ref, D.r); if (!door) continue;
     const R = { ...D, ...door, H: 3.2, g: new THREE.Group(), solids: [], npcs: [], fy: door.y - DEPTH };
-    // salle fermée (faces intérieures)
-    const room = new THREE.Mesh(new THREE.BoxGeometry(R.hw * 2, R.H, R.hd * 2), [mat(D.wall), mat(D.wall), mat(D.ceil, { ei: .2 }), mat(D.floor, { r: .55, ei: .22 }), mat(D.wall), mat(D.wall)]);
-    room.material.forEach(m => { m.side = THREE.BackSide; }); room.position.y = R.H / 2; R.g.add(room);
-    box(R, R.hw * 2, .12, .06, 0x2a2018, 0, 0, -R.hd + .03); box(R, .06, .12, R.hd * 2, 0x2a2018, -R.hw + .03, 0, 0); box(R, .06, .12, R.hd * 2, 0x2a2018, R.hw - .03, 0, 0); // plinthes
-    // porte de sortie (paroi +z) et panneau
-    box(R, 1.1, 2.2, .08, 0x4a2e1c, 0, 0, R.hd - .05); box(R, .5, .16, .04, 0x2aff7a, 0, 2.45, R.hd - .1, { e: 0x2aff7a, ei: 2, tm: false });
-    D.build(R);
-    R.g.position.set(R.x, R.fy, R.z); R.g.visible = false; scene.add(R.g);
     // extérieur : encadrement de porte, enseigne, anneau au sol
     const out = new THREE.Group(), ang = Math.atan2(door.nx, door.nz);
     const fr = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.5, .14), mat(0x2a1e16, { ei: .1 })); fr.position.set(door.wx + door.nx * .05, door.y + 1.25, door.wz + door.nz * .05); fr.rotation.y = ang; out.add(fr);
@@ -179,13 +183,23 @@ export function buildInteriors(api) {
     scene.add(out); R.out = out;
     INT.list.push(R);
   }
-  A.mapLayer && A.mapLayer((c, P) => { for (const R of INT.list) if (R.rob) { const [x, y] = P(R.x, R.z); c.fillStyle = R.rob === 'bank' ? '#3aa86a' : '#e9b44c'; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.rect(x - 6, y - 6, 12, 12); c.fill(); c.stroke(); c.fillStyle = '#111'; c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; c.fillText(R.rob === 'bank' ? '$' : 'É', x, y + 3.5); } });
+  A.mapLayer && A.mapLayer((c, P) => { for (const R of INT.list) { const [x, y] = P(R.x, R.z); c.fillStyle = R.rob === 'bank' ? '#3aa86a' : '#e9b44c'; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.rect(x - 6, y - 6, 12, 12); c.fill(); c.stroke(); c.fillStyle = '#111'; c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; c.fillText(R.rob === 'bank' ? ', x, y + 3.5); } });
   return INT.list.length;
 }
 
 // ------------------------------------------------------------------ entrée / sortie
-function fade(cb) { const f = $('fade'); if (!f) { cb(); return; } f.classList.add('on'); setTimeout(() => { cb(); setTimeout(() => f.classList.remove('on'), 60); }, 260); }
+let transitioning = false;
+function fade(cb) {
+  if (transitioning) return;
+  transitioning = true;
+  const f = $('fade');
+  const finish = () => { try { cb(); } finally { if (f) f.classList.remove('on'); transitioning = false; } };
+  if (!f) { finish(); return; }
+  f.classList.add('on'); setTimeout(finish, 260);
+}
 function enter(R) {
+  if (transitioning || INT.cur || A.pl.car) return;
+  try { ensureRoom(R); } catch (err) { console.error('Interior build', R.id, err); A.toast('Intérieur indisponible', true); return; }
   if (WANTED.level) { A.toast('Impossible d’entrer avec la Garde Lémanique aux trousses', true); return; }
   if (R.needDone && !S.mission.done.includes(R.needDone)) { A.toast('Fermé. Le Notaire ne reçoit que ceux qu’il connaît.', true); return; }
   fade(() => {
@@ -196,7 +210,102 @@ function enter(R) {
   });
 }
 function leave() {
-  const R = INT.cur; if (!R) return;
+  const R = INT.cur; if (!R || transitioning) return;
+  if (ROB && ROB.R === R) { ROB = null; A.timer(null); addWanted(1, 'braquage raté'); A.toast('Braquage abandonné : le caissier a appuyé sur l’alarme', true); }
+  const guards = R.alarm; R.alarm = false;
+  fade(() => {
+    INT.cur = null; W.inside = null; R.g.visible = false; R.out.visible = true;
+    const p = A.pl; p.saveAt = null; p.x = R.x + R.nx * .6; p.z = R.z + R.nz * .6; p.y = terrainH(p.x, p.z); p.vy = 0; if (p.hm) p.hm.g.position.set(p.x, p.y, p.z); A.setYaw && A.setYaw(Math.atan2(R.nx, R.nz) + Math.PI);
+    if (guards) spawnGuards(R);
+  });
+}
+// ------------------------------------------------------------------ V20 : braquages (banques, épiceries)
+let ROB = null;
+const robState = () => { S.x = S.x || {}; return S.x.rob = S.x.rob || {}; };
+const COOL = { bank: 15 * 60e3, shop: 6 * 60e3 };
+export const ROBBERY = { get cur() { return ROB; } };
+function armed() { const w = curWeapon(); return !!w && !w.melee; }
+function startRob(R) {
+  const last = robState()[R.id] || 0, left = COOL[R.rob] - (Date.now() - last);
+  if (left > 0) { A.toast('La caisse est vide : reviens dans ' + Math.ceil(left / 60e3) + ' min', true); return; }
+  ROB = { R, t: 0, need: R.rob === 'bank' ? 14 : 7 };
+  for (const n of R.npcs) n.anim = 'hands_up';
+  A.toast(R.rob === 'bank' ? 'Braquage ! Garde les guichetiers en joue pendant qu’ils remplissent le sac' : 'Braquage ! Le caissier vide la caisse', true);
+  if (R.rob === 'bank') addWanted(1, 'alarme silencieuse');
+}
+function robTick(dt, R) {
+  const p = A.pl, [ax, az] = R.actAt;
+  if (Math.hypot(p.x - (R.x + ax), p.z - (R.z + az)) > 3.2) { A.hint('Reste près du comptoir !'); ROB.t = Math.max(0, ROB.t - dt * .5); }
+  else { ROB.t += dt; A.hint((R.rob === 'bank' ? 'Les guichetiers remplissent le sac' : 'Le caissier vide la caisse') + ' · ' + Math.round(ROB.t / ROB.need * 100) + ' %'); }
+  A.timer(Math.max(0, ROB.need - ROB.t));
+  if (ROB.t >= ROB.need) {
+    const loot = R.rob === 'bank' ? 900 + (Math.random() * 900 | 0) : 120 + (Math.random() * 160 | 0);
+    addMoney(loot, 'Braquage · ' + R.name); robState()[R.id] = Date.now(); ROB = null; A.timer(null);
+    addWanted(R.rob === 'bank' ? 3 : 2, 'braquage');
+    if (R.rob === 'bank') R.alarm = true;
+    A.toast('Butin : ' + loot + ' CHF · ' + (R.rob === 'bank' ? 'des vigiles armés t’attendent dehors !' : 'file avant la Garde Lémanique !'), true);
+    save(A.pl);
+  }
+}
+function spawnGuards(R) {
+  const hs = [];
+  for (let k = 0; k < 4; k++) { const a = k / 4 * 6.28 + .4, q = A.snapToWalk(R.x + R.nx * 14 + Math.sin(a) * 9, R.z + R.nz * 14 + Math.cos(a) * 9);
+    hs.push(makeHostile(q.x, terrainH(q.x, q.z), q.z, 0x2a3a5a, { gang: 'rob', alert: true, look: { skin: k % 5, hair: 3, hairCol: 0, beard: 0, build: 2, outfit: 6, shoes: 0, watch: false, chain: false } })); }
+  A.toast('Vigiles de la banque : ils ouvrent le feu !', true); A.alert && A.alert('⚠ WARNING', 'Les vigiles de la banque t’attendent dehors · 4 hommes');
+  setTimeout(() => hs.forEach(h => { if (HOSTILES.includes(h)) removeHostile(h); }), 90e3);
+}
+export const insideNow = () => !!INT.cur;
+export function updateInteriors(dt) {
+  if (!A || S.state !== 'play' || transitioning) return;
+  const p = A.pl, R = INT.cur;
+  if (!R) {
+    if (p.car) return;
+    for (const o of INT.list) if (Math.hypot(p.x - o.x, p.z - o.z) < 1.4 && Math.abs(p.y - o.y) < 2) { A.prompt('<b>E</b> entrer · ' + o.name, () => enter(o)); return; }
+    return;
+  }
+  // garde le joueur dans la salle, hors des meubles
+  const lx = p.x - R.x, lz = p.z - R.z;
+  p.x = R.x + Math.max(-R.hw + .4, Math.min(R.hw - .4, lx)); p.z = R.z + Math.max(-R.hd + .4, Math.min(R.hd - .4, lz));
+  for (const [a, b, c, d] of W.inside.solids) if (p.x > a && p.x < b && p.z > c && p.z < d) { const dl = [p.x - a, b - p.x, p.z - c, d - p.z], m = Math.min(...dl); if (m === dl[0]) p.x = a; else if (m === dl[1]) p.x = b; else if (m === dl[2]) p.z = c; else p.z = d; }
+  for (const n of R.npcs) animate(n.hm, n.anim, dt);
+  if (Math.hypot(p.x - R.x, p.z - (R.z + R.hd - .6)) < 1.3) { A.prompt('<b>E</b> sortir', leave); return; }
+  if (ROB && ROB.R === R) { robTick(dt, R); return; }
+  const [ax, az] = R.actAt;
+  if (Math.hypot(p.x - (R.x + ax), p.z - (R.z + az)) < 1.6) {
+    const ac = R.act;
+    if (R.rob && armed()) { A.prompt('<b>E</b> braquer ' + R.name, () => startRob(R)); return; }
+    A.prompt('<b>E</b> ' + ac.txt, () => { if (S.money < ac.cost) { A.toast('Pas assez d’argent', true); return; } if (ac.cost) addMoney(-ac.cost, R.name); A.toast(ac.run()); });
+  }
+}
+window.__LZI = INT; // accès pour les tests navigateur
+ : R.name.includes('Kiosque') ? 'K' : R.rob ? 'É' : R.id === 'planque' ? '⌂' : '•', x, y + 3.5); } });
+  return INT.list.length;
+}
+
+// ------------------------------------------------------------------ entrée / sortie
+let transitioning = false;
+function fade(cb) {
+  if (transitioning) return;
+  transitioning = true;
+  const f = $('fade');
+  const finish = () => { try { cb(); } finally { if (f) f.classList.remove('on'); transitioning = false; } };
+  if (!f) { finish(); return; }
+  f.classList.add('on'); setTimeout(finish, 260);
+}
+function enter(R) {
+  if (transitioning || INT.cur || A.pl.car) return;
+  try { ensureRoom(R); } catch (err) { console.error('Interior build', R.id, err); A.toast('Intérieur indisponible', true); return; }
+  if (WANTED.level) { A.toast('Impossible d’entrer avec la Garde Lémanique aux trousses', true); return; }
+  if (R.needDone && !S.mission.done.includes(R.needDone)) { A.toast('Fermé. Le Notaire ne reçoit que ceux qu’il connaît.', true); return; }
+  fade(() => {
+    INT.cur = R; W.inside = { x: R.x, z: R.z, y: R.fy, hw: R.hw, hd: R.hd, solids: R.solids.map(([a, b, c, d]) => [a + R.x, b + R.x, c + R.z, d + R.z]) };
+    R.g.visible = true; R.out.visible = false;
+    const p = A.pl; p.saveAt = { x: R.x, z: R.z }; p.x = R.x; p.z = R.z + R.hd - 1.4; p.y = R.fy; p.vy = 0; if (p.hm) p.hm.g.position.set(p.x, p.y, p.z); A.setYaw && A.setYaw(0);
+    A.toast(R.name);
+  });
+}
+function leave() {
+  const R = INT.cur; if (!R || transitioning) return;
   if (ROB && ROB.R === R) { ROB = null; A.timer(null); addWanted(1, 'braquage raté'); A.toast('Braquage abandonné : le caissier a appuyé sur l’alarme', true); }
   const guards = R.alarm; R.alarm = false;
   fade(() => {
@@ -242,7 +351,7 @@ function spawnGuards(R) {
 }
 export const insideNow = () => !!INT.cur;
 export function updateInteriors(dt) {
-  if (!A || S.state !== 'play') return;
+  if (!A || S.state !== 'play' || transitioning) return;
   const p = A.pl, R = INT.cur;
   if (!R) {
     if (p.car) return;
