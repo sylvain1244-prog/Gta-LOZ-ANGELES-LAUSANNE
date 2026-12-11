@@ -1,0 +1,36 @@
+name: Import verified Atlas V56
+on:
+  push:
+    branches: [atlas-v56]
+    paths: ['.github/workflows/import-atlas-v56.yml']
+permissions:
+  contents: write
+concurrency:
+  group: atlas-v56-import
+  cancel-in-progress: false
+jobs:
+  import-v56:
+    if: github.repository == 'sylvain1244-prog/Gta-LOZ-ANGELES-LAUSANNE' && github.ref == 'refs/heads/atlas-v56'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Fetch, verify, and commit only the atlas-v56 branch
+        shell: bash
+        env:
+          GH_STEP_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin https://github.com/sylvain1244-prog/Gta-LOZ-ANGELES-LAUSANNE.git
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_STEP_TOKEN" | base64 -w0)"
+          export GIT_CONFIG_VALUE_0
+          git fetch --no-tags --depth=1 origin refs/heads/atlas-v56
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git checkout -b atlas-v56 FETCH_HEAD
+          env -u GH_STEP_TOKEN -u GIT_CONFIG_VALUE_0 -u GIT_CONFIG_KEY_0 -u GIT_CONFIG_COUNT python3 importer-public-v56.py
+          python3 verifier_v56.py
+          git rm -- .github/workflows/import-atlas-v56.yml importer-public-v56.py
+          git add -f -- dist
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import exact published Loz Angeles V56 runtime'
+          git push origin HEAD:refs/heads/atlas-v56

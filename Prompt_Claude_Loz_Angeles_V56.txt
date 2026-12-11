@@ -1,0 +1,5 @@
+Reprends Loz’Angeles Super. La V56 Atlas fournie est la référence exacte (commit 8ba9ede9d36c3b2e60e35fb98d12fe0e6de882cd). Ton projet actuel reste intact : travaille dans une copie ou sur une nouvelle branche depuis la V56, jamais sur la branche principale.
+
+Commence par lire LISEZ-MOI.md. Vérifie l’intégrité et le démarrage de la V56 sans modifier le jeu. Si une fonction de ton ancienne version mérite d’être conservée, indique le conflit ou le fichier concerné : ne fusionne rien sans mon accord. Réponds en cinq lignes maximum : base vérifiée, démarrage, éventuel blocage, prochaine action. Arrête-toi là.
+
+Ensuite, traite une seule amélioration à la fois, uniquement sur ma demande. Ouvre seulement les modules utiles ; ne lis pas les GLB, textures, données en base64 ni les dépendances comme du texte. Teste le parcours concerné et donne-moi un diff ciblé, pas le code entier. Ne change pas les sauvegardes, les accès et sorties, les contrôles tactiles ni les décors Têtard Studio sans demande explicite. Ne publie rien.
