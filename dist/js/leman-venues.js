@@ -1,0 +1,292 @@
+import { prepareMobiverse } from './mobiverse.js';
+import {pactPrice,pactPrize} from './family-pacts.js';
+import {THREE} from './core.js';
+import {INT,IH,addInterior,addInteriorDef} from './interiors.js';
+import {shopDoor} from './shops-riviera.js';
+import {S,addMoney} from './game.js';
+import {supState} from './powers.js';
+
+import { buildVisitResidence, VISIT_HOME_SIZE } from './appart.js';
+
+const LOCALES={
+ lausanne:['Lausanne','Grand Casino du Flon','flon','stf',0x482754,0xc78de6,250,5000,'blackjack','Syndicat du Flon','Le jeton sans numéro','L’informateur cherche le signe gravé au revers du jeton. Quel symbole t’a donné la réception ?', ['Une comète','Une rose','Une ancre'],0,'Protège l’informateur','Négocie son silence'],
+ vevey:['Vevey','Salon d’Argent','grand_place','st_martin',0x254743,0x8fe1ba,500,8500,'roulette','Cartel d’Ouchy','Le registre des Rives','Une seule couverture appartient au registre du lac. Quel symbole annonces-tu ?', ['Deux lunes','Une clé','Une ancre'],2,'Remets le registre au témoin','Garde le registre comme levier'],
+ montreux:['Montreux','Palace Royal Casino','marche','grand_rue',0x63263d,0xf3cd7e,1000,15000,'tournoi','Nocturnes du Lac','Le dernier invité','Le gala tourne court. Quel emblème était brodé sur l’invitation originale ?', ['Une rose','Une comète','Une tour'],0,'Fais sortir les invités','Prends le dessus sur les rivaux'],
+ villeneuve:['Villeneuve','Casino du Bout du Lac','port','grand_rue',0x39445c,0x8dcff4,1500,25000,'machine','Brigade Lémanique','Le verrou de l’Est','Le seul badge authentique rappelle l’ancien fort. Quel emblème avait-on noté ?', ['Une clé','Une tour','Deux lunes'],1,'Sécurise le salon','Revendique le contrôle du salon']
+};
+export const CASINOS=Object.entries(LOCALES).map(([city,[label,name,anchor,homeAnchor,wall,accent,min,jackpot,game,faction,quest,question,answers,correct,hero,villain]])=>({city,label,name,anchor,homeAnchor,wall,accent,min,jackpot,game,faction,quest,question,answers,correct,hero,villain,id:'casino_'+city}));
+export const HOMES={
+ lausanne:['Penthouse des Arcades',14000],vevey:['Appartement des Rives',12000],
+ montreux:['Terrasse du Palace',16500],villeneuve:['Maison des Vignes',9500]
+};
+const OUTCOMES={
+ lausanne:['L’informateur quitte le Flon sain et sauf. Son témoignage met fin au marché du salon VIP.','L’informateur garde son secret. Le Syndicat te doit une faveur, mais ne te fera plus confiance.'],
+ vevey:['Le registre quitte le salon avec la personne qui saura l’ouvrir devant témoins.','Le Salon d’Argent ferme ses portes. Le registre reste une pièce de ton dossier.'],
+ montreux:['Les invités sortent sur les quais. Le gala se termine sans la confrontation prévue.','Les rivaux quittent le Palace. Ta réputation fait le tour du vestiaire.'],
+ villeneuve:['Le salon repasse sous contrôle. Le dernier témoin peut reprendre la route des vignes.','Le salon se range derrière toi. Un nouveau symbole apparaît sur la table du fond.']
+};
+const GAMES={blackjack:'Blackjack',roulette:'Roulette',tournoi:'Tournoi à trois manches',machine:'Machine à symboles'};
+const fmt=n=>n.toLocaleString('fr-CH');
+const initial=()=>({tokens:12000,quests:{},homes:{}});
+export function venuesState(s=S){return s.venues??=initial();}
+function tx(s,save,run){
+ const prev=s.venues?JSON.stringify(s.venues):null, money=s.money, ledger=s.ledger.length, karma=s.sup?.karma;
+ const result=run(venuesState(s));
+ if(!result.changed)return result;
+ if(save())return result;
+ s.venues=prev?JSON.parse(prev):null;s.money=money;s.ledger.length=ledger;if(s.sup)s.sup.karma=karma;
+ return {message:'Sauvegarde indisponible. Aucun débit ni changement enregistré.'};
+}
+export function buyHome(s,city,save,charge){
+ if(!HOMES[city])return {message:'Logement indisponible.'};
+ const [name,base]=HOMES[city],price=pactPrice(s,'property',base);
+ return tx(s,save,v=>{
+  if(v.homes[city])return {message:'Ce logement est déjà à toi.'};
+  if(!Number.isFinite(s.money)||s.money<price)return {message:'Solde insuffisant : '+fmt(price)+' CHF fictifs.'};
+  charge(-price,'Achat · '+name);v.homes[city]=true;return {changed:true,message:'Clés reçues · '+name};
+ });
+}
+export function moveQuest(s,c,stage,save,charge){
+ return tx(s,save,v=>{
+  const q=v.quests[c.city];
+  if(stage==='clue'&&!q){v.quests[c.city]='clue';return {changed:true,message:'Indice noté : '+c.answers[c.correct].toLowerCase()+'.'};}
+  if(!['hero','villain'].includes(stage)||q!=='clue')return {message:'Aucune modification.'};
+  v.quests[c.city]=stage;charge(stage==='hero'?360:pactPrize(s,'night',420),c.quest);
+  if(s.sup)s.sup.karma=Math.max(-100,Math.min(100,(s.sup.karma||0)+(stage==='hero'?5:-5)));
+  return {changed:true,message:(stage==='hero'?'Voie Héros':'Voie Vilain')+' terminée · '+c.quest};
+ });
+}
+export function wager(s,c,bet,payout,save,prepaid=false){
+ if(!Number.isSafeInteger(bet)||bet!==c.min||!Number.isSafeInteger(payout)||payout<0||payout>c.jackpot)return {message:'Tour invalide.'};
+ return tx(s,save,v=>{
+  if(!prepaid&&v.tokens<bet)return {message:'Pas assez de jetons fictifs.'};
+  v.tokens=v.tokens-(prepaid?0:bet)+payout;return {changed:true,message:payout>bet?'Gain net : '+fmt(payout-bet)+' jetons.':payout===bet?'Mise rendue.':'Mise perdue : '+fmt(bet)+' jetons.'};
+ });
+}
+const draw=(r=Math.random)=>Math.floor(r()*13)+1;
+const card=n=>({1:'A',11:'V',12:'D',13:'R'}[n]||String(n));
+export function total(cards){let n=cards.reduce((sum,a)=>sum+Math.min(a,10),0);return n+(cards.includes(1)&&n<=11?10:0);}
+const line=(A,c,txt,choices)=>A.say([{who:c.name,col:'#'+c.accent.toString(16),txt,choices}]);
+function play(A,c,game){
+ const m=c.min;
+ let prepaid=false,finished=false;
+ const result=(title,p)=>{
+  if(finished)return;
+  finished=true;
+  const o=wager(S,c,m,p,A.commitPosition,prepaid);
+  const room=INT.cur;if(room?.id===c.id)room.pulse=1.2;
+  line(A,c,title+' '+o.message+' Solde : '+fmt(venuesState().tokens)+' jetons.');
+ };
+ const ask=(t,choices)=>line(A,c,t,choices);
+ if(venuesState().tokens<m){
+  ask('Plus assez de jetons pour cette table. Recharge gratuite de 3 000 jetons de jeu, sans achat et sans valeur réelle.',[
+   {txt:'Recharger',fn:()=>A.toast(tx(S,A.commitPosition,v=>{if(v.tokens>=m)return {message:'Le solde suffit déjà.'};v.tokens+=3000;return {changed:true,message:'+3 000 jetons fictifs.'};}).message)}, {txt:'Retour',fn:()=>{}}]);return;
+ }
+ if(game==='blackjack'||game==='tournoi'){
+  const o=wager(S,c,m,0,A.commitPosition);
+  if(!o.changed){line(A,c,o.message);return;}
+  prepaid=true;if(INT.cur?.id===c.id)INT.cur.pulse=.65;
+ }
+ const bye={txt:prepaid?'Abandonner la mise':'Quitter',fn:()=>{finished=true;}};
+ if(game==='roulette'){
+  const red=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+  ask('Choisis une couleur. Le 0 ne paie sur aucune des deux.',[['Rouge',true],['Noir',false]].map(([label,k])=>({txt:label,fn:()=>{const n=Math.floor(Math.random()*37), col=n===0?'vert':red.includes(n)?'rouge':'noir';result('La bille s’arrête sur le '+n+' '+col+'.',n!==0&&red.includes(n)===k?2*m:0);}})).concat(bye));
+ }else if(game==='machine'){
+  const p=['Lune','Couronne','Lac','Étoile','Rose'];
+  ask('Trois symboles. Une paire rend la mise ; trois identiques donnent le jackpot.',[{txt:'Lancer les rouleaux',fn:()=>{
+   const a=Array.from({length:3},()=>Math.floor(Math.random()*p.length)),n=new Set(a).size;
+   result(a.map(i=>p[i]).join(' · ')+'.',n===1?c.jackpot:n===2?m:0);
+  }},bye]);
+ }else if(game==='tournoi'){
+  const styles=['Tempo','Précision','Audace'];let score=0,round=1;
+  const next=msg=>ask(msg+' Manche '+round+'/3. Choisis ta carte ; Tempo bat Audace, Audace bat Précision, Précision bat Tempo.',styles.map((n,i)=>({txt:n,fn:()=>{
+   const cpu=Math.floor(Math.random()*3);if((i-cpu+3)%3===1)score++;
+   const caption='Le rival joue '+styles[cpu]+'. '+score+' manche(s) gagnée(s).';
+   if(round++===3)result(caption,score===3?c.jackpot:score===2?2*m:score===1?m:0);else next(caption);
+  }})).concat(bye));next('');
+ }else{
+  const player=[draw(),draw()],dealer=[draw(),draw()];
+  function resolve(){
+   while(total(dealer)<17)dealer.push(draw());
+   const a=total(player),b=total(dealer);
+   result(a+' contre '+b+'.',a>21?0:b>21||a>b?2*m:a===b?m:0);
+  }
+  function turn(){
+   if(total(player)>=21){resolve();return;}
+   ask(player.map(card).join(' · ')+' = '+total(player)+'. Carte visible du croupier : '+card(dealer[0])+'.',[
+   {txt:'Tirer',fn:()=>{player.push(draw());turn();}},{txt:'Rester',fn:resolve},bye]);
+  }
+  turn();
+ }
+}
+function tableTalk(A,c,game){line(A,c,GAMES[game]+' · '+fmt(c.min)+' jetons fictifs par partie. Solde : '+fmt(venuesState().tokens)+'. '+(game==='blackjack'||game==='tournoi'?'La mise est engagée au début du tour. ':'')+'Sans argent réel, ni échange contre des CHF.',[
+ {txt:'Jouer',fn:()=>play(A,c,game)},{txt:'Retour',fn:()=>{}}]);}
+let currentAPI;
+function story(A,c){
+ const q=venuesState().quests[c.city];
+ if(q==='hero'||q==='villain'){line(A,c,c.quest+' · déjà réglée par la voie '+(q==='hero'?'Héros.':'Vilain.'));return;}
+ if(q!=='clue'){line(A,c,'Dossier : '+c.quest+' · '+c.faction+'. Lis la fiche du vestiaire près de l’entrée, puis reviens au salon VIP.');return;}
+ const isVillain=supState().align==='villain';
+ line(A,c,c.question,c.answers.map((answer,i)=>({txt:answer,fn:()=>{
+  if(i!==c.correct){line(A,c,'Ce n’est pas le bon symbole. Relis la fiche du vestiaire et reviens.');return;}
+  line(A,c,'Le témoin te reconnaît. À toi de décider de la suite.',[
+   {txt:isVillain?c.villain:c.hero,fn:()=>{
+     const r=moveQuest(S,c,isVillain?'villain':'hero',A.commitPosition,addMoney);
+     if(r.changed)line(A,c,OUTCOMES[c.city][Number(isVillain)]);
+     A.toast(r.message);
+    }},
+   {txt:'Ne rien décider maintenant',fn:()=>{}}
+  ]);
+ }})));
+}
+function decor(R,c){
+ const {box,cyl,lamp,plant,signTex,npc,LK}=IH, metal=0x22232b;
+ box(R,3.5,.035,10.3,c.wall,0,0,0);
+ box(R,6.4,.04,2.2,c.wall,0,0,-4.4);
+ const banner=new THREE.Mesh(new THREE.PlaneGeometry(5.6,1.2),new THREE.MeshBasicMaterial({map:signTex(c.name.toUpperCase()),toneMapped:false}));
+ banner.position.set(0,2.6,-R.hd+.075);R.g.add(banner);
+ const showpiece=new THREE.Group(), rings= c.game==='roulette'?2:1;
+ showpiece.position.set(0,.14,-5.40);R.g.add(showpiece);
+ for(let i=0;i<rings;i++){
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.31+i*.19,.026,8,28),new THREE.MeshBasicMaterial({color:c.accent,transparent:true,opacity:.76,toneMapped:false}));
+  ring.rotation.x=Math.PI/2;showpiece.add(ring);
+ }
+ for(let i=0;i<6;i++){
+  const t=i*Math.PI/3, chip=new THREE.Mesh(new THREE.BoxGeometry(.12,.05,.17),new THREE.MeshBasicMaterial({color:i%2?c.accent:0xf5ead6}));
+  chip.position.set(Math.cos(t)*.30,.10,Math.sin(t)*.30);chip.rotation.y=-t;showpiece.add(chip);
+ }
+ R.tick=dt=>{
+  R.pulse=Math.max(0,(R.pulse||0)-dt);
+  showpiece.rotation.y+=dt*(.62+R.pulse*9);
+  showpiece.position.y=1.27+Math.sin(performance.now()*.003)*.09+Math.min(1,R.pulse)*.19;
+ };
+ for(const side of [-1,1]){
+  for(let z=-5;z<=5;z+=2.5){
+   box(R,.10,.045,2.3,c.accent,side*1.75,.035,z);
+   box(R,.10,.055,2.34,c.accent,side*(R.hw-.18),3.14,z,{e:c.accent,ei:1.25});
+  }
+  for(const z of [-4.7,4.8]){lamp(R,side*4.5,z,R.H,c.accent);plant(R,side*6.2,z,.8);}
+  for(const z of [-2,1.2]){
+   box(R,2,.76,1.6,metal,side*4.3,0,z,{},true);
+   box(R,2.12,.13,1.72,side===1?c.wall:0x216345,side*4.3,.76,z);
+   for(let k=-1;k<=1;k++)cyl(R,.095,.045,c.accent,side*4.3+k*.21,.90,z-.12);
+  }
+ }
+ const barBase=box(R,3.1,1.05,.70,metal,0,0,-4.55,{},true);
+ const barTop=box(R,3.25,.12,.79,c.accent,0,1.05,-4.55);
+ if(c.city==='montreux'){
+  prepareMobiverse(R,'bar_grand_pont_3m_vert',0,0,-4.55,0,{old:[barBase,barTop]});
+  prepareMobiverse(R,'arriere_bar_grand_pont_3m',-2.57,0,-R.hd+.35,0,{foot:[1.73,.44]});
+  prepareMobiverse(R,'bibliotheque_veilleuse_ivoire_garnie',3.09,0,-R.hd+.36,0,{foot:[.99,.39]});
+  prepareMobiverse(R,'fauteuil_majordome_2p_champagne',4.85,0,3.92,Math.PI,{foot:[1.03,.65]});
+  prepareMobiverse(R,'table_ouchy_vert',4.85,0,2.86,0,{foot:[.77,.46]});
+  prepareMobiverse(R,'photophore',4.85,.42,2.86);
+  const fill=new THREE.PointLight(0xffdfac,3.1,8,1.65);fill.position.set(4.5,2.7,2.6);R.g.add(fill);
+ }else{
+  // Chaque casino garde ses jeux, ses PNJ et sa disposition. Un coin d'attente distinct devant.
+  const props={
+    lausanne:['banquette_module_flon','table_flon',.50,'lampe_cabaret'],
+    vevey:['fauteuil_majordome_1p_emeraude','table_ouchy_creme',.42,'lampe_bouillotte'],
+    villeneuve:['pouf_loge_bordeaux','table_ouchy_vert',.42,'lampe_cabaret'],
+  }[c.city];
+  if(props){
+    prepareMobiverse(R,props[0],4.9,0,4.86,Math.PI,{foot:[.75,.68]});
+    prepareMobiverse(R,props[1],4.9,0,3.70,0,{foot:[.79,.58]});
+    prepareMobiverse(R,props[3],4.9,props[2],3.70);
+  }
+ }
+ box(R,1,.78,.58,metal,-3.5,0,4.6,{},true);
+ try{npc(R,LK({outfit:2,hair:2}),0,-5.3,0,'idle');}catch{}
+ if(c.game==='machine')for(let i=0;i<3;i++){
+   box(R,.72,1.75,.60,metal,5.9,0,3+i*.82);
+   box(R,.06,.46,.47,c.accent,5.53,.95,3+i*.82,{e:c.accent,ei:1.1});
+ }
+ R.acts=[
+  {at:[-2.38,-2],txt:GAMES[c.game],run:()=>tableTalk(currentAPI,c,c.game)},
+  {at:[2.38,-2],txt:GAMES[c.game==='blackjack'?'roulette':'blackjack'],run:()=>tableTalk(currentAPI,c,c.game==='blackjack'?'roulette':'blackjack')},
+  {at:[0,-3.55],txt:'Salon VIP · '+c.quest,run:()=>story(currentAPI,c)},
+  {at:[2.50,-3.85],txt:'Souffle glacé · sculpture du salon',run:()=>{R.pulse=1.4;return 'Les jetons de la sculpture tournent dans le givre. Les tables et la caisse ne changent pas.';}},
+  {at:[-2.46,4.6],txt:'Lire la fiche du vestiaire',run:()=>{
+    const o=moveQuest(S,c,'clue',currentAPI.commitPosition,addMoney);
+    line(currentAPI,c,o.changed||venuesState().quests[c.city]?'Une note porte le symbole suivant : '+c.answers[c.correct].toLowerCase()+'.':'La note n’a pas été enregistrée. Réessaie.');
+  }}
+ ];
+}
+function residence(R,c){
+ const [name,base]=HOMES[c.city];
+ R.acts=[{at:[-2.3,2.05],txt:()=>venuesState().homes[c.city]?'Ton logement · '+name:'Visite · consulter le prix',run:()=>{
+  if(venuesState().homes[c.city]){line(currentAPI,c,'Ce logement est à toi. Tu peux y revenir depuis la carte.');return;}
+  const price=pactPrice(S,'property',base);
+  line(currentAPI,c,name+' · '+fmt(price)+' CHF de jeu. Aucun achat réel.',[
+   {txt:'Acheter · '+fmt(price)+' CHF',fn:()=>currentAPI.toast(buyHome(S,c.city,currentAPI.commitPosition,addMoney).message)},
+   {txt:'Continuer la visite',fn:()=>{}}
+  ]);
+ }}];
+}
+function medicalRoom(R,c,kind){
+ const {box,lamp,plant,npc,LK}=IH, isClinic=kind==='clinic';
+ for(const x of [-2.8,2.8]){lamp(R,x,-1,R.H,0xf2f7ff);plant(R,x,2.5,.65);}
+ box(R,2.9,.92,.74,0xe1e7df,0,0,-2,{},true);
+ box(R,3.04,.08,.82,0x427b72,0,.92,-2);
+ box(R,1.4,1.35,.27,0xdce8e6,-3.3,0,-2.95,{},true);
+ for(let i=0;i<4;i++)box(R,.15,.20,.17,[0xf3eccd,0x95cad3,0xdce3ee,0xfacaa1][i],-3.75+.30*i,1.36,-2.95);
+ if(isClinic){box(R,1.2,.62,1.85,0xc9eaf0,2.7,0,-2.3,{},true);box(R,1.16,.08,.37,0xf3faf7,2.7,.62,-2.9);}
+ try{npc(R,LK({outfit:1,hair:4}),0,-2.85,0,'idle');}catch{}
+ R.acts=[{at:[0,-1.02],txt:isClinic?'Passer à l’accueil':'Parler au pharmacien',run:()=>{
+  S.hp=100;return isClinic?'Tu reprends des forces au centre.':'Trousse de jeu utilisée · santé restaurée.';
+ }}];
+}
+const byZone={};
+const color=(c)=>'#'+c.wall.toString(16).padStart(6,'0');
+export function hallDirectory(zone='lausanne'){
+ return CASINOS.map(c=>{
+  const r=byZone[c.city]?.casino;
+  return {...c,local:zone===c.city&&r?{x:r.x,z:r.z}:null,inHall:INT.cur?.id===c.id};
+ });
+}
+export function openHallTable(zone){
+ const c=CASINOS.find(c=>c.city===zone&&INT.cur?.id===c.id);
+ if(!c)return false;tableTalk(currentAPI,c,c.game);return true;
+}
+function outside(R,c){
+ const to=new THREE.Group();to.position.set(R.wx+R.nx*.19,R.y,R.wz+R.nz*.19);to.rotation.y=Math.atan2(R.nx,R.nz);R.out.add(to);
+ const add=(w,h,d,y,x,z,col,glow=false)=>{
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),glow?new THREE.MeshBasicMaterial({color:col,toneMapped:false}):new THREE.MeshStandardMaterial({color:col,roughness:.55}));
+  m.position.set(x,y,z);to.add(m);
+ };
+ add(3.35,.14,1.05,2.62,0,.31,c.wall);
+ add(3.2,.055,.035,2.55,0,.84,c.accent,true);
+ for(const x of [-1.52,1.52])add(.065,1.9,.05,1.35,x,0,c.accent,true);
+}
+export function installLemanVenues(api,city,sc,places={}){
+ currentAPI=api;
+ const c=CASINOS.find(x=>x.city===city)||(city==='ouchy'?{city,label:'Ouchy',wall:0x31514d,accent:0x89c9ba}:null);
+ if(!c||byZone[city])return;
+ byZone[city]={};const claimed=[];
+ for(const kind of ['casino','home','pharmacy','clinic']){
+  const hall=kind==='casino', medical=kind==='pharmacy'||kind==='clinic';
+  if((city==='ouchy'&&!medical)||(city==='lausanne'&&kind==='pharmacy'))continue;
+  const id=hall?c.id:medical?kind+'_'+city:'residence_'+city;
+  const name=hall?c.name:medical?(kind==='clinic'?'Centre de soins · ':'Pharmacie · ')+c.label:HOMES[city][0];
+  const anchorKey=hall?c.anchor:kind==='home'?c.homeAnchor:city==='lausanne'?'cath':kind==='pharmacy'?c.homeAnchor:c.anchor;
+  const landmark=city==='ouchy'?(kind==='clinic'?[75,-95]:[-25,-95]):places[anchorKey]??places.gare, anchor=Array.isArray(landmark)?landmark:[landmark?.x,landmark?.z];
+  if(!anchor.every(Number.isFinite))continue;
+  const used=INT.list.filter(i=>Math.abs(i.y-(sc?.Y??0))<(sc?160:650));
+  let d=null;
+  if(sc){d=shopDoor(sc,anchor,used,claimed);if(!d)continue;claimed.push(d.b);}
+  addInteriorDef({id,name,zone:city,recall:true,hw:hall?7:4.2,hd:hall?6:4.35,H:hall?3.75:3.1,wall:c.wall,floor:hall?0x302832:0x9b8265,ceil:0x8e8179,
+   poi:medical?(kind==='clinic'?'🏥':'💊'):null,
+   ...(kind==='home'?{...VISIT_HOME_SIZE,customRoom:true,entryOffset:2.5,prepare:R=>buildVisitResidence(R,city)}:{}),
+   build:R=>hall?decor(R,c):medical?medicalRoom(R,c,kind):residence(R,c)});
+  const R=addInterior(id,d,{x:anchor[0],z:anchor[1]},hall?110:125);
+  if(!R)continue;
+  if(sc)sc.g.add(R.out);
+  if(hall)outside(R,c);
+  byZone[city][kind]=R;
+  if(sc?.map)sc.map.icons.push({id,x:R.x,z:R.z,t:hall?'♦':R.poi||'🔑',col:color(c),name,big:true});
+ }
+}
+export function liveVenueIcons(zone){
+ const v=byZone[zone];if(!v)return [];
+ return Object.entries(v).map(([kind,R])=>({id:R.id,x:R.x,z:R.z,name:R.name,t:kind==='casino'?'♦':R.poi||(venuesState().homes[zone]?'🏠':'🔑'),col:kind==='casino'?'#824791':'#976435',big:true}));
+}

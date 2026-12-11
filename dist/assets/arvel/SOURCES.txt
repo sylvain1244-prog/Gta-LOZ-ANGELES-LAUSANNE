@@ -1,0 +1,6 @@
+Villeneuve · Quartier des Tours. Terrain maps resized and contrast-calibrated for this game.
+ambientCG (all CC0): Asphalt 012, https://ambientcg.com/view?id=Asphalt012
+Paving Stones 151, https://ambientcg.com/view?id=PavingStones151
+Painted Plaster 001, https://ambientcg.com/view?id=PaintedPlaster001
+Poly Haven (all CC0): Tree Small 02 (branch diffuse, leaves diffuse and alpha only; original model not included), https://polyhaven.com/a/tree_small_02
+Clay Roof Tiles (base color), https://polyhaven.com/a/clay_roof_tiles

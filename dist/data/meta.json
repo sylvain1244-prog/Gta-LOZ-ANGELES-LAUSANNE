@@ -1,0 +1,14 @@
+{
+ "E0": 2538150.0,
+ "N0": 1152600.0,
+ "H0": 450.0,
+ "play": 250.0,
+ "ring": 400.0,
+ "grid": 2.0,
+ "sources": [
+  "swissALTI3D",
+  "swissBUILDINGS3D 3.0",
+  "swissTLM3D"
+ ],
+ "attribution": "\u00a9 swisstopo"
+}
