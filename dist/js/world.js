@@ -7,6 +7,7 @@ import {buildHaltes43} from './lausanne-haltes43.js';
 import {inFlon42,reshapeFlon42,flonTerrainSurface42,flonTerrainMaterial42,clipFlonRoad42} from './flon-finish42.js';
 import {buildLausannePlaces} from './lausanne-places39.js';
 import {lausanneStreetProfile} from './lausanne-streets.js';
+import {BAT60,zoneMaker,shader60,molasseShare,TILE60,buildBalconies60,buildDormers60} from './batiments60.js';
 import {buildPocketUrbanism} from './pocket-urbanism.js';
 import {cityPavedStreet,planVeveyBays,drawVeveyBays} from './vevey-paves.js';
 import { planRoadSignals, renderRoadSignals } from './road-signals.js';
@@ -390,6 +391,8 @@ function buildBuildings() {
     }
     return best;
   };
+  // v60 : quartier de chaque immeuble (d'après la rue la plus proche), pour les teintes, balcons et lucarnes
+  const zoneAt=(BAT60.A||BAT60.B||BAT60.C)?zoneMaker(W.roads):null;
   const localPalette=[0xd3cabd,0xb1b8b9,0xa77761,0xded5c3,0xa7aa9d,0xc1b6a5,0xb9afab];
   const flonRoofAudit={flat:0,tile:0,slate:0,facades:0};
 
@@ -410,14 +413,20 @@ function buildBuildings() {
     const owner=flLocal?ownerAt(cx,Math.max(a.y,b.y,c.y),cz):null;
     const h=hash((owner?.b??bid)+.37);
     let bucket;
-    if (wall) bucket = kind === 1 || (h < 0.22 && a.z < 60) ? 'molasse' : 'plaster';
+    // v60 : le quartier se lit au centre de chaque pan (les blocs de données mélangent plusieurs immeubles)
+    const zn=zoneAt?zoneAt(cx,cz):-1, use60=BAT60.A&&wall&&zn!==2&&!flLocal;
+    const mh60=use60?hash(bid*.731+Math.round(nn.x*8)*3.1+Math.round(nn.z*8)*7.7+Math.floor((cx*-nn.z+cz*nn.x)/14)*.37):1;
+    if (wall) bucket = kind === 1 || (use60 ? mh60 < molasseShare(zn) : (h < 0.22 && a.z < 60)) ? 'molasse' : 'plaster';
     else bucket = Math.abs(nn.y) > 0.96 ? 'flat' : (h < 0.68 ? 'tile' : 'slate');
     const L = out[bucket];
     // UV en mètres : murs (horizontal le long de la façade, vertical = altitude), toits (plan)
     const tx = -nn.z, tz = nn.x, tl = Math.hypot(tx, tz) || 1;
     const PAL = bucket === 'molasse' ? MOLASSE : FACADE, col = new THREE.Color(PAL[(hash(bid * 1.913 + 5.1) * PAL.length) | 0]);
     // V21 : toits de teintes variées (tuiles vieillies, ardoises, cuivre vert-de-gris)
-    if (bucket === 'tile') { const r = hash(bid * 2.71 + 1.3), T = [[1, .94, .9], [.9, .82, .78], [.78, .7, .66], [1, .92, .82], [.84, .7, .64], [.7, .64, .62]][(r * 6) | 0]; col.setRGB(T[0], T[1], T[2]); } // v43 : tuiles brun-rouge vieillies (moins saturées)
+    // v60 : la teinte vient d'une palette par quartier, choisie parcelle par parcelle dans le shader (couleur de sommet neutre)
+    if (use60) col.setRGB(1, 1, 1);
+    if (bucket === 'tile' && BAT60.A) { const T = TILE60[(hash(bid * 2.71 + 1.3) * TILE60.length) | 0]; col.setRGB(T[0], T[1], T[2]); }
+    else if (bucket === 'tile') { const r = hash(bid * 2.71 + 1.3), T = [[1, .94, .9], [.9, .82, .78], [.78, .7, .66], [1, .92, .82], [.84, .7, .64], [.7, .64, .62]][(r * 6) | 0]; col.setRGB(T[0], T[1], T[2]); } // v43 : tuiles brun-rouge vieillies (moins saturées)
     else if (bucket === 'slate') { const r = hash(bid * 3.17 + .7), T = [[1, 1, 1], [.78, .82, .9], [.7, .7, .74], [.55, 1, .86]][(r * 4) | 0]; col.setRGB(T[0], T[1], T[2]); }
     if(flLocal){
       flonRoofAudit[wall?'facades':bucket]++;
@@ -430,20 +439,20 @@ function buildBuildings() {
     const slant = wall && Math.abs(nn.y) > .3 ? 1 : 0;
     for (const p of [c, b, a]) {
       const gy = terrainH(p.x, p.z);
-      L.push(p.x, p.y, p.z, wall ? (p.x * tx + p.z * tz) / tl : rf ? p.x*rf[0]+p.z*rf[1] : p.x, wall ? p.y : rf ? p.x*rf[2]+p.y*rf[3]+p.z*rf[4] : p.z, col.r, col.g, col.b, base === null ? gy : base, h, kind === 1 || slant ? 1 : 0, wt, gy);
+      L.push(p.x, p.y, p.z, wall ? (p.x * tx + p.z * tz) / tl : rf ? p.x*rf[0]+p.z*rf[1] : p.x, wall ? p.y : rf ? p.x*rf[2]+p.y*rf[3]+p.z*rf[4] : p.z, col.r, col.g, col.b, base === null ? gy : base, h, kind === 1 || slant ? 1 : 0, wt, gy, use60 ? zn + (bucket === 'molasse' ? 10 : 0) : -1);
     }
     if (!wall && Math.abs(nn.y) > .25 && Math.abs(a.x) < W.play + 60 && Math.abs(a.z) < W.play + 60) roofs.push(bid, a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, bucket === 'flat' ? 0 : 1, h);
-    if (wall && kind !== 1 && Math.abs(nn.y) < .2 && Math.abs(a.x) < W.play + 50 && Math.abs(a.z) < W.play + 50) windowCands(a, b, c, tx / tl, tz / tl, nn, h, wt, cands, base);
+    if (wall && kind !== 1 && Math.abs(nn.y) < .2 && Math.abs(a.x) < W.play + 50 && Math.abs(a.z) < W.play + 50) { const n0 = cands.length; windowCands(a, b, c, tx / tl, tz / tl, nn, h, wt, cands, base); for (let i = n0; i < cands.length; i++) cands[i].zn = zn; }
   }
   const meshes = [];
   for (const k in out) {
-    const L = out[k], cnt = L.length / 13; if (!cnt) continue;
-    const pos = new Float32Array(cnt * 3), uv = new Float32Array(cnt * 2), col = new Float32Array(cnt * 3), wb = new Float32Array(cnt * 3), wtA = new Float32Array(cnt), wgA = new Float32Array(cnt);
-    for (let i = 0; i < cnt; i++) { const o = i * 13; pos.set(L.slice(o, o + 3), i * 3); uv.set(L.slice(o + 3, o + 5), i * 2); col.set(L.slice(o + 5, o + 8), i * 3); wb.set(L.slice(o + 8, o + 11), i * 3); wtA[i] = L[o + 11]; wgA[i] = L[o + 12]; }
+    const L = out[k], cnt = L.length / 14; if (!cnt) continue;
+    const pos = new Float32Array(cnt * 3), uv = new Float32Array(cnt * 2), col = new Float32Array(cnt * 3), wb = new Float32Array(cnt * 3), wtA = new Float32Array(cnt), wgA = new Float32Array(cnt), znA = new Float32Array(cnt);
+    for (let i = 0; i < cnt; i++) { const o = i * 14; pos.set(L.slice(o, o + 3), i * 3); uv.set(L.slice(o + 3, o + 5), i * 2); col.set(L.slice(o + 5, o + 8), i * 3); wb.set(L.slice(o + 8, o + 11), i * 3); wtA[i] = L[o + 11]; wgA[i] = L[o + 12]; znA[i] = L[o + 13]; }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('wb', new THREE.BufferAttribute(wb, 3)); g.setAttribute('wt', new THREE.BufferAttribute(wtA, 1));
-    if (k === 'plaster' || k === 'molasse') g.setAttribute('wg', new THREE.BufferAttribute(wgA, 1));
+    if (k === 'plaster' || k === 'molasse') { g.setAttribute('wg', new THREE.BufferAttribute(wgA, 1)); g.setAttribute('zn', new THREE.BufferAttribute(znA, 1)); }
     g.computeVertexNormals();
     const mat = { plaster: MAT.plaster, molasse: MAT.molasse, tile: MAT.rooftile, slate: MAT.slate, flat: MAT.flatroof }[k];
     if (k === 'tile' && !mat.userData.desat43) { mat.userData.desat43 = 1; const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey(); // v43 : terre cuite moins saturée
@@ -455,6 +464,9 @@ function buildBuildings() {
   W.flonRoofAudit42=flonRoofAudit;
   W.facades = buildFacadeDetails(cands, W.roads);
   W.roofs = buildRoofDetails(roofs);
+  // v60 : balcons, oriels, stores de toile et lucarnes (try : un souci ici ne doit jamais empêcher la ville de se construire)
+  try { W.bal60 = buildBalconies60(cands, W.facades && W.facades.stripList); } catch (e) { console.warn('bat60 balcons', e); }
+  try { W.dorm60 = buildDormers60(roofs, zoneAt); } catch (e) { console.warn('bat60 lucarnes', e); }
   return meshes;
 }
 // centres des fenêtres d'un triangle de façade, dans l'espace (u, hauteur au-dessus du sol) du shader
@@ -587,8 +599,9 @@ function windows(m) {
         totalEmissiveRadiance+=(signCol*1.6+vec3(.25))*signB*uNight*step(.4,fract(sh2*5.))*.9+vec3(1.,.9,.7)*letters*uNight*.8;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor=mix(roughnessFactor,.12,win*(1.-fr)*(1.-lod)*(1.-leaf));`);
+    if (BAT60.A) shader60(sh);
   };
-  const key = m.customProgramCacheKey(); m.customProgramCacheKey = () => key + 'win39';
+  const key = m.customProgramCacheKey(); m.customProgramCacheKey = () => key + 'win39' + (BAT60.A ? 'p60' : '');
 }
 
 // ---------------------------------------------------------------- collisions : empreintes en partition spatiale (cases de 16 m)
