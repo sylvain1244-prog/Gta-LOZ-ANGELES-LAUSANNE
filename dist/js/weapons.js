@@ -9,6 +9,7 @@ import { MAT } from './materials.js';
 import { S, addMoney, addRep } from './game.js';
 import { addWanted, bumpWanted, WANTED } from './wanted.js';
 import { PL } from './mission.js';
+import { attachSword } from './modeles3d.js'; // v59 : épée kitsune (GLB de Toledo)
 
 // arsenal fictif (noms inventés) ; dmg sur 100 PV, cad = tirs par seconde
 export const WEAPONS = {
@@ -18,7 +19,8 @@ export const WEAPONS = {
   murmure: { name: 'Murmure (pistolet silencieux)', dmg: 40, range: 45, cad: 2.2, mag: 10, spread: .01, price: 5200, ammoPrice: 9, loud: 0 },
   frelon:  { name: 'Frelon (pistolet-mitrailleur léger)', dmg: 18, range: 50, cad: 11, mag: 30, spread: .035, price: 9800, ammoPrice: 4, loud: 2, auto: true },
 };
-export const WORDER = ['poing', 'matraque', 'vipere', 'murmure', 'frelon'];
+WEAPONS.epee = { name: 'Épée kitsune', melee: true, dmg: 85, range: 2.9, cad: 1.5, price: 0, ammoPrice: 0, mag: 0, find: 'À trouver près du Palais de Rumine' }; // v59 : modèle 3D de Toledo (modeles3d.js)
+export const WORDER = ['poing', 'matraque', 'vipere', 'murmure', 'frelon', 'epee'];
 let A = null, reloadT = 0, cd = 0;
 export const HOSTILES = [];
 const tracers = [];
@@ -31,7 +33,7 @@ export function curWeapon() { return WEAPONS[weapState().cur] || WEAPONS.poing; 
 export function initWeapons(api) { A = api; }
 export function selectWeapon(id) {
   const w = weapState(); if (!w.owned.includes(id)) return;
-  w.cur = id; reloadT = 0; A.toast(WEAPONS[id].name); renderWeapon(); A.onWeaponChange && A.onWeaponChange();
+  w.cur = id; reloadT = 0; A.toast(WEAPONS[id].name); renderWeapon(); A.onWeaponChange && A.onWeaponChange(); try { if (A.pl && A.pl.hm && A.pl.hm.R) attachWeaponMesh(A.pl.hm, id); } catch (e) {} // v59 : l'arme change aussi dans la main
 }
 export function cycleWeapon(dir = 1) { const w = weapState(), own = WORDER.filter(k => w.owned.includes(k)); const i = own.indexOf(w.cur); selectWeapon(own[(i + dir + own.length) % own.length]); }
 export function reload() {
@@ -212,7 +214,8 @@ export function attachWeaponMesh(hm, id) {
   if (hm.gun) { hm.gun.parent && hm.gun.parent.remove(hm.gun); hm.gun = null; }
   const W0 = WEAPONS[id]; if (!W0 || id === 'poing') return;
   const g = new THREE.Group();
-  if (id === 'matraque') { const m = new THREE.Mesh(new THREE.CylinderGeometry(.015, .02, .5, 6), MAT.darkMetal); m.rotation.x = Math.PI / 2; m.position.z = .22; g.add(m); }
+  if (id === 'epee') attachSword(g);
+  else if (id === 'matraque') { const m = new THREE.Mesh(new THREE.CylinderGeometry(.015, .02, .5, 6), MAT.darkMetal); m.rotation.x = Math.PI / 2; m.position.z = .22; g.add(m); }
   else {
     const len = id === 'frelon' ? .36 : id === 'murmure' ? .3 : .2;
     const b = new THREE.Mesh(new THREE.BoxGeometry(.04, .07, len), MAT.darkMetal); b.position.z = len / 2 - .04; g.add(b);

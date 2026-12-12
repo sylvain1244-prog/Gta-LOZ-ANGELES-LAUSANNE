@@ -235,7 +235,7 @@ function render() {
     h = WORDER.map(k => { const w = WEAPONS[k], own = Wp.owned.includes(k);
       const pack = w.mag * 2, pp = cost(pack * w.ammoPrice);
       return `<div class="ph-card"><div><b>${w.name}</b><span>${w.melee ? 'corps à corps' : 'chargeur ' + w.mag + ' · ' + (Wp.mag[k] || 0) + ' / ' + (Wp.ammo[k] || 0) + (w.loud ? '' : ' · silencieux')}</span></div><div class="ph-ch">` +
-        (own ? `<button class="ph-btn ${Wp.cur === k ? 'on' : ''}" data-sel="${k}" type="button">${Wp.cur === k ? 'En main' : 'Prendre'}</button>` + (w.melee ? '' : `<button class="ph-btn" data-ammo="${k}" ${S.money < pp ? 'disabled' : ''} type="button">+${pack} · ${chf(pp)}</button>`) : `<button class="ph-btn" data-buyw="${k}" ${S.money < cost(w.price) ? 'disabled' : ''} type="button">${chf(cost(w.price))}</button>`) + '</div></div>'; }).join('') +
+        (own ? `<button class="ph-btn ${Wp.cur === k ? 'on' : ''}" data-sel="${k}" type="button">${Wp.cur === k ? 'En main' : 'Prendre'}</button>` + (w.melee ? '' : `<button class="ph-btn" data-ammo="${k}" ${S.money < pp ? 'disabled' : ''} type="button">+${pack} · ${chf(pp)}</button>`) : w.find ? `<span class="ph-find">${w.find}</span>` : `<button class="ph-btn" data-buyw="${k}" ${S.money < cost(w.price) ? 'disabled' : ''} type="button">${chf(cost(w.price))}</button>`) + '</div></div>'; }).join('') +
       '<p class="ph-empty">Armes fictives d’un jeu arcade. Le bruit des tirs déclenche la recherche de la Garde Lémanique.</p>';
   }
   h += appExtra(P);

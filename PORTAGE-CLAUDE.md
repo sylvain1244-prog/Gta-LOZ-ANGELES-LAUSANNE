@@ -42,3 +42,9 @@ Demande de Toledo avec 4 captures de son S22 : décors, parcs, trottoirs, balan�
 - `main.js` boot() : après `prog(1)`, attend `window.__INTROVID.done()` (fin de la vidéo ou Passer) avant d'enlever `#loading` et d'ouvrir l'écran titre.
 - Publication (12 déc.) : l'artefact accepte au plus 512 fichiers et refuse les .glb/.bin. Les 302 modèles Möbiverse sont donc regroupés en 12 paquets texte `dist/assets/mobipack/*.gz.b64.txt` (gzip + base64) par `tools/pack_mobiverse.py` (`--unpack` pour retrouver les .glb). `js/mobipack-index.js` + un petit script de `index.html` servent toute demande `assets/mobiverse/NOM.glb` depuis son paquet : le code des intérieurs n'a pas changé.
 - `vendor/three/.../GLTFLoader.js` : le test AVIF (image AVIF intégrée) est retiré, sinon le fichier ne passe pas la vérification de l'artefact et les gens hors de l'organisation ne peuvent pas ouvrir le jeu.
+
+## v59 : modèles 3D de Toledo (12 déc.)
+- 12 GLB reçus (kunoichi, androïde, alien, vampire riggés avec marche/course ; homme d'affaires ; chat, chaton, chiot, loup, kitsune ; épée ; tête humaine). Allégés par `tools/modeles3d.sh` (weld, simplify ~30-45 k sommets, textures 1024, quantize) puis en base64 dans `dist/assets/modeles3d/` (l'artefact refuse les .glb).
+- `js/modeles3d.js` : 8 promeneurs animés dans les grands parcs (vampire la nuit), chat + chaton, chiot, loup dans des parcs, kitsune à la Cathédrale (bénédiction +2 000 CHF une fois, S.sup.m3d.kitsune), banquier place Saint-François (conseils), Épée kitsune sur un socle près du Palais de Rumine (E : arme 'epee', S.sup.m3d.sword). Chargement à l'approche (230 m), affichage < 110 m. Debug window.__M3D.
+- `weapons.js` : arme 'epee' (corps à corps, 85 dégâts) avec le vrai modèle en main ; `selectWeapon` remet l'arme dans la main. `phone.js` : l'épée ne s'achète pas (« À trouver près du Palais de Rumine »).
+- Tête humaine pas intégrée : on ne change jamais la tête du héros ; en attente de Toledo.
