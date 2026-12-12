@@ -18,6 +18,7 @@ import { MODELS, SHAPES, PAINTS, makeCar, spawnCar, placeCar, CARS, attachHeadli
 import { phoneState } from './phone.js';
 import { PL } from './mission.js';
 import { WANTED } from './wanted.js';
+import { placeModel, kitsunePoster } from './modeles3d.js'; // v59 : kitsune à la maison (poster + arbre à chat)
 
 let A = null;
 const AY = 6400, GY = 7600; // appartement (appart.js) et garage
@@ -149,7 +150,8 @@ function wallsForCamera(L, y, h) { for (const s of L) if (s.hw !== undefined && 
 function decor(g) {
   // arbre à chat près de la baie, gamelles, bac à litière, panier
   const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, AY + y, z); g.add(o); return o; };
-  const sisal = std(0xc8b088, { r: 1 }), moq = std(0x8a7a9a, { r: 1 }), wood = std(0xd8c0a0, { r: .8 });
+  // v59 : arbre à chat « kitsune » (souhait de Toledo) : moquette blanche, poteaux rouge et or, le kitsune assis au pied
+  const sisal = std(0xb8402e, { r: 1 }), moq = std(0xf2ede6, { r: 1 }), wood = std(0xd8c0a0, { r: .8 });
   add(new THREE.BoxGeometry(.7, .06, .7), moq, .4, .03, 4.3); add(new THREE.CylinderGeometry(.07, .07, 1.3, 10), sisal, .25, .65, 4.2); add(new THREE.CylinderGeometry(.07, .07, .75, 10), sisal, .6, .4, 4.45);
   add(new THREE.BoxGeometry(.5, .05, .45), moq, .55, .78, 4.4); add(new THREE.CylinderGeometry(.28, .28, .06, 16), moq, .3, 1.32, 4.25);
   const nid = add(new THREE.TorusGeometry(.2, .06, 8, 18), moq, .3, 1.38, 4.25); nid.rotation.x = Math.PI / 2;
@@ -160,6 +162,11 @@ function decor(g) {
   add(new THREE.BoxGeometry(.6, .16, .45), std(0x5a6a7a, { r: .5 }), 4.45, .08, 4.55); add(new THREE.BoxGeometry(.52, .02, .37), std(0xd8ccb0, { r: 1 }), 4.45, .17, 4.55);
   const pan = add(new THREE.CylinderGeometry(.32, .26, .14, 18), wood, 2.3, .07, -.3); add(new THREE.CylinderGeometry(.27, .27, .02, 18), std(0xe8d8f0, { r: 1 }), 2.3, .15, -.3);
   R.toy = pom;
+  try {
+    placeModel('kitsune-fox', g, { x: .78, y: AY + .06, z: 4.12, h: .55, rotY: -2.3 });
+    for (const [x, y, z] of [[.25, 1.32, 4.2], [.6, .78, 4.45]]) add(new THREE.TorusGeometry(.075, .012, 6, 18), std(0xd9b46a, { m: .7, r: .3 }), x, y - .55 * (y > 1 ? .5 : .4), z).rotation.x = Math.PI / 2;
+    kitsunePoster(g, { x: 8 - .03, y: AY + 1.55, z: -1.6, rotY: -Math.PI / 2 });
+  } catch (e) { console.warn('kitsune maison', e); }
 }
 function onEnterHome() {
   const m = st(); standUp();

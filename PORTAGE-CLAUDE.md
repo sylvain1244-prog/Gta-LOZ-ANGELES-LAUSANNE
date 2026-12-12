@@ -49,6 +49,13 @@ Demande de Toledo avec 4 captures de son S22 : décors, parcs, trottoirs, balan�
 - `weapons.js` : arme 'epee' (corps à corps, 85 dégâts) avec le vrai modèle en main ; `selectWeapon` remet l'arme dans la main. `phone.js` : l'épée ne s'achète pas (« À trouver près du Palais de Rumine »).
 - Tête humaine pas intégrée : on ne change jamais la tête du héros ; en attente de Toledo.
 
+## v60 : alien, kitsune à la maison, passants GLB, vieux décors remeublés (12 déc.)
+- `js/modeles3d.js` : alien seul dans le grand parc, 23 h-4 h une nuit sur deux (`when`), avec le vortex (wormhole) et le soldat de l'espace (space-marine) ; guitariste ajouté aux promeneurs.
+- Passants : 70 % des PNJ dessinés (human.js) prennent un corps GLB (kunoichi, androïde, guitariste, vampire la nuit), 14 corps par modèle, dans un rayon de 105 m. Les PNJ réalistes, nommés et Kaito ne sont pas touchés. Tant que le GLB n'est pas prêt, l'ancien corps reste (`p.m3dOn`, npc.js). Debug : `__M3D.pedStat`.
+- `js/maison.js` : poster « KITSUNE » au-dessus du lit (rendu du modèle dans une texture), figurine kitsune au pied de l'arbre à chat (moquette blanche, sisal rouge).
+- Vieux décors supprimés et remeublés en Möbiverse (`mobi()` dans interiors.js) : pharmacie, banque, Fnac, Decathlon, salle de sport ; centres de soins et pharmacies de la Riviera (`medicalRoom`, leman-venues.js). Tube à rayons X de Toledo au centre de soins, bougeoirs à la banque et à la réception de l'hôtel.
+- Attention : les modèles Möbiverse centrés (min z < 0) doivent être décalés du mur de leur demi-profondeur, sinon enterMobiverse les refuse (hors des limites).
+- Tests et photos : /mnt/project-files/lausanne-super/v60-pnj-decors/ (m3d4.js, troom.js).
 ## v60 : casino, Cinéma du Léman et vie des villes (12 déc.)
 Cahier « Les Deux Serments », sections 5 (casino, cinéma), 6 (vie des villes) et 7 (casino, cinéma).
 - `leman-venues.js` : les 4 casinos ont deux pièces. Réception côté porte (hôtesse qui explique les règles, reconnaît les habitués et donne l'historique des parties, caisse à jetons de jeu, fiche du vestiaire) puis, derrière une cloison avec une baie de 3,2 m, la salle principale (tables, salon VIP, bar : mêmes meubles, reculés de 2,5 m). Historique des 20 dernières parties par casino (`S.venues.hist`, aucune migration nécessaire). Après chaque manche : « Rejouer » ou « Quitter la table ». Lieu qui change : après l'enquête du salon VIP, fleurs du témoin sur le bar (voie Héros) ou marque rouge au mur (voie Vilain), et l'hôtesse en parle. Jetons purement fictifs, pas de dépôt, retrait ni lien externe.
