@@ -159,7 +159,9 @@ function ensureHab(H, sc) {
     o.s = Math.random() * o.len; o.dir = 1;
     const [x, z] = o.path[0]; o.x = x; o.z = z; o.y = floorAt(sc, x, z) ?? 0;
   } else {
-    const a = anchor(sc, H.at), q = a && findSpot(sc, a[0], a[1]);
+    const a = anchor(sc, H.at); let q = a && findSpot(sc, a[0], a[1]);
+    const g = sc?.landmarks?.gare; // repère au bord de l'eau : on recule vers la ville jusqu'à trouver la terre ferme
+    if (!q && a && g) for (let t = 12; t < 160 && !q; t += 10) { const l = Math.hypot(g[0] - a[0], g[1] - a[1]) || 1; q = findSpot(sc, a[0] + (g[0] - a[0]) / l * t, a[1] + (g[1] - a[1]) / l * t); }
     if (!q) { LIVE.set(key, o); return o; }
     [o.x, o.y, o.z] = q;
   }
@@ -313,7 +315,7 @@ export function viePrompt() { const H = near; return H ? ['<b>E</b> parler · ' 
 export function agendaPanel() {
   const v = st(), city = cityNow();
   const rows = HAB.slice().sort((a, b) => (b.city === city) - (a.city === city));
-  let h = '<div class="ph-card big"><small>LEMAN-OS · Rendez-vous</small><b>' + (v.rdv ? 'Rendez-vous avec ' + (HAB.find(x => x.id === v.rdv.id)?.name || '?') : 'Aucun rendez-vous') + '</b><span>Les habitués ne sont là qu’à certaines heures. Un rendez-vous tenu rapporte un petit coup de main, une fois par jour.</span></div>';
+  let h = '<div class="ph-card"><div><b>' + (v.rdv ? 'Rendez-vous avec ' + (HAB.find(x => x.id === v.rdv.id)?.name || '?') : 'Aucun rendez-vous') + '</b><span>Les habitués ne sont là qu’à certaines heures. Un rendez-vous tenu rapporte un petit coup de main, une fois par jour.</span></div></div>';
   for (const H of rows) {
     const met = v.met[H.id]?.n || 0, now = present(H), here = H.city === city;
     const sp = [H.h, H.h2].filter(Boolean).map(([a, b]) => hh(a) + '–' + hh(b % 24)).join(', ') || 'pendant les concerts';
