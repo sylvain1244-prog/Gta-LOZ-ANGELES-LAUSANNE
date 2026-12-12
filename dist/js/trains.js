@@ -471,6 +471,7 @@ export async function restoreScene(pos) {
   return {sc, legal};
 }
 export const trCur = () => cur;
+window.__TRCUR = () => cur ? cur.id : null; // v61 : lu par powers.js (scènes d'intérieur)
 export const flonTransportIcon=()=>totem&&({x:totem.x,z:totem.z,t:'🚆',name:'m2 · Flon',col:'#b33242'});
 // v39 : carte et GPS de la ville où l'on se trouve (Montreux, Villeneuve, Vevey) ; null à Lausanne
 let pin = null, rT = 0, rPts = null, rLen = 0;

@@ -12,6 +12,10 @@ import { addWanted, bumpWanted, WANTED } from './wanted.js';
 import { charOf } from './chars.js';
 import { ENV } from './env.js';
 import { animate } from './human.js';
+// v61 : l'appartement, le garage et les autres scènes d'intérieur comptent comme « dedans » pour le vol, la super-vitesse et l'impulsion
+// (sinon Kaito file à 24-38 m/s dans 30 m², rebondit sur les murs et semble courir à l'envers)
+const HOME_SCENES = ['appart', 'garage', 'qg', 'galerie', 'papa', 'maman', 'vapeur'];
+const indoor = () => A.inside() || (typeof window.__TRCUR === 'function' && HOME_SCENES.includes(window.__TRCUR()));
 
 let A = null;
 const pl = () => A.pl;
@@ -234,7 +238,7 @@ export const flying = () => !!(A && A.pl.fly);
 export const airborne = () => (flying() && A.pl.y - groundAt(A.pl.x, A.pl.z, A.pl.y) > 4) || FX.invis > 0;
 function takeOff() {
   const p = pl();
-  if (!isOn() || p.car || A.inside() || !gate('vol')) return;
+  if (!isOn() || p.car || indoor() || !gate('vol')) return;
   if (supState().energy < 8) { A.toast('Pas assez d’énergie pour décoller', true); return; }
   p.fly = true; p.crouch = false; vel.set(0, 11, 0); p.ground = false;
   for (let i = 0; i < 24; i++) { const a = rand(0, 6.28); emit(p.x + Math.cos(a) * .4, p.y + .1, p.z + Math.sin(a) * .4, Math.cos(a) * 7, rand(.5, 2), Math.sin(a) * 7, .6, 0xd8d0c0, 0, 3); }
@@ -251,7 +255,7 @@ function stopFly(fall) {
 export function superFly(dt, mx, my, inp) {
   const p = pl(); p._vy = p.vy; p._g = p.ground;
   if (!p.fly) return false;
-  if (!isOn() || A.inside()) { stopFly(true); return false; }
+  if (!isOn() || indoor()) { stopFly(true); return false; }
   const s = supState(); p.crouch = false;
   const turbo = inp.turbo && s.energy > 1;
   const speed = turbo ? (sig('vitesse') ? 75 : 55) : (sig('vitesse') ? 26 : 19);
@@ -326,7 +330,7 @@ function superLanding() {
 let dashT = 0, dashDX = 0, dashDZ = 0;
 // vitesse de course en super-vitesse (0 = sprint normal)
 export function superRun(dt) {
-  if (!isOn() || A.inside() || !has('vitesse')) return 0;
+  if (!isOn() || indoor() || !has('vitesse')) return 0;
   if (!drain(sig('vitesse') ? 4 : 8, dt)) return 0;
   const p = pl(); if (p.hm && p.hm.angel) p.hm.angel.auraT = Math.max(p.hm.angel.auraT, .15); if (Math.random() < .6) emit(p.x + rand(-.3, .3), p.y + rand(.2, 1.6), p.z + rand(-.3, .3), 0, 0, 0, .5, sig('vitesse') ? 0xffd36a : 0x9fd0ff);
   return sig('vitesse') ? 38 : 24;
@@ -338,7 +342,7 @@ export function superDash(dt) {
   return { x: dashDX, z: dashDZ, sp: 36 };
 }
 function startDash() {
-  const p = pl(); if (!isOn() || p.car || p.fly || A.inside() || !gate('vitesse')) return;
+  const p = pl(); if (!isOn() || p.car || p.fly || indoor() || !gate('vitesse')) return;
   if (!sig('vitesse') && !spend(12)) { A.toast('Pas assez d’énergie', true); return; }
   const mv = A.moveDir(); const a = mv ? Math.atan2(mv.x, mv.z) : p.h;
   dashDX = Math.sin(a); dashDZ = Math.cos(a); dashT = .22; p.h = a;

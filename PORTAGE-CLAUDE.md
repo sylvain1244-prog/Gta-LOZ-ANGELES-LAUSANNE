@@ -56,3 +56,7 @@ Demande de Toledo avec 4 captures de son S22 : décors, parcs, trottoirs, balan�
 - Vieux décors supprimés et remeublés en Möbiverse (`mobi()` dans interiors.js) : pharmacie, banque, Fnac, Decathlon, salle de sport ; centres de soins et pharmacies de la Riviera (`medicalRoom`, leman-venues.js). Tube à rayons X de Toledo au centre de soins, bougeoirs à la banque et à la réception de l'hôtel.
 - Attention : les modèles Möbiverse centrés (min z < 0) doivent être décalés du mur de leur demi-profondeur, sinon enterMobiverse les refuse (hors des limites).
 - Tests et photos : /mnt/project-files/lausanne-super/v60-pnj-decors/ (m3d4.js, troom.js).
+
+## v61 : Kaito ne court plus « à l'envers » dans l'appartement (12 déc.)
+- Signalé par Toledo dans « Chez nous ». Cause : l'appartement, le garage, le QG, la galerie, chez papa/maman et le vapeur sont des scènes (trains.js), pas des intérieurs (W.inside) : la super-vitesse (24-38 m/s), l'impulsion et le vol restaient actifs. Kaito filait contre les murs avec la pose « h_sprint ».
+- `powers.js` : `indoor()` = W.inside ou scène d'intérieur (`window.__TRCUR`, exposé par trains.js). Vol, super-vitesse et impulsion coupés dedans ; le sprint normal reste.
