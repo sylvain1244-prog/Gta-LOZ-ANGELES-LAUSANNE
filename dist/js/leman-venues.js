@@ -1,4 +1,5 @@
 import { prepareMobiverse } from './mobiverse.js';
+import { placeModel } from './modeles3d.js'; // v60 : tube à rayons X de Toledo
 import {pactPrice,pactPrize} from './family-pacts.js';
 import {THREE} from './core.js';
 import {INT,IH,addInterior,addInteriorDef} from './interiors.js';
@@ -224,13 +225,17 @@ function residence(R,c){
  }}];
 }
 function medicalRoom(R,c,kind){
- const {box,lamp,plant,npc,LK}=IH, isClinic=kind==='clinic';
- for(const x of [-2.8,2.8]){lamp(R,x,-1,R.H,0xf2f7ff);plant(R,x,2.5,.65);}
- box(R,2.9,.92,.74,0xe1e7df,0,0,-2,{},true);
- box(R,3.04,.08,.82,0x427b72,0,.92,-2);
- box(R,1.4,1.35,.27,0xdce8e6,-3.3,0,-2.95,{},true);
- for(let i=0;i<4;i++)box(R,.15,.20,.17,[0xf3eccd,0x95cad3,0xdce3ee,0xfacaa1][i],-3.75+.30*i,1.36,-2.95);
- if(isClinic){box(R,1.2,.62,1.85,0xc9eaf0,2.7,0,-2.3,{},true);box(R,1.16,.08,.37,0xf3faf7,2.7,.62,-2.9);}
+ const {box,lamp,npc,LK}=IH, isClinic=kind==='clinic', {hw,hd}=R, RW=Math.PI/2;
+ // v60 : mobilier Möbiverse (Leïla & Charlie, Têtard Studio) à la place des vieux meubles en boîtes ; tube à rayons X de Toledo au centre de soins
+ const L=[['kiosque_comptoir_2_4m_lisse',0,-2,0,[1.4,.5]],['kiosque_terminal',.7,-2,0,null,1.0],
+  ['plante_pot_beton_figuier_lyre_anthracite',-hw+.5,hd-.6,0,[.3,.3]],['plante_pot_beton_figuier_lyre_anthracite',hw-.5,hd-.6,0,[.3,.3]]];
+ if(isClinic) L.push(['nacre_console_service_1_2m',-2.6,-hd+.3,0,[.7,.35]],['nacre_tableau_grand',-hw+.06,.2,RW,null,.85],
+  ...[0,1,2].map(i=>['chaise_rivet_fume_noir',-hw+.4,.8+i*.65,RW,[.3,.3]]));
+ else L.push(['kiosque_gondole_murale_3m_h2_1_5e_garnie',0,-hd+.04,0,[1.6,.4]],['kiosque_gondole_murale_3m_h2_1_5e_garnie',-hw+.04,.6,RW,[.4,1.6]],['kiosque_tourniquet_cartes_5n_garni',2.3,-.6,0,[.35,.35]]);
+ for(const [id,x,z,rot,foot,y=0] of L)prepareMobiverse(R,id,x,y,z,rot,foot?{foot}:{});
+ for(const x of [-2.8,2.8])lamp(R,x,-1,R.H,0xf2f7ff);
+ if(isClinic){box(R,1.2,.62,1.85,0xc9eaf0,2.7,0,-2.3,{},true);box(R,1.16,.08,.37,0xf3faf7,2.7,.62,-2.9);try{placeModel('x-ray-tube',R.g,{x:-2.6,y:.93,z:-hd+.3,h:.32,rotY:0});}catch{}}
+ else{box(R,.8,.25,.06,0x2aff6a,0,2.45,-hd+.5,{e:0x2aff6a,ei:3,tm:false});box(R,.25,.8,.06,0x2aff6a,0,2.17,-hd+.5,{e:0x2aff6a,ei:3,tm:false});}
  try{npc(R,LK({outfit:1,hair:4}),0,-2.85,0,'idle');}catch{}
  R.acts=[{at:[0,-1.02],txt:isClinic?'Passer à l’accueil':'Parler au pharmacien',run:()=>{
   S.hp=100;return isClinic?'Tu reprends des forces au centre.':'Trousse de jeu utilisée · santé restaurée.';

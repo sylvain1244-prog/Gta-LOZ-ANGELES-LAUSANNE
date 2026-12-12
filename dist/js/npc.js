@@ -66,7 +66,7 @@ export function updatePeds(dt, focus, playerCar) {
   for (const p of PEDS) {
     const d = Math.hypot(p.x - focus.x, p.z - focus.z);
     const lod = d < 70 ? 0 : d < 180 ? 1 : 2;
-    p.hm.g.visible = lod < 2;
+    p.hm.g.visible = lod < 2 && !p.m3dOn; // v59 : remplacé par un PNJ GLB de Toledo (modeles3d.js)
     // évitement : s'écarte d'une voiture qui arrive
     if (playerCar && Math.abs(playerCar.speed) > 3 && Math.hypot(p.x - playerCar.x, p.z - playerCar.z) < 9) { p.side = clamp(p.side + (p.side >= 0 ? 1 : -1) * dt * 3, -1.4, 1.4); p.state = p.role.stand ? 'stand' : 'run'; }
     else if (p.state === 'run') p.state = 'walk';
