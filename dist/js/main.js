@@ -92,6 +92,8 @@ import { initCarte, carteTick, carteMini, carteBig } from './carte.js'; // v56 C
 import { initArrivee, prepareArrivalResume, arrivalResumeHint } from './arrivee.js'; // v51 : l'arrivée de Kaito à Ouchy, Leïla et le Carnet des 4 chapitres
 import { initPowers2, powers2Tick, firePower2, P2 } from './powers2.js';
 import { initChroniques, chroniquesTick, chroniquesMini, chroniquesPanel } from './chroniques.js';
+import { initSerments, sermentsTick, sermentsKO } from './serments.js'; // 12 déc. : campagne « Les Deux Serments »
+import { initBateau, bateauDrive, bateauCamDist } from './bateau.js'; // 12 déc. : vedette pilotable
 import { initIntro, prologueCam, prologueAbort } from './intro.js';
 import { initParallele, paralleleTick, paraMini, paraPanel } from './parallele.js';
 
@@ -139,7 +141,7 @@ async function boot() {
     buildEnv();
     initPlaces(W.meta);
     spawnPeds(Q().npc); spawnTraffic(Q().traffic); spawnFactionPeds();
-    initSide(API); initWanted(API); initWeapons(API); initPhone(API); try { initSurvol(API); } catch (e) { console.warn('survol', e); } initGarages(API); initToledoMarina({...API,releaseAll}); initRacing({...API,prepare:()=>{releaseAll();engineAudio(false,0,0);save(pl,pl.car);}}); initAviation({...API,releaseAll},scene,PL.riponne); initBijoux({ pl, toast }); initPalaces({ pl }); initCity(API); initShowroom(API); initGangs(API); initCareer(API); initEvents(API); initSuper(API); initStory(API); initActivities(API); initCityLife(API); initGlisse(API); initLife(API); initProfesia(API); initArene(API); initArcade(API); initParallele(API); initIntro(API); initPowers2(API); initChroniques(API); initLieux(API); initMetro(API); initMondes(API); initVivant(API); initTrains(API); initSaga(API); try { initFamille(API); } catch (e) { console.warn('famille', e); } initStoryMode(API); initTuto(API); try { initDetails(); } catch (e) { console.warn('détails', e); } window.__INT = buildInteriors(API); ensureJeweler("lausanne"); installLemanVenues(API,"lausanne",null,PL); installToledoHall(API,"lausanne",null,PL); try { initAnnexes(API); } catch (e) { console.warn('annexes', e); } try { API.redrawMap = () => { if (S.state === 'map') drawBig(); }; initCarte(API); } catch (e) { console.warn('carte', e); } try { initModeles3D(API); } catch (e) { console.warn('modèles 3D', e); }
+    initSide(API); initWanted(API); initWeapons(API); initPhone(API); try { initSurvol(API); } catch (e) { console.warn('survol', e); } initGarages(API); initToledoMarina({...API,releaseAll}); initRacing({...API,prepare:()=>{releaseAll();engineAudio(false,0,0);save(pl,pl.car);}}); initAviation({...API,releaseAll},scene,PL.riponne); initBijoux({ pl, toast }); initPalaces({ pl }); initCity(API); initShowroom(API); initGangs(API); initCareer(API); initEvents(API); initSuper(API); initStory(API); initActivities(API); initCityLife(API); initGlisse(API); initLife(API); initProfesia(API); initArene(API); initArcade(API); initParallele(API); initIntro(API); initPowers2(API); initChroniques(API); try { initBateau(API); initSerments(API); } catch (e) { console.warn('serments', e); } initLieux(API); initMetro(API); initMondes(API); initVivant(API); initTrains(API); initSaga(API); try { initFamille(API); } catch (e) { console.warn('famille', e); } initStoryMode(API); initTuto(API); try { initDetails(); } catch (e) { console.warn('détails', e); } window.__INT = buildInteriors(API); ensureJeweler("lausanne"); installLemanVenues(API,"lausanne",null,PL); installToledoHall(API,"lausanne",null,PL); try { initAnnexes(API); } catch (e) { console.warn('annexes', e); } try { API.redrawMap = () => { if (S.state === 'map') drawBig(); }; initCarte(API); } catch (e) { console.warn('carte', e); } try { initModeles3D(API); } catch (e) { console.warn('modèles 3D', e); }
     prog(1);
     try { const IV = window.__INTROVID; if (IV && !IV.ended) { loadTxt.textContent = 'Ville prête'; IV.ready(); await IV.done(); } } catch (e) { console.warn('intro vidéo', e); } // v58
     $('loading').classList.add('gone'); setTimeout(() => $('loading').remove(), 600);
@@ -203,6 +205,7 @@ function hurt(d) { d *= superHurtMul(); S.hp = Math.max(0, S.hp - d * (1 - API.p
 function busted(why) {
   if (S.state !== 'play') return;
   if (pl.car) exitCar(); superBusted();
+  if (why === 'ko' && sermentsKO()) { clearWanted(); save(pl); return; } // campagne : reprise près de l'action
   const arrested = why === 'arrest' && WANTED.level > 0, fine = arrested ? Math.max(200, Math.round(S.money * .1)) : 500;
   addMoneyLocal(-Math.min(S.money, fine), arrested ? 'Amende de la Garde Lémanique' : 'Soins à l’hôpital');
   clearWanted(); S.hp = 100;
@@ -288,7 +291,7 @@ function openEditorRows() {
     row.append(a, span, b); box.appendChild(row);
   }
 }
-$('btn-edgo').onclick = () => { $('editor').classList.add('hidden'); if (preview) { scene.remove(preview.g); preview = null; } S.mission = { id: 'c1m1', step: 0, done: [] }; S.money = 1500; S.venues = null; S.rank = 0; for (const k in S.rep) S.rep[k] = 0; for (const k in S.skills) S.skills[k] = 0; S.pos = null; S.waterfront=null; S.carDamage = 0; S.ledger = []; S.side = { active: null, step: null, bonus: 0, done: [] }; S.eq = S.weap = S.phone = null; S.ru = S.gr = S.career = null; { const sp = supState(); Object.assign(sp, { introSeen: false, intro28: false, on: true, energy: 100, heat: 0, karma: 0, kills: 0, saves: 0, wrecks: 0, unlocked: null, tokens: 0, progress: undefined }); } startGame(false); };
+$('btn-edgo').onclick = () => { $('editor').classList.add('hidden'); if (preview) { scene.remove(preview.g); preview = null; } S.mission = { id: 'c1m1', step: 2, done: [] }; S.money = 1500; /* 12 déc. : Toledo veut commencer à Ouchy avec Leïla, sans le prologue ni l’appel « dix ans plus tard » */ S.venues = null; S.rank = 0; for (const k in S.rep) S.rep[k] = 0; for (const k in S.skills) S.skills[k] = 0; S.pos = null; S.waterfront=null; S.carDamage = 0; S.ledger = []; S.side = { active: null, step: null, bonus: 0, done: [] }; S.eq = S.weap = S.phone = null; S.ru = S.gr = S.career = null; { const sp = supState(); Object.assign(sp, { introSeen: true, intro28: true, serm: undefined, arr: undefined, appart: undefined, on: true, energy: 100, heat: 0, karma: 0, kills: 0, saves: 0, wrecks: 0, unlocked: null, tokens: 0, progress: undefined }); } startGame(false); };
 
 // ---------------------------------------------------------------- partie
 function snapToWalk(x, z) {
@@ -854,6 +857,8 @@ function updatePlayer(dt) {
     if (edge.car && Math.abs(c.speed) < 5) exitCar();
     return;
   }
+  // 12 déc. : vedette pilotable (campagne, chapitre IV)
+  if (bateauDrive(dt, mx, my, { turbo: runToggle, act: edge.act })) { edge.act = false; pl.footSpeed = 0; return; }
   // v57 : vol panoramique en avion au-dessus de la ville (app Avion du téléphone)
   if (survolFly(dt, mx, my, { up: keys.Space || TB.jump || PAD.held.a, down: keys.KeyC || keys.ControlLeft || TB.car, turbo: runToggle, act: edge.act })) { edge.act = false; pl.footSpeed = 0; return; }
   // mode Super : le vol prend la main sur le déplacement à pied
@@ -926,7 +931,7 @@ function updateCamera(dt) {
     if (fp) { camera.position.set(pl.x, head, pl.z); camera.lookAt(pl.x - Math.sin(yaw) * Math.cos(pitch) * 10, head + Math.sin(pitch) * 10, pl.z - Math.cos(yaw) * Math.cos(pitch) * 10); return; }
     camTgt.set(pl.x, head, pl.z);
     const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch) + .15, Math.cos(yaw) * Math.cos(pitch));
-    const aimC = aiming && !curWeapon().melee && !PHONE.open; let dist = aimC ? 2.1 : 4.2 + superCamDist() + survolCamDist();
+    const aimC = aiming && !curWeapon().melee && !PHONE.open; let dist = aimC ? 2.1 : 4.2 + superCamDist() + survolCamDist() + bateauCamDist();
     const IN = W.inside, far = IN ? 90 : 16000; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); } // v49 : en intérieur, la ville (40 m au-dessus) n'est plus dessinée
     if (IN) { dist = Math.min(dist, aimC ? 1.8 : 3.2); off.y = Math.min(off.y, .55); } // v49 : caméra plus proche dans les pièces
     if (aimC !== (camera.fov < 60) && (aimC || camera.fov < 60)) { camera.fov = aimC ? 50 : 62; camera.updateProjectionMatrix(); }
@@ -1068,7 +1073,7 @@ function frame(now) {
       else pl.hm?.g?.position.set(pl.x,pl.y,pl.z);
     }
     onceEdgeView??=makeEdgeView(THREE,scene);onceEdgeView(W.edgeBounds,pl,!!W.inside);
-    vivantTick(dt); try { parksTick(dt, pl); survolTick(dt); } catch (e) {} try { modeles3DTick(dt); } catch (e) { if (!window.__m3dErr) { window.__m3dErr = 1; console.warn("modèles 3D", e); } } trainsTick(dt); garagesTick(dt); bijouxTick(dt); palacesTick(); busTick(dt); communesTick(pl); ruellesTick(); flonTick(dt); souvTick(dt); sagaTick(dt); tutoTick(dt); salonsTick(dt); annexesTick(dt); carteTick(dt);
+    vivantTick(dt); try { parksTick(dt, pl); survolTick(dt); } catch (e) {} try { modeles3DTick(dt); } catch (e) { if (!window.__m3dErr) { window.__m3dErr = 1; console.warn("modèles 3D", e); } } trainsTick(dt); garagesTick(dt); bijouxTick(dt); palacesTick(); busTick(dt); communesTick(pl); ruellesTick(); flonTick(dt); souvTick(dt); sagaTick(dt); tutoTick(dt); salonsTick(dt); annexesTick(dt); carteTick(dt); try { sermentsTick(dt); } catch (e) { if (!window.__sermErr) { window.__sermErr = 1; console.warn('serments', e); } }
     tickPark(trCur(),API,S,dt,animate,addMoneyLocal,rivBusy());
     updateInteriors(dt);
     tickToledoMarina(trCur());

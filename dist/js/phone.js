@@ -1,3 +1,4 @@
+import {sermentsPhone,sermentsPhoneClick} from './serments.js';
 import {pactsPanel,movePact,pactPrice} from './family-pacts.js';
 import {profilePanel} from './profile-progress.js';
 // SmartphoneSystem « LEMAN-OS » : lanceur d'applications + MessageApp, Contacts, GPS, Banque & Empire, Garage, Équipement, Armes.
@@ -153,14 +154,14 @@ export function closePhone() { PHONE.open = false; $('phone').classList.add('hid
 function go(a, th) { if (a !== 'photo') photoSel = null; app = a; thread = th === undefined ? thread : th; if (a !== 'msgs') thread = null; render(); }
 function badge() { const n = unread(); document.querySelectorAll('.ph-badge').forEach(b => { b.textContent = n || ''; b.classList.toggle('on', n > 0); }); }
 
-const APPS = [['maison', 'Maison', '🏠'],['avion', 'Avion', '✈'],['pacts','Alliances','🤝'],['profile','Profil','◆'],['racing','Courses','🏁'],['casinos','Casinos','♦'],['journal', 'Journal de bord', '📓'], ['msgs', 'Messages', '✉'], ['contacts', 'Contacts', '☏'], ['gps', 'GPS', '⌖'], ['taxi', 'Taxi Léman', '🚕'], ['voyage', 'Voyage rapide', '⇆'], ['bank', 'Banque & Empire', '₣'], ['garage', 'Garage', '⛟'], ['equip', 'Équipement', '◈'], ['arms', 'Armes', '⌁'], ['photo', 'Photo', '◉'], ['meteo', 'Météo', '☁']];
+const APPS = [['serments', 'Serments', '⚖'],['maison', 'Maison', '🏠'],['avion', 'Avion', '✈'],['pacts','Alliances','🤝'],['profile','Profil','◆'],['racing','Courses','🏁'],['casinos','Casinos','♦'],['journal', 'Journal de bord', '📓'], ['msgs', 'Messages', '✉'], ['contacts', 'Contacts', '☏'], ['gps', 'GPS', '⌖'], ['taxi', 'Taxi Léman', '🚕'], ['voyage', 'Voyage rapide', '⇆'], ['bank', 'Banque & Empire', '₣'], ['garage', 'Garage', '⛟'], ['equip', 'Équipement', '◈'], ['arms', 'Armes', '⌁'], ['photo', 'Photo', '◉'], ['meteo', 'Météo', '☁']];
 function render() {
   if (!PHONE.open) return;
   const b = $('ph-body'), P = phoneState();
   $('ph-clock').textContent = A.clock();
   $('ph-back').style.visibility = app === 'home' ? 'hidden' : 'visible';
   const D = DEALERS.find(d => d.id === sel);
-  const T = {maison:'Maison · Leïla',avion:'Avion · survol de la ville',pacts:'Alliances des familles',racing:'Léman Motorsport', profile:'Profil · Niveau & Karma', casinos:'Casinos du Léman', dealer: D ? D.name : 'Concession', paint: 'Atelier peinture', home: 'Accueil', msgs: thread ? CONTACTS[thread].name : 'Messages', contacts: 'Contacts', gps: 'GPS · Lausanne', bank: 'Banque & Empire', garage: 'Garage', equip: 'Équipement', arms: 'Armes', taxi: 'Taxi Léman', voyage: 'Voyage rapide', photo: photoSel !== null ? 'Photo ' + (photoSel + 1) : 'Photo', meteo: 'Météo Lémanique' };
+  const T = {serments:'Les Deux Serments',maison:'Maison · Leïla',avion:'Avion · survol de la ville',pacts:'Alliances des familles',racing:'Léman Motorsport', profile:'Profil · Niveau & Karma', casinos:'Casinos du Léman', dealer: D ? D.name : 'Concession', paint: 'Atelier peinture', home: 'Accueil', msgs: thread ? CONTACTS[thread].name : 'Messages', contacts: 'Contacts', gps: 'GPS · Lausanne', bank: 'Banque & Empire', garage: 'Garage', equip: 'Équipement', arms: 'Armes', taxi: 'Taxi Léman', voyage: 'Voyage rapide', photo: photoSel !== null ? 'Photo ' + (photoSel + 1) : 'Photo', meteo: 'Météo Lémanique' };
   $('ph-title').textContent = app === 'journal' ? 'Journal de bord' : T[app]; // v54 : journal de bord (journal.js)
   let h = '';
   if (app === 'home') {
@@ -293,6 +294,7 @@ function fastBlock() {
   return null;
 }
 function appExtra(P) {
+  if (app === 'serments') { try { return sermentsPhone(esc); } catch (e) { console.warn('serments', e); return ''; } } // 12 déc. : campagne
   if (app === 'journal') { try { return window.__JOURNAL ? window.__JOURNAL.html() : ''; } catch (e) { console.warn('journal', e); return ''; } }
   // v55 Claude : la maison (Leïla, les chats, le garage) toujours à un geste ; HTML fourni par maison.js
   // v57 : survol en avion de la ville où l'on est (Lausanne, Ouchy, Vevey, Montreux, Villeneuve)
@@ -365,6 +367,7 @@ function bind(b) {
   on('[data-buyw]', d => { const w = WEAPONS[d.buyw]; if (S.money < cost(w.price)) return; addMoney(-cost(w.price), 'Achat : ' + w.name); const Wp = weapState(); Wp.owned.push(d.buyw); Wp.mag[d.buyw] = w.mag; Wp.ammo[d.buyw] = w.mag; selectWeapon(d.buyw); save(A.pl, A.pl.car); render(); });
   on('[data-ammo]', d => { const w = WEAPONS[d.ammo], pack = w.mag * 2, pp = cost(pack * w.ammoPrice); if (S.money < pp) return; addMoney(-pp, 'Munitions : ' + w.name.split(' (')[0]); const Wp = weapState(); Wp.ammo[d.ammo] = (Wp.ammo[d.ammo] || 0) + pack; renderWeapon(); render(); });
   on('[data-sel]', d => { selectWeapon(d.sel); render(); });
+  if (app === 'serments') $('ph-body').querySelectorAll('[data-serm],[data-serm-scene]').forEach(b => b.onclick = e => { e.stopPropagation(); sermentsPhoneClick(b, closePhone); });
   on('[data-avion]', d => { const S57 = window.__SURVOL; if (!S57) return; if (d.avion === 'stop') { S57.stop(); closePhone(); return; } if (fastBlock()) return; closePhone(); S57.start(d.avion); });
   on('[data-mgo]', d => { if (fastBlock() || !window.__MAISON) return; closePhone(); window.__MAISON.travelGo(d.mgo); }); // v55 Claude : voyages de l'app Maison
   on('[data-fast]', d => { const p = fastDests().find(p => p.id === d.fast); if (!p || !p.ok || fastBlock()) return; closePhone(); A.teleport(p.x, p.z); A.toast('Voyage rapide : ' + p.name); });

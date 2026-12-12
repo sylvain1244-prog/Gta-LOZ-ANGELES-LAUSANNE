@@ -121,10 +121,13 @@ function waveTick(dt) {
 }
 
 // ------------------------------------------------------------------ boucle
+let introWait = 0;
 export function storyTick(dt) {
   if (!ready || !A) return;
   const s = st(), p = A.pl, on = isOn(), t = performance.now() * .001, inside = A.inside();
-  if (!s.intro && !A.busyUI() && S.state === 'play') { s.intro = 1; introShown = true; A.say([{ who: ACTS[0].name, col: GOLD, txt: ACTS[0].intro }, { who: 'Objectif', col: GOLD, txt: 'Neutralise 3 menaces et trouve 1 Jeton du Léman (losanges dorés sur la carte, avec un faisceau doré dans le ciel).' }]); }
+  // 12 déc. : une nouvelle partie commence à Ouchy avec Leïla ; l'Acte I attend la fin de l'arrivée
+  if (!s.intro && S.state === 'play') introWait = (window.__APPART_HOLD || (S.sup && S.sup.arr && !S.sup.arr.seen)) ? 0 : introWait + dt;
+  if (!s.intro && introWait > 2 && !A.busyUI() && S.state === 'play') { s.intro = 1; introShown = true; A.say([{ who: ACTS[0].name, col: GOLD, txt: ACTS[0].intro }, { who: 'Objectif', col: GOLD, txt: 'Neutralise 3 menaces et trouve 1 Jeton du Léman (losanges dorés sur la carte, avec un faisceau doré dans le ciel).' }]); }
   waveTick(dt);
   // jetons : rotation, collecte
   for (const j of jetMeshes) {

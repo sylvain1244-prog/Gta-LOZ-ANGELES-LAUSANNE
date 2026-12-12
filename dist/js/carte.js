@@ -13,6 +13,7 @@ import { areneMini } from './arene.js';
 import { arcadeMini } from './arcade.js';
 import { paraMini } from './parallele.js';
 import { chroniquesMini } from './chroniques.js';
+import { sermentsMini } from './serments.js';
 import { lieuxMini } from './lieux.js';
 import { metroMini, METRO_DBG } from './metro.js';
 import { vivantMini } from './vivant.js';
@@ -91,9 +92,10 @@ function rec(fn, map) { try { fn((x, z, col, r, f) => { const it = map(col, r, f
 function near(list, x, z, d = 3) { return list.find(o => Math.abs(o.x - x) < d && Math.abs(o.z - z) < d); }
 function collect() {
   ITEMS.length = 0;
-  if (SCENE_MAP.active()) { rivCollect(); return ITEMS; }
+  if (SCENE_MAP.active()) { rivCollect(); rec(sermentsMini, () => ({ cat: 'objectif', g: 'cible', name: 'Les Deux Serments : objectif' })); return ITEMS; }
   rec(storyMini, (col, r, f) => f ? { cat: 'histoire', g: 'jeton', name: 'Jeton du Léman' } : r === 7 ? { cat: 'histoire', g: 'boss', name: 'Boss de l’acte' } : { cat: 'histoire', g: '?', col: '#ffd23a', name: 'Héros à rencontrer (Mode Histoire)' });
   rec(chroniquesMini, (col, r) => r >= 6 ? { cat: 'objectif', g: 'cible', name: 'Chroniques du Léman : objectif' } : { cat: 'histoire', g: '?', col: '#ffd23a', name: 'Chroniques du Léman' });
+  rec(sermentsMini, () => ({ cat: 'objectif', g: 'cible', name: 'Les Deux Serments : objectif' }));
   rec(salonsMini, () => ({ cat: 'histoire', g: '?', col: '#ffd23a', name: 'Contrat (Mode Histoire)' }));
   if (!ann && window.ANNEXES_DBG) ann = window.ANNEXES_DBG.NPCS;
   rec(annexesMini, (col, r) => col === '#1a1200' ? 'skip' : col === '#ffd36a' && r >= 5 ? { cat: 'annexe', g: '?', col: '#2f8bff', fg: '#ffffff', name: 'Quête annexe' } : null);
