@@ -284,7 +284,7 @@ function registerRooms(THREE,sc,A,openTrain,setPin){
   roomTitle(R,'LOBBY  ·  SALON',-3.5,2.4,-6.60,4.9);
   R.acts=[
    {at:[1.86,-2.53],txt:'Demander son chemin à la réception',run:()=>A.say([{who:'Réception de l’Astra',txt:'La gare est de l’autre côté de la rue. Pour le P+Rail, traverse le hall de la gare et prends la sortie Bosquets.',choices:[{txt:'Indiquer la gare',fn:pt(hall)},{txt:'Indiquer le Coop Pronto',fn:pt(shop)},{txt:'Indiquer le P+Rail',fn:pt(Q.parking)}]}])},
-   {at:[-3.12,2.18],txt:'Faire une pause au salon',run:()=>{S.stamina=100;return 'Endurance récupérée';}},
+   {at:[-2.35,2.18],txt:'Faire une pause au salon',run:()=>{S.stamina=100;return 'Endurance récupérée';}},
   ];
  }});
  Q.rooms=[hall,shop,astra].map(d=>INT.list.find(r=>r.id===d.id)||addInterior(d.id,d));
