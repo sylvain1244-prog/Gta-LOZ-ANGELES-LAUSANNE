@@ -60,3 +60,12 @@ Demande de Toledo avec 4 captures de son S22 : décors, parcs, trottoirs, balan�
 ## v61 : Kaito ne court plus « à l'envers » dans l'appartement (12 déc.)
 - Signalé par Toledo dans « Chez nous ». Cause : l'appartement, le garage, le QG, la galerie, chez papa/maman et le vapeur sont des scènes (trains.js), pas des intérieurs (W.inside) : la super-vitesse (24-38 m/s), l'impulsion et le vol restaient actifs. Kaito filait contre les murs avec la pose « h_sprint ».
 - `powers.js` : `indoor()` = W.inside ou scène d'intérieur (`window.__TRCUR`, exposé par trains.js). Vol, super-vitesse et impulsion coupés dedans ; le sprint normal reste.
+
+## v62 : bâtiments de Lausanne plus réalistes + immeubles 3D de Toledo (12 déc., fil « Rendre les bâtiments plus réalistes »)
+Publié le 12 déc. vers 06 h 54 (version 1797054854-c5a8), par-dessus la v61 publiée (sans la section 5 du cahier, non validée).
+- `js/batiments60.js` (options `localStorage['lzs-bat60']`, défaut « ABC », choix de Toledo) :
+  - A : quartier de chaque pan de façade d'après la rue la plus proche (`lausanne-streets.js`). Teinte choisie par parcelle de 3 à 5 travées dans le shader des façades (attribut `zn`, `shader60`), car un « bid » de buildings.bin couvre plusieurs immeubles (225 bids pour toute la ville). Cité : molasse et blanc cassé ; vieille ville : crépis colorés ; avenues : sable et pierre ; faubourgs : blanc et gris. Joint de mitoyenneté entre parcelles. Tuiles plus claires et brunes (`TILE60`).
+  - B : balcons en fer forgé à l'étage noble et oriels des immeubles 1900, balconnets de la vieille ville, stores de toile sur les balcons filants. Familles d'immeubles disjointes de `facades.js`.
+  - C : lucarnes instanciées sur les pans de 25 à 63° des quartiers anciens.
+- `js/immeubles60.js` + `assets/immeubles60/*.glb.b64.txt` : barres « Residential Buildings Set » (3DHaupt), immeuble de brique, Bauhaus, immeuble cyber (une fois, au Flon). 18 posés en qualité moyenne sur les terrains vides (pas sur les places, parcs, routes, entrées d'intérieurs, PNJ), collisions par `addFoot`, chargés à moins de 420 m, fenêtres dessinées sur les murs nus (`windows60`). Conversion : `tools/immeubles60.sh` (bpy 5 + gltf-transform). Licences non vérifiables (free3d, blendswap) : Toledo a choisi de les utiliser (jeu personnel). Pas repris : salle de jeu (logos de marques, c'est un intérieur), océan et rue (trop simples).
+- Mesures (Chromium sans GPU, qualité moyenne) : +4 % d'appels de rendu, +5 % de triangles à la Palud ; aucune erreur console ; nuit vérifiée. Pas testé sur un vrai S22.
