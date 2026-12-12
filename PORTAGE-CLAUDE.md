@@ -48,3 +48,15 @@ Demande de Toledo avec 4 captures de son S22 : décors, parcs, trottoirs, balan�
 - `js/modeles3d.js` : 8 promeneurs animés dans les grands parcs (vampire la nuit), chat + chaton, chiot, loup dans des parcs, kitsune à la Cathédrale (bénédiction +2 000 CHF une fois, S.sup.m3d.kitsune), banquier place Saint-François (conseils), Épée kitsune sur un socle près du Palais de Rumine (E : arme 'epee', S.sup.m3d.sword). Chargement à l'approche (230 m), affichage < 110 m. Debug window.__M3D.
 - `weapons.js` : arme 'epee' (corps à corps, 85 dégâts) avec le vrai modèle en main ; `selectWeapon` remet l'arme dans la main. `phone.js` : l'épée ne s'achète pas (« À trouver près du Palais de Rumine »).
 - Tête humaine pas intégrée : on ne change jamais la tête du héros ; en attente de Toledo.
+
+## v60 : alien, kitsune à la maison, passants GLB, vieux décors remeublés (12 déc.)
+- `js/modeles3d.js` : alien seul dans le grand parc, 23 h-4 h une nuit sur deux (`when`), avec le vortex (wormhole) et le soldat de l'espace (space-marine) ; guitariste ajouté aux promeneurs.
+- Passants : 70 % des PNJ dessinés (human.js) prennent un corps GLB (kunoichi, androïde, guitariste, vampire la nuit), 14 corps par modèle, dans un rayon de 105 m. Les PNJ réalistes, nommés et Kaito ne sont pas touchés. Tant que le GLB n'est pas prêt, l'ancien corps reste (`p.m3dOn`, npc.js). Debug : `__M3D.pedStat`.
+- `js/maison.js` : poster « KITSUNE » au-dessus du lit (rendu du modèle dans une texture), figurine kitsune au pied de l'arbre à chat (moquette blanche, sisal rouge).
+- Vieux décors supprimés et remeublés en Möbiverse (`mobi()` dans interiors.js) : pharmacie, banque, Fnac, Decathlon, salle de sport ; centres de soins et pharmacies de la Riviera (`medicalRoom`, leman-venues.js). Tube à rayons X de Toledo au centre de soins, bougeoirs à la banque et à la réception de l'hôtel.
+- Attention : les modèles Möbiverse centrés (min z < 0) doivent être décalés du mur de leur demi-profondeur, sinon enterMobiverse les refuse (hors des limites).
+- Tests et photos : /mnt/project-files/lausanne-super/v60-pnj-decors/ (m3d4.js, troom.js).
+
+## v61 : Kaito ne court plus « à l'envers » dans l'appartement (12 déc.)
+- Signalé par Toledo dans « Chez nous ». Cause : l'appartement, le garage, le QG, la galerie, chez papa/maman et le vapeur sont des scènes (trains.js), pas des intérieurs (W.inside) : la super-vitesse (24-38 m/s), l'impulsion et le vol restaient actifs. Kaito filait contre les murs avec la pose « h_sprint ».
+- `powers.js` : `indoor()` = W.inside ou scène d'intérieur (`window.__TRCUR`, exposé par trains.js). Vol, super-vitesse et impulsion coupés dedans ; le sprint normal reste.

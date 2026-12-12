@@ -1,6 +1,6 @@
 // v59 : MODÈLES 3D DE TOLEDO (GLB qu'il a fournis le 12 déc., allégés pour le téléphone avec glTF-Transform :
 // ~40 000 sommets et textures 1024 px au lieu de 160 000 à 530 000 sommets et 4K ; voir tools/modeles3d.sh).
-//  - personnages animés (marche) : kunoichi, androïde, alien, vampire (le vampire ne sort que la nuit) → promeneurs des parcs
+//  - personnages animés (marche) : kunoichi, androïde, vampire (la nuit) → promeneurs des parcs ; l'alien n'apparaît qu'à certains moments
 //  - homme d'affaires : banquier de la place Saint-François (on peut lui parler)
 //  - animaux : chat et chaton, chiot bouvier bernois, loup, kitsune à neuf queues (esprit gardien près de la Cathédrale)
 //  - épée : « Épée kitsune », sur un socle près du Palais de Rumine ; on la prend avec E, puis elle est dans les armes
@@ -14,6 +14,7 @@ import { PARKS57 } from './parcs.js';
 import { ENV } from './env.js';
 import { weapState, selectWeapon, renderWeapon } from './weapons.js';
 import { VIV } from './vivant.js';
+import { PEDS } from './npc.js';
 
 let A = null, loaderP = null, cloneP = null;
 const models = {}, things = [], walkers = [];
@@ -66,7 +67,7 @@ async function build(o) {
 }
 function placeStatic(name, x, z, opt = {}) {
   // la place exacte (hors chaussée) est calculée au premier passage dans Lausanne (onCarRoad n'y répond qu'à ce moment)
-  return addThing({ name, x, z, placed: !!opt.exact, h: opt.h || 0, rotY: opt.rotY ?? Math.random() * 6.28, extra: opt.extra, act: opt.act, label: opt.label, night: opt.night, breathe: opt.breathe ?? .015, phase: Math.random() * 6 });
+  return addThing({ name, x, z, placed: !!opt.exact, when: opt.when, h: opt.h || 0, rotY: opt.rotY ?? Math.random() * 6.28, extra: opt.extra, act: opt.act, label: opt.label, night: opt.night, breathe: opt.breathe ?? .015, phase: Math.random() * 6 });
 }
 
 // ------------------------------------------------------------------ promeneurs animés des parcs
@@ -89,7 +90,7 @@ async function buildWalker(w) {
   } catch (e) { w.state = 'error'; }
 }
 function walkerTick(w, dt, pl) {
-  const d = Math.hypot(pl.x - w.x, pl.z - w.z), hide = w.night && !night();
+  const d = Math.hypot(pl.x - w.x, pl.z - w.z), hide = (w.night && !night()) || (w.when && !w.when());
   if (w.state === 'idle' && d < LOAD_R && !hide) buildWalker(w);
   w.root.visible = w.state === 'ready' && d < SHOW_R && !hide;
   if (!w.root.visible) return;
@@ -126,8 +127,16 @@ export function initModeles3D(api) {
   A = api;
   const P = PARKS57.list || [];
   // promeneurs : deux de chaque, répartis dans les plus grands parcs (le vampire la nuit seulement)
-  const kinds = [['kunoichi-rigged', {}], ['android-rigged', {}], ['alien-rigged', { speed: 1.05 }], ['vampire-rigged', { night: true, speed: 1.1 }]];
+  const kinds = [['kunoichi-rigged', {}], ['android-rigged', {}], ['guitarist-rigged', { speed: 1 }], ['vampire-rigged', { night: true, speed: 1.1 }]];
   if (P.length) kinds.forEach(([n, o], i) => { for (let k = 0; k < 2; k++) addWalker(n, P[(i * 2 + k) % Math.min(P.length, 8)], o); });
+  // alien (souhait de Toledo) : jamais dans la rue, seulement à certains moments : la nuit entre 23 h et 4 h,
+  // une nuit sur deux du jeu, au fond du plus grand parc, avec une lueur verte
+  if (P.length) { const a = addWalker('alien-rigged', P[0], { speed: .8 }); a.when = () => (ENV.hour >= 23 || ENV.hour < 4) && (Math.floor((Date.now() / 1000 + 3600) / 1440) % 2 === 0);
+    const gl = new THREE.PointLight(0x66ff99, 1.4, 7); gl.position.y = 1.2; a.root.add(gl);
+    // vortex et space marine : arrivent avec l'alien, au même endroit du parc
+    const c = parkCell(P[0]);
+    placeStatic('wormhole', c.x, c.z, { exact: true, h: 0, rotY: 0, breathe: 0, when: a.when, extra: (o, m) => { m.scale.multiplyScalar(6); m.position.y = 1.4; o.spin2 = m; const l = new THREE.PointLight(0x8a5cff, 3, 14); l.position.y = 2; o.root.add(l); } });
+    placeStatic('space-marine', c.x + 3.2, c.z + 1.5, { exact: true, h: 1.95, rotY: Math.PI * .75, breathe: .004, when: a.when }); }
   // animaux dans les parcs
   const park = i => P[i % Math.max(1, P.length)];
   const inPark = (i, dx = 0, dz = 0) => { const p = park(i); if (!p) return null; const c = parkCell(p); return { x: c.x + dx, z: c.z + dz }; };
@@ -150,11 +159,55 @@ export function initModeles3D(api) {
       m.rotation.set(Math.PI / 2, 0, 0); m.position.y = 1.55; o.spin = m; const l = new THREE.PointLight(0x7fb4ff, 1.6, 6); l.position.y = 1.6; o.root.add(l); o.light = l; },
     act: o => st().sword ? null : ['Prendre l’Épée kitsune', () => { const w = weapState(); if (!w.owned.includes('epee')) w.owned.push('epee'); st().sword = Date.now(); selectWeapon('epee'); renderWeapon(); A.toast('Épée kitsune ajoutée à tes armes (corps à corps, très puissante).'); save(); }] });
 
-  window.__M3D = { things, walkers, models, load: model, st };
+  window.__M3D = { things, walkers, models, load: model, st, pool, get peds() { return PEDS.filter(p => p.m3d).length; }, get pedStat() { return { total: PEDS.length, marked: PEDS.filter(p => p.m3d).length, on: PEDS.filter(p => p.m3dOn).length, bodies: PEDS.filter(p => p.body && p.body.root.visible).map(p => [p.x | 0, p.z | 0, p.m3d]) }; } };
 }
 
+// ------------------------------------------------------------------ passants : une partie des anciens PNJ dessinés (human.js)
+// prend un corps GLB de Toledo. Les PNJ réalistes (realhuman.js) et Kaito ne sont pas touchés : realhuman ignore les corps cachés.
+const PED_SHARE = .7, POOL = 14, PED_R = 105;
+const PED_KINDS = ['kunoichi-rigged', 'android-rigged', 'guitarist-rigged', 'kunoichi-rigged', 'android-rigged', 'guitarist-rigged', 'vampire-rigged'];
+const pool = {}; let pedsInit = false;
+function initPeds() {
+  pedsInit = true;
+  PEDS.forEach((p, i) => { if (p.role && p.role.stand) return; const u = p.hm && p.hm.g && p.hm.g.userData; if (u && (u.realPriority || p.hm.namedPortrait || p.hm.heroPortrait)) return; if (((i * 0.6180339) % 1) < PED_SHARE) p.m3d = PED_KINDS[i % PED_KINDS.length]; });
+}
+function takeBody(kind) {
+  const L = pool[kind] ??= { free: [], all: 0, g: null };
+  if (L.free.length) return L.free.pop();
+  if (!L.g || L.all >= POOL) return null;
+  const obj = L.clone(L.g.scene), root = fit(obj, kind === 'vampire-rigged' ? 1.82 : 0); scene.add(root);
+  const mixer = new THREE.AnimationMixer(obj), clip = n => L.g.animations.find(a => a.name === n) || L.g.animations[0];
+  const b = { root, mixer, walk: mixer.clipAction(clip('walk')), run: mixer.clipAction(clip('run')) }; b.walk.play(); L.all++; return b;
+}
+function giveBack(kind, b) { b.root.visible = false; pool[kind].free.push(b); }
+function pedsTick(dt, pl) {
+  if (!pedsInit) { if (PEDS.length) initPeds(); else return; }
+  const near = [];
+  for (const p of PEDS) {
+    if (!p.m3d) continue;
+    const off = p.m3d === 'vampire-rigged' && !night();
+    const d = Math.hypot(p.x - pl.x, p.z - pl.z);
+    if (!off && d < PED_R) near.push([d, p]); else { if (p.body) { giveBack(p.m3d, p.body); p.body = null; } p.m3dOn = off; } // vampire de jour : caché ; loin : ancien corps (de toute façon hors LOD)
+  }
+  near.sort((a, b) => a[0] - b[0]);
+  near.forEach(([d, p], k) => {
+    const L = pool[p.m3d] ??= { free: [], all: 0, g: null };
+    if (!L.g && !L.loading) { L.loading = true; Promise.all([model(p.m3d), skel()]).then(([g, S]) => { L.g = g; L.clone = S.clone; }).catch(() => {}); }
+    if (k >= POOL * 2) { if (p.body) { giveBack(p.m3d, p.body); p.body = null; } p.m3dOn = false; return; }
+    if (!p.body) p.body = takeBody(p.m3d);
+    const b = p.body; p.m3dOn = !!b; if (!b) return; // tant que le GLB n'est pas prêt, l'ancien corps reste visible
+    b.root.visible = true; b.root.position.set(p.x, p.y, p.z); b.root.rotation.y = p.h;
+    const run = p.state === 'run';
+    if (run !== b.isRun) { b.isRun = run; (run ? b.run : b.walk).reset().play(); (run ? b.walk : b.run).stop(); }
+    const ts = p.state === 'stand' ? 0 : run ? 1 : (p.speed || 1.3) / 1.25; (run ? b.run : b.walk).timeScale = ts;
+    if (d < 55) b.mixer.update(dt);
+  });
+}
+function hideAllPeds() { for (const p of PEDS) { if (p.body) { giveBack(p.m3d, p.body); p.body = null; } p.m3dOn = false; } }
+
 export function modeles3DTick(dt) {
-  if (!A || !here()) { for (const o of things) o.root.visible = false; for (const w of walkers) w.root.visible = false; return; }
+  if (!A || !here()) { for (const o of things) o.root.visible = false; for (const w of walkers) w.root.visible = false; hideAllPeds(); return; }
+  try { pedsTick(dt, A.pl); } catch (e) { if (!window.__m3dPedErr) { window.__m3dPedErr = 1; console.warn('passants GLB', e); } }
   const pl = A.pl, t = performance.now() / 1000;
   for (const w of walkers) walkerTick(w, dt, pl);
   for (const o of things) {
@@ -162,12 +215,46 @@ export function modeles3DTick(dt) {
     const d = Math.hypot(pl.x - o.x, pl.z - o.z);
     if (o.name === 'fantasy-sword' && st().sword) { o.root.visible = false; continue; }
     if (!o.state && d < LOAD_R) build(o);
-    o.root.visible = o.state === 'ready' && d < SHOW_R;
+    o.root.visible = o.state === 'ready' && d < SHOW_R && !(o.when && !o.when());
     if (!o.root.visible) continue;
     o.root.position.set(o.x, groundAt(o.x, o.z), o.z);
     if (o.mesh && o.breathe) o.mesh.scale.y = 1 + Math.sin(t * 1.6 + o.phase) * o.breathe;
+    if (o.spin2) o.spin2.rotation.y = t * .6;
     if (o.spin) { o.spin.rotation.z = t * .8; o.spin.position.y = 1.55 + Math.sin(t * 1.4) * .06; }
     if (o.ring) o.ring.material.opacity = .3 + Math.sin(t * 2) * .15;
     if (o.act && d < 3.6 && !pl.car && !A.dialogOpen()) { const a = o.act(o); if (a) A.prompt('<b>E</b> ' + a[0], a[1]); }
   }
+}
+
+// ------------------------------------------------------------------ kitsune à la maison (souhait de Toledo, 12 déc.)
+// statuette posée dans un décor (arbre à chat)
+export function placeModel(name, parent, { x = 0, y = 0, z = 0, h = 0, rotY = 0 } = {}) {
+  const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = rotY; parent.add(grp);
+  model(name).then(g => { const m = fit(g.scene.clone(true), h); grp.add(m); }).catch(() => {});
+  return grp;
+}
+// poster : le kitsune est rendu une fois dans une image, avec un titre, puis collé sur un cadre
+export function kitsunePoster(parent, { x = 0, y = 0, z = 0, rotY = 0, w = .8, hgt = 1.15 } = {}) {
+  const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = rotY; parent.add(grp);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + .08, hgt + .08, .03), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: .5 })); grp.add(frame);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .7 }); mat.color.set(0x7a1520);
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, hgt), mat); pic.position.z = .017; grp.add(pic);
+  model('kitsune-fox').then(g => {
+    const R = window.__LZ && window.__LZ.renderer; if (!R) return;
+    const PW = 384, PH = Math.round(PW * hgt / w), rt = new THREE.WebGLRenderTarget(PW, PH, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
+    const sc = new THREE.Scene(); sc.background = new THREE.Color(0x5a0f18);
+    sc.add(new THREE.HemisphereLight(0xffe0c0, 0x301018, 2.4)); const dl = new THREE.DirectionalLight(0xffffff, 2.6); dl.position.set(2, 3, 3); sc.add(dl);
+    const m = fit(g.scene.clone(true), 1.2); sc.add(m);
+    const cam = new THREE.PerspectiveCamera(32, PW / PH, .05, 50); cam.position.set(1.7, 1.1, 2.6); cam.lookAt(0, .62, 0);
+    const prev = R.getRenderTarget(); R.setRenderTarget(rt); R.render(sc, cam); R.setRenderTarget(prev);
+    const px = new Uint8Array(PW * PH * 4); R.readRenderTargetPixels(rt, 0, 0, PW, PH, px); rt.dispose();
+    const c = document.createElement('canvas'); c.width = PW; c.height = PH; const x2 = c.getContext('2d'), im = x2.createImageData(PW, PH);
+    for (let j = 0; j < PH; j++) im.data.set(px.subarray((PH - 1 - j) * PW * 4, (PH - j) * PW * 4), j * PW * 4);
+    x2.putImageData(im, 0, 0);
+    const gr = x2.createLinearGradient(0, PH * .72, 0, PH); gr.addColorStop(0, 'rgba(20,0,5,0)'); gr.addColorStop(1, 'rgba(20,0,5,.85)'); x2.fillStyle = gr; x2.fillRect(0, PH * .72, PW, PH * .28);
+    x2.fillStyle = '#ffd38a'; x2.textAlign = 'center'; x2.font = 'bold 34px serif'; x2.fillText('KITSUNE', PW / 2, PH - 52); x2.font = '18px serif'; x2.fillStyle = '#f3e3d0'; x2.fillText('L’esprit aux neuf queues du Léman', PW / 2, PH - 22);
+    x2.strokeStyle = '#d9b46a'; x2.lineWidth = 3; x2.strokeRect(10, 10, PW - 20, PH - 20);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true;
+  }).catch(() => {});
+  return grp;
 }

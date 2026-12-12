@@ -1,6 +1,7 @@
-import {studioKey,fetchStudio,releaseStudio,studioActions} from './studio-interiors.js';
+import {studioKey,fetchStudio,releaseStudio,studioActions,setStudioTip} from './studio-interiors.js';
 import {bakeryMobiverse,dressShop} from './shop-fitout.js';
 import { prepareMobiverse, enterMobiverse } from './mobiverse.js';
+import { placeModel } from './modeles3d.js'; // v60 : modèles GLB de Toledo (bougeoir, tube à rayons X)
 import { planFlonCommerces44 } from './flon-commerces44.js';
 // V10 : intérieurs visitables. Chaque lieu a une porte réelle sur une façade (trouvée sur l'empreinte swissBUILDINGS3D
 // la plus proche du lieu) et une salle fermée construite 40 m sous la porte : on y entre avec E, on en sort par la porte.
@@ -9,6 +10,7 @@ import { THREE, scene, $ } from './core.js';
 import { W, terrainH, groundAt, solidAt, groundRing } from './world.js';
 import { makeHuman, animate } from './human.js';
 import { S, addMoney, save } from './game.js';
+setStudioTip(v => addMoney(v, 'Coup de main à la réserve du kiosque'));
 import { PL } from './mission.js';
 import { WANTED, addWanted } from './wanted.js';
 import { supState } from './powers.js';
@@ -196,15 +198,25 @@ function shelfWall(R, x, z, w, cols, rows = 4, ry = 0) {
   box(R, w, 2.2, .4, 0xe8e8e8, x, 0, z, { ry }, true);
   for (let r = 0; r < rows; r++) for (let i = 0; i < Math.floor(w / .22); i++) { const c = pick(cols); box(R, .16, .2 + (i % 3) * .05, .14, c, x - w / 2 + .15 + i * .22, .25 + r * .5, z + .08, { ei: .35 }); }
 }
+// v60 : les vieux meubles dessinés en boîtes de 6 salles (pharmacie, banque, Fnac, Decathlon, salle de sport, centres de soins)
+// sont remplacés par le mobilier Möbiverse (Leïla & Charlie, Têtard Studio). [id, x, z, rotation, collision [demi-x, demi-z], y]
+const RW = Math.PI / 2;
+function mobi(R, list) { for (const [id, x, z, rot = 0, foot = null, y = 0] of list) prepareMobiverse(R, id, x, y, z, rot, foot ? { foot } : {}); }
 function pharmacie(R) {
   const { hw, hd } = R;
-  shelfWall(R, 0, -hd + .25, 8, [0x2a8a3a, 0xe8e8e8, 0x3a6ab0, 0xd84a4a, 0xf0c040]);
-  box(R, 3.2, 1, .7, 0xffffff, 0, 0, -hd + 1.8, { r: .3 }, true); box(R, 3.3, .05, .8, 0x2a8a3a, 0, 1, -hd + 1.8);
-  for (const x of [-hw + .25, hw - .25]) shelfWall(R, x, 0, 3.4, [0x2a8a3a, 0xffffff, 0xe8a0c0, 0x9ad0f0], 4, Math.PI / 2);
+  mobi(R, [
+    ['kiosque_gondole_murale_4m_h2_1_5e_garnie', -2.05, -hd + .04, 0, [2.15, .4]], ['kiosque_gondole_murale_4m_h2_1_5e_garnie', 2.05, -hd + .04, 0, [2.15, .4]],
+    ['kiosque_comptoir_2_4m_lisse', 0, -hd + 1.9, 0, [1.4, .5]], ['kiosque_terminal', .65, -hd + 1.9, 0, null, 1.0],
+    ['kiosque_tourniquet_cartes_5n_garni', 2.1, -hd + 1.9, 0, [.35, .35]],
+    ['kiosque_gondole_murale_3m_h2_1_5e_garnie', -hw + .04, .3, RW, [.4, 1.6]], ['kiosque_gondole_murale_3m_h2_1_5e_garnie', hw - .04, .3, -RW, [.4, 1.6]],
+    ['kiosque_gondole_centrale_3m_h1_4_3e_garnie', -2.1, 1.1, RW, [.6, 1.6]], ['kiosque_gondole_centrale_3m_h1_4_3e_garnie', 2.1, 1.1, RW, [.6, 1.6]],
+    ['plante_pot_beton_figuier_lyre_anthracite', hw - .5, hd - .5, 0, [.3, .3]], ['plante_pot_beton_figuier_lyre_anthracite', -hw + .5, hd - .5, 0, [.3, .3]],
+    ['kiosque_signaletique_chevalet', -1.3, hd - 1.2, .3],
+  ]);
   box(R, .8, .25, .06, 0x2aff6a, -.3, 2.55, -hd + .5, { e: 0x2aff6a, ei: 3, tm: false }); box(R, .25, .8, .06, 0x2aff6a, -.3, 2.27, -hd + .5, { e: 0x2aff6a, ei: 3, tm: false });
   for (const [x, z] of [[-1.5, 0], [1.5, 0], [0, 2]]) lamp(R, x, z, R.H, 0xf0fff4);
   npc(R, LK({ body: 1, hair: 5, hairCol: 3, outfit: 5, glasses: 1 }), 0, -hd + 1.2, 0, 'idle');
-  npc(R, LK({ hair: 3, hairCol: 4, outfit: 12, beard: 1 }), 1.6, .6, Math.PI * .8, 'phone');
+  npc(R, LK({ hair: 3, hairCol: 4, outfit: 12, beard: 1 }), .2, .4, Math.PI * .8, 'phone');
   R.actAt = [0, -hd + 2.6];
 }
 function boulangerie(R) {
@@ -220,31 +232,22 @@ function boulangerie(R) {
   fakeWindows(R, 1); bakeryMobiverse(THREE,R,{box,signTex}); R.actAt = [0, -hd + 2.8];
 }
 function shopShelves44(R, sport) {
-  const {hw,hd,H}=R, theme=sport?0x2e56bc:0xad7127, stock= sport?[0x244fb2,0x4e9aa3,0xe6e5e0,0xd18841]:[0x537f83,0x973a39,0xdbab5b,0x34475e,0x8c653a];
-  for(const dir of [-1,1]){
-    const x=dir*(hw-.62);
-    box(R,.53,2.15,hd*2-2.5,0x333d42,x,0,-.25,{},true);
-    for(let h=0;h<4;h++){
-      box(R,.68,.047,hd*2-2.6,theme,x-dir*.14,.31+h*.46,-.25);
-      for(let i=0;i<17;i++){
-        const d=(hd*2-3.3)/17, z=-hd+1+i*d;
-        box(R,.31,.29+(i%3)*.035,sport?.27:.13+(i%3)*.04,stock[(i+h*3)%stock.length],x-dir*.30,.36+h*.46,z,{ei:.38});
-      }
-    }
-  }
-  for(const x of [-2.3,2.3]){
-    box(R,1.28,.85,1.18,0x343d41,x,0,1.35,{},true);
-    box(R,1.36,.06,1.24,theme,x,.85,1.35);
-    for(let i=0;i<5;i++)box(R,.145,.20,.20,stock[i%stock.length],x+(i-2)*.21,.91,1.32);
-    for(const z of [-hd+1.5,0,hd-1.1])box(R,2.8,.045,.075,0xf5f3de,x,H-.16,z,{e:0xfff4d4,ei:2,tm:false});
-  }
-  box(R,3.35,1.04,.8,0x303840,0,0,-hd+1.15,{},true);
-  box(R,3.52,.066,.92,theme,0,1.04,-hd+1.15);
-  box(R,.49,.33,.1,0x293641,1.02,1.14,-hd+1.12,{e:0x517bbb,ei:.6});
+  const {hw,hd,H}=R, theme=sport?0x2e56bc:0xad7127;
+  const L=[];
+  for(const dir of [-1,1]){ const x=dir*(hw-.04), rot=-dir*RW; L.push(['kiosque_gondole_murale_4m_h2_1_5e_garnie',x,-2.3,rot,[.4,2.1]],['kiosque_gondole_murale_4m_h2_1_5e_garnie',x,1.8,rot,[.4,2.1]]);
+    L.push(['kiosque_gondole_centrale_3m_h1_4_3e_garnie',dir*2.6,-.3,RW,[.6,1.6]],['kiosque_gondole_centrale_3m_h1_4_3e_garnie',dir*2.6,3.1,RW,[.6,1.6]]); }
+  L.push(['kiosque_comptoir_2_4m_lisse',0,-hd+1.6,0,[1.4,.5]],['kiosque_terminal',.8,-hd+1.6,0,null,1.0]);
+  if(sport) L.push(['kiosque_gondole_murale_3m_h2_1_5e_garnie',0,-hd+.04,0,[1.6,.4]],['kiosque_frigo_4p_garni',-(hw-2.7),-hd+.04,0,[1.5,.85]],['kiosque_gondole_murale_3m_h2_1_5e_garnie',hw-2.7,-hd+.04,0,[1.6,.4]],
+    ['banc_forge_1_8m_naturel',0,2.6,0,[.95,.3]],['kiosque_carton_moyen_pile2',-(hw-1.3),hd-1.2,.4,[.25,.2]],['kiosque_carton_moyen_pile2',hw-1.3,hd-1.2,-.3,[.25,.2]]);
+  else L.push(['kiosque_presentoir_presse_2_4m_garni',0,-hd+.04,0,[1.3,.4]],['bibliotheque_echafaudage_3x5_naturel_garnie',-(hw-2.9),-hd+.26,0,[1.45,.4]],['bibliotheque_echafaudage_3x5_naturel_garnie',hw-2.9,-hd+.26,0,[1.45,.4]],
+    ['kiosque_tourniquet_cartes_5n_garni',0,2.4,0,[.35,.35]],['fauteuil_atelier_cognac_fume_ecru',-(hw-1.6),hd-1.3,Math.PI*.8,[.5,.5]],['plante_pot_beton_olivier_brut',hw-1.1,hd-1.1,0,[.6,.6]]);
+  mobi(R,L);
+  for(const x of [-2.6,2.6]) for(const z of [-hd+1.5,0,hd-1.1])box(R,2.8,.045,.075,0xf5f3de,x,H-.16,z,{e:0xfff4d4,ei:2,tm:false});
   const marker = new THREE.Mesh(new THREE.PlaneGeometry(4.5,.88), new THREE.MeshBasicMaterial({map:signTex(sport?'ATELIER & FOOTBALL':'LIBRAIRIE & MULTIMÉDIA'),toneMapped:false}));
   marker.position.set(0,2.64,-hd+.04);R.g.add(marker);
-  npc(R,LK({outfit:sport?4:1,hair:3,glasses:sport?0:1}),0,-hd+.55,0,'idle');
-  R.actAt=[0,-hd+2.46];
+  box(R,4.6,.05,.05,theme,0,2.18,-hd+.05,{e:theme,ei:1.4,tm:false});
+  npc(R,LK({outfit:sport?4:1,hair:3,glasses:sport?0:1}),0,-hd+.95,0,'idle');
+  R.actAt=[0,-hd+2.6];
 }
 function fnac44(R){shopShelves44(R,false);}
 function deca44(R){shopShelves44(R,true);}
@@ -253,17 +256,20 @@ function gym(R) {
   box(R, hw * 2 - .2, 2.4, .04, 0xbfd8e8, 0, .2, -hd + .05, { m: .9, r: .05, ei: .3 }); // miroir
   for (let i = 0; i < 3; i++) { const x = -4.5 + i * 1.6; box(R, .8, .25, 1.8, 0x1a1a1a, x, 0, -hd + 2, {}, true); box(R, .7, .05, 1.5, 0x333333, x, .25, -hd + 2.1); box(R, .06, 1.2, .06, 0x888888, x - .3, .25, -hd + 1.25); box(R, .06, 1.2, .06, 0x888888, x + .3, .25, -hd + 1.25); box(R, .7, .3, .2, 0x2a2a2a, x, 1.3, -hd + 1.25, { e: 0x3ab0ff, ei: .8 }); }
   box(R, 2.4, .08, .08, 0xaaaaaa, 3, 1.3, -hd + 1.4, { m: .9 }); for (const s of [-1, 1]) { cyl(R, .28, .08, 0x1a1a1a, 3 + s * 1.1, 1.06, -hd + 1.4); box(R, .1, 1.5, .1, 0x444444, 3 + s * .8, 0, -hd + 1.4, {}, true); }
-  box(R, 2, .4, .7, 0x2a2a2a, 3, 0, -hd + 2.2); // banc
   for (let i = 0; i < 2; i++) { cyl(R, .28, 1.1, 0xb02a2a, -3 + i * 2, .5, 2.4); box(R, .05, .5, .05, 0x333333, -3 + i * 2, 1.6, 2.4); }
   box(R, 3, .02, 2.4, 0x2a5a8a, 3.5, .01, 2, { ei: .25 }); // tapis de sol
-  for (let i = 0; i < 6; i++) box(R, .5, .08, .25, 0x333333, hw - .4, .2 + i * .3, -1 + (i % 2) * .4, { m: .6 });
+  mobi(R, [ // v60 : vestiaires, bancs, frigo à boissons et plantes Möbiverse à la place des vieux casiers et haltères en boîtes
+    ['nacre_vestiaire_2_4m_garni', hw - .3, 1.5, -RW, [.4, 1.3]], ['nacre_vestiaire_2_4m_garni', hw - .3, -1.1, -RW, [.4, 1.3]],
+    ['banc_forge_1_8m_naturel', hw - 1.4, 1.5, RW, [.3, .95]], ['banc_forge_1_8m_naturel', 3, -hd + 2.3, 0, [.95, .3]],
+    ['kiosque_frigo_4p_garni', -hw + .04, -.6, RW, [.85, 1.5]],
+    ['plante_pot_beton_figuier_lyre_anthracite', -hw + .5, hd - .5, 0, [.3, .3]], ['plante_pot_beton_figuier_lyre_anthracite', hw - .5, hd - .5, 0, [.3, .3]],
+  ]);
   for (const [x, z] of [[-3, 0], [3, 0]]) lamp(R, x, z, R.H, 0xe8f4ff);
   box(R, 6, .06, .06, 0xffe02a, 0, 2.9, -hd + .2, { e: 0xffe02a, ei: 3, tm: false });
   npc(R, LK({ outfit: 4, build: 2, hair: 3, skin: 4 }), -4.5, -hd + 2.1, Math.PI, 'run');
   npc(R, LK({ body: 1, outfit: 10, hair: 5, hairCol: 1 }), -2.9, -hd + 2.1, Math.PI, 'walk');
   npc(R, LK({ outfit: 10, build: 2, beard: 1 }), -3, 1.8, 0, 'interact');
   for(const x of [-4.9,0,4.9])box(R,3.15,.055,.075,0xdafff3,x,R.H-.16,.1,{e:0xaef8eb,ei:1.9,tm:false});
-  for(let i=0;i<7;i++){box(R,.35,1.92,.43,i%2?0x476761:0x39494b,hw-.36,0,2.95-i*.50,{},true);box(R,.025,.045,.13,0xc0dcd3,hw-.55,1.10,2.95-i*.50);}
   R.actAt = [3, -hd + 3.2];
 }
 function musee(R) {
@@ -282,18 +288,25 @@ function musee(R) {
 }
 function banque(R) {
   const { hw, hd } = R;
-  for (let i = 0; i < 4; i++) { const x = -4.5 + i * 3; box(R, 2.4, 1.15, .7, 0x5a3a26, x, 0, -hd + 2.4, { r: .4 }, true); box(R, 2.4, .9, .04, 0xbfe0ff, x, 1.15, -hd + 2.4, { r: .05, ei: .3 }); npc(R, LK({ outfit: i % 2 ? 8 : 1, body: i % 2, hair: i % 2 ? 7 : 1, hairCol: i }), x, -hd + 1.6, 0, 'idle'); }
+  const L = [];
+  for (let i = 0; i < 4; i++) { const x = -4.5 + i * 3; L.push(['kiosque_comptoir_2_4m_lisse', x, -hd + 2.4, 0, [1.4, .5]], ['kiosque_terminal', x + .75, -hd + 2.4, 0, null, 1.0]); box(R, 2.4, .9, .04, 0xbfe0ff, x, 1.0, -hd + 2.1, { r: .05, ei: .3 }); npc(R, LK({ outfit: i % 2 ? 8 : 1, body: i % 2, hair: i % 2 ? 7 : 1, hairCol: i }), x, -hd + 1.6, 0, 'idle'); }
   // porte du coffre
   const v = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, .3, 32), mat(0x9aa0a8, { m: .95, r: .25 })); v.rotation.x = Math.PI / 2; v.position.set(hw - 2, 1.5, -hd + .2); R.g.add(v);
   for (let k = 0; k < 6; k++) { const sp = box(R, .08, .9, .08, 0x6a6e74, hw - 2 + Math.cos(k) * .1, 1.05, -hd + .4, { m: .9 }); sp.rotation.z = k * Math.PI / 3; }
   cyl(R, .28, .2, 0xd8b04a, hw - 2, 1.4, -hd + .38, { m: .9 });
-  for (let i = 0; i < 4; i++) cyl(R, .3, R.H, 0xf4f0e6, -hw + 1.2 + i * 4.4, 0, 1.5, { r: .3 }, true);
-  box(R, 5, .02, 3, 0x1a3a5a, 0, .01, 2.6, { ei: .2 });
-  for (const [x, z] of [[-4, 0], [0, 0], [4, 0], [0, 3]]) lamp(R, x, z, R.H, 0xfff4e0);
-  plant(R, -hw + .6, hd - .8, 1.2); plant(R, hw - .6, hd - .8, 1.2);
+  L.push( // v60 : salon d'attente, file à cordons, bibliothèque et lustre Möbiverse à la place des colonnes et du tapis en boîtes
+    ['tapis_medaillon', -.5, 2.5, 0], ['poteaux_cordon_ensemble', 0, -hd + 3.8, 0, [.9, .25]],
+    ['fauteuil_majordome_2p_champagne', -hw + .6, 2.5, RW, [.6, .95]], ['table_basse_dalle_1_3x0_7m_brut_fume', -hw + 2, 2.5, RW, [.45, .75]],
+    ['fauteuil_majordome_1p_emeraude', -hw + 3.3, 1.8, -RW, [.6, .6]], ['fauteuil_majordome_1p_emeraude', -hw + 3.3, 3.2, -RW, [.6, .6]],
+    ['bibliotheque_veilleuse_noyer_garnie', hw - .32, 1.6, -RW, [.4, .95]], ['nacre_tableau_grand', -hw + .06, -1.4, RW, null, .9],
+    ['plante_pot_beton_olivier_brut', hw - .9, hd - .9, 0, [.6, .6]], ['plante_pot_beton_figuier_lyre_anthracite', -hw + .5, hd - .5, 0, [.3, .3]],
+    ['lustre_cascade_petit', -.5, 2.5, 0, null, R.H - .05]);
+  mobi(R, L);
+  placeModel('candle-holder-tavern', R.g, { x: -hw + 2, y: .38, z: 2.5, h: .32 }); // bougeoir de Toledo sur la table basse
+  for (const [x, z] of [[-4, -1], [4, -1], [3, 3]]) lamp(R, x, z, R.H, 0xfff4e0);
   npc(R, LK({ outfit: 0, build: 2, hair: 3, glasses: 1 }), hw - 3.6, -hd + 1.4, 0, 'idle');
-  npc(R, LK({ outfit: 0, build: 2, hair: 3, skin: 5 }), -hw + 1.2, hd - 1.4, Math.PI * .75, 'idle');
-  npc(R, LK({ outfit: 3, hair: 2 }), -1.5, 1, Math.PI, 'phone');
+  npc(R, LK({ outfit: 0, build: 2, hair: 3, skin: 5 }), hw - 1.4, hd - 2.2, -Math.PI * .75, 'idle');
+  npc(R, LK({ outfit: 3, hair: 2 }), 1.5, 1.2, Math.PI, 'phone');
   R.actAt = [hw - 2, -hd + 1.6];
 }
 function cinema(R) {
@@ -304,7 +317,16 @@ function cinema(R) {
   box(R, hw * 1.7, .3, .3, 0x5a0a14, 0, 3.9, -hd + .1);
   for (let r = 0; r < 5; r++) for (let i = 0; i < 9; i++) { if (i === 4) continue; const x = -3.6 + i * .9, z = -hd + 3 + r * 1.3, y = r * .12; box(R, .7, .45 + y, .6, 0x8a0a1a, x, 0, z, {}, true); box(R, .7, .6, .12, 0x8a0a1a, x, .45 + y, z + .3); if ((r * 9 + i) % 3 === 0) npc(R, LK({ body: (r + i) % 2, hair: (i % 7), hairCol: r, outfit: [5, 6, 2, 11, 7][(r + i) % 5], skin: (i + r) % 6 }), x, z - .05, Math.PI, 'sit'); }
   for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) box(R, .1, .3, .1, 0xffc070, sx * (hw - .1), 2.5, -hd + 2 + i * 3, { e: 0xffc070, ei: 2.5, tm: false });
-  R.actAt = [0, hd - 2];
+  // v61 (cahier, section 5) : un accueil à l'entrée (caisse, pop-corn, affiches) ; la salle de projection garde ses rangées
+  mobi(R, [['kiosque_comptoir_2_4m_lisse', hw - 1.7, 4.2, -RW, [.5, 1.4]], ['kiosque_terminal', hw - 1.7, 3.5, -RW, null, 1.0], ['poteaux_cordon_ensemble', hw - 3.2, 2.9, RW, [.25, .9]]]);
+  box(R, .45, .5, .4, 0xd8262a, hw - 1.7, 1.0, 4.95); box(R, .38, .3, .34, 0xfff2b0, hw - 1.7, 1.12, 4.95, { e: 0xffe08a, ei: .6, r: .2 }); // machine à pop-corn
+  [['LE HÉROS DU LÉMAN III', '#1a2a6a', '#ff6a2a'], ['KITSUNE · L’ESPRIT DU LAC', '#3a0a14', '#e8e0d0'], ['LES DEUX SERMENTS · BIENTÔT', '#0a1a1a', '#d8b46a']].forEach(([t, c1, c2], i) => {
+    const c = document.createElement('canvas'); c.width = 160; c.height = 240; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 240); gr.addColorStop(0, c1); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 160, 240);
+    g.fillStyle = c2; g.font = 'bold 17px sans-serif'; g.textAlign = 'center'; t.split(' · ').forEach((w, k) => g.fillText(w, 80, 150 + k * 24)); g.strokeStyle = c2; g.lineWidth = 3; g.strokeRect(6, 6, 148, 228);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    const pm = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1.2), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); pm.position.set(-hw + .04, 1.6, 2.2 + i * 1.1); pm.rotation.y = Math.PI / 2; R.g.add(pm); });
+  npc(R, LK({ body: 1, hair: 4, hairCol: 2, outfit: 5 }), hw - .75, 4.2, -Math.PI / 2, 'idle');
+  R.actAt = [hw - 2.6, 4.2];
 }
 function qg(R) {
   const { hw, hd } = R;
@@ -335,6 +357,7 @@ function hotel(R) {
   box(R, 3, .02, hd * 1.6, 0x7a1a2a, 0, .01, .5, { ei: .25 }); box(R, 3.2, .02, hd * 1.6 + .2, 0xd8b04a, 0, .005, .5, { m: .5 });
   plant(R, -hw + .7, -hd + .7, 1.3); plant(R, hw - .7, -hd + .7, 1.3); plant(R, -hw + .7, hd - .8, 1.1); plant(R, hw - .7, hd - .8, 1.1);
   for (let i = 0; i < 2; i++) painting(R, -hw + .04, 1.3, -1 + i * 3, 1.4, 1, Math.PI / 2, i + 21);
+  for (const x of [-1.5, 1.5]) placeModel('candle-holder-tavern', R.g, { x, y: 1.16, z: -hd + 1.8, h: .3 }); // v60 : bougeoirs de Toledo sur la réception
   npc(R, LK({ outfit: 0, hair: 1, hairCol: 3 }), 0, -hd + 1.1, 0, 'idle');
   npc(R, LK({ outfit: 9, hat: 1, build: 1, skin: 2 }), 2.6, 0, -Math.PI / 2, 'idle'); // groom
   npc(R, LK({ outfit: 8, body: 1, hair: 7, hairCol: 5, glasses: 1 }), -(hw - 2), 1.5, 0, 'sit');
