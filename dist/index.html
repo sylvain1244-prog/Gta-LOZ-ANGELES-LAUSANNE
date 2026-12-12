@@ -486,6 +486,25 @@ html body.touch.pow-open #prompt,html body.touch.pow-open #cov-hud{visibility:hi
   html body.touch #tu-help{width:calc(100vw - 24px)!important;top:calc(300px + var(--st))!important}
 }
 </style>
+<script src="js/mobipack-index.js"></script>
+<script>
+// v58 : les ~300 modèles Möbiverse sont regroupés en quelques paquets (assets/mobipack/*.bin, voir tools/pack_mobiverse.py)
+// pour tenir dans la limite de fichiers de l'artefact. Une demande de assets/mobiverse/NOM.glb est servie depuis son paquet.
+(function () {
+  var I = window.__MOBIPACK && window.__MOBIPACK.m; if (!I || !window.fetch) return;
+  var F = window.fetch.bind(window), packs = {}, base = new URL('assets/mobipack/', document.baseURI);
+  // paquet = gzip puis base64 (fichier texte : l'hébergement de l'artefact refuse les .glb/.bin)
+  function unb64(t) { var r = atob(t.trim()), b = new Uint8Array(r.length); for (var j = 0; j < r.length; j++) b[j] = r.charCodeAt(j); return b; }
+  function pack(n) { return packs[n] || (packs[n] = F(new URL(n, base).href).then(function (r) { if (!r.ok) throw new Error('paquet ' + n + ' : ' + r.status); return r.text(); }).then(function (t) { return new Response(new Blob([unb64(t)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }).catch(function (e) { delete packs[n]; throw e; })); }
+  window.fetch = function (input, init) {
+    var u = typeof input === 'string' ? input : (input && input.url) || String(input);
+    var m = /(?:^|\/)assets\/mobiverse\/([^\/?#]+)\.glb(?:[?#]|$)/.exec(u), e = m && I[decodeURIComponent(m[1])];
+    if (!e || (init && init.method && init.method !== 'GET')) return F(input, init);
+    return pack(e[0]).then(function (buf) { return new Response(buf.slice(e[1], e[1] + e[2]), { status: 200, headers: { 'Content-Type': 'model/gltf-binary', 'Content-Length': String(e[2]) } }); });
+  };
+  window.__MOBIPACK.load = pack;
+})();
+</script>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 <style>#studio-interior-toggle{position:fixed;z-index:41;top:calc(env(safe-area-inset-top,0px) + 88px);left:50%;transform:translateX(-50%);border:1px solid #e0bd89;border-radius:9px;background:#241828;color:#fff1da;padding:9px 13px;font:700 13px system-ui;max-width:min(68vw,310px);box-shadow:0 2px 11px #0007}#studio-interior-toggle:disabled{opacity:.78}#studio-interior-toggle.hidden{display:none}@media(max-height:480px){#studio-interior-toggle{top:calc(env(safe-area-inset-top,0px) + 48px);padding:6px 10px}}</style></head>
 <body>
