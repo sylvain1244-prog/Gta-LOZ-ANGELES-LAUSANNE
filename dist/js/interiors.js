@@ -1,4 +1,4 @@
-import {studioKey,fetchStudio,releaseStudio,studioActions} from './studio-interiors.js';
+import {studioKey,fetchStudio,releaseStudio,studioActions,setStudioTip} from './studio-interiors.js';
 import {bakeryMobiverse,dressShop} from './shop-fitout.js';
 import { prepareMobiverse, enterMobiverse } from './mobiverse.js';
 import { placeModel } from './modeles3d.js'; // v60 : modèles GLB de Toledo (bougeoir, tube à rayons X)
@@ -10,6 +10,7 @@ import { THREE, scene, $ } from './core.js';
 import { W, terrainH, groundAt, solidAt, groundRing } from './world.js';
 import { makeHuman, animate } from './human.js';
 import { S, addMoney, save } from './game.js';
+setStudioTip(v => addMoney(v, 'Coup de main à la réserve du kiosque'));
 import { PL } from './mission.js';
 import { WANTED, addWanted } from './wanted.js';
 import { supState } from './powers.js';
@@ -316,7 +317,16 @@ function cinema(R) {
   box(R, hw * 1.7, .3, .3, 0x5a0a14, 0, 3.9, -hd + .1);
   for (let r = 0; r < 5; r++) for (let i = 0; i < 9; i++) { if (i === 4) continue; const x = -3.6 + i * .9, z = -hd + 3 + r * 1.3, y = r * .12; box(R, .7, .45 + y, .6, 0x8a0a1a, x, 0, z, {}, true); box(R, .7, .6, .12, 0x8a0a1a, x, .45 + y, z + .3); if ((r * 9 + i) % 3 === 0) npc(R, LK({ body: (r + i) % 2, hair: (i % 7), hairCol: r, outfit: [5, 6, 2, 11, 7][(r + i) % 5], skin: (i + r) % 6 }), x, z - .05, Math.PI, 'sit'); }
   for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) box(R, .1, .3, .1, 0xffc070, sx * (hw - .1), 2.5, -hd + 2 + i * 3, { e: 0xffc070, ei: 2.5, tm: false });
-  R.actAt = [0, hd - 2];
+  // v61 (cahier, section 5) : un accueil à l'entrée (caisse, pop-corn, affiches) ; la salle de projection garde ses rangées
+  mobi(R, [['kiosque_comptoir_2_4m_lisse', hw - 1.7, 4.2, -RW, [.5, 1.4]], ['kiosque_terminal', hw - 1.7, 3.5, -RW, null, 1.0], ['poteaux_cordon_ensemble', hw - 3.2, 2.9, RW, [.25, .9]]]);
+  box(R, .45, .5, .4, 0xd8262a, hw - 1.7, 1.0, 4.95); box(R, .38, .3, .34, 0xfff2b0, hw - 1.7, 1.12, 4.95, { e: 0xffe08a, ei: .6, r: .2 }); // machine à pop-corn
+  [['LE HÉROS DU LÉMAN III', '#1a2a6a', '#ff6a2a'], ['KITSUNE · L’ESPRIT DU LAC', '#3a0a14', '#e8e0d0'], ['LES DEUX SERMENTS · BIENTÔT', '#0a1a1a', '#d8b46a']].forEach(([t, c1, c2], i) => {
+    const c = document.createElement('canvas'); c.width = 160; c.height = 240; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 240); gr.addColorStop(0, c1); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 160, 240);
+    g.fillStyle = c2; g.font = 'bold 17px sans-serif'; g.textAlign = 'center'; t.split(' · ').forEach((w, k) => g.fillText(w, 80, 150 + k * 24)); g.strokeStyle = c2; g.lineWidth = 3; g.strokeRect(6, 6, 148, 228);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    const pm = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1.2), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); pm.position.set(-hw + .04, 1.6, 2.2 + i * 1.1); pm.rotation.y = Math.PI / 2; R.g.add(pm); });
+  npc(R, LK({ body: 1, hair: 4, hairCol: 2, outfit: 5 }), hw - .75, 4.2, -Math.PI / 2, 'idle');
+  R.actAt = [hw - 2.6, 4.2];
 }
 function qg(R) {
   const { hw, hd } = R;

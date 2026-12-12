@@ -197,6 +197,9 @@ function decor(R,c){
   }
  }
  box(R,1,.78,.58,metal,-3.5,0,4.6,{},true);
+ // v61 (cahier, section 5) : une vraie réception à l'entrée, avec son hôtesse ; la salle principale reste derrière
+ box(R,1.04,.06,.62,c.accent,-3.5,.78,4.6);
+ try{npc(R,LK({body:1,outfit:2,hair:5,hairCol:1}),-3.5,5.25,Math.PI,'idle');}catch{}
  try{npc(R,LK({outfit:2,hair:2}),0,-5.3,0,'idle');}catch{}
  if(c.game==='machine')for(let i=0;i<3;i++){
    box(R,.72,1.75,.60,metal,5.9,0,3+i*.82);
@@ -210,7 +213,8 @@ function decor(R,c){
   {at:[-2.46,4.6],txt:'Lire la fiche du vestiaire',run:()=>{
     const o=moveQuest(S,c,'clue',currentAPI.commitPosition,addMoney);
     line(currentAPI,c,o.changed||venuesState().quests[c.city]?'Une note porte le symbole suivant : '+c.answers[c.correct].toLowerCase()+'.':'La note n’a pas été enregistrée. Réessaie.');
-  }}
+  }},
+  {at:[-4.3,3.75],txt:'Réception · règles de la maison',run:()=>'L’hôtesse : « Bienvenue au '+c.name+'. Ici on joue uniquement avec des jetons de jeu : aucun argent réel, aucun dépôt ni retrait. Les tables sont au centre, le salon VIP au fond. »'}
  ];
 }
 function residence(R,c){
