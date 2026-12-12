@@ -326,6 +326,7 @@ function cinema(R) {
     const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
     const pm = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1.2), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); pm.position.set(-hw + .04, 1.6, 2.2 + i * 1.1); pm.rotation.y = Math.PI / 2; R.g.add(pm); });
   npc(R, LK({ body: 1, hair: 4, hairCol: 2, outfit: 5 }), hw - .75, 4.2, -Math.PI / 2, 'idle');
+  lamp(R, hw - 1.7, 4.2, R.H, 0xffd9a0); lamp(R, -hw + 1.2, 3.3, R.H, 0xffd9a0); { const l = new THREE.PointLight(0xffd9a0, 2.2, 7, 1.6); l.position.set(hw - 2.4, R.H - .5, 3.8); R.g.add(l); }
   R.actAt = [hw - 2.6, 4.2];
 }
 function qg(R) {
