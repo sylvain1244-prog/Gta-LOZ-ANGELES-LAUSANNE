@@ -3,6 +3,7 @@ import {profilePanel} from './profile-progress.js';
 // SmartphoneSystem « LEMAN-OS » : lanceur d'applications + MessageApp, Contacts, GPS, Banque & Empire, Garage, Équipement, Armes.
 // Ouvert en exploration (Tab ou bouton Tél.) : le personnage sort son téléphone et s'arrête (semi-pause, le monde continue).
 import {hallDirectory,openHallTable,venuesState} from './leman-venues.js';
+import {agendaPanel,agendaLocate,agendaBook} from './vie-villes.js';
 import { $, clamp } from './core.js';
 import { S, FACTIONS, RANKS, addMoney, addRep, save } from './game.js';
 import { ITEMS, SLOTS, eqState, prestige, discretion, protection, rewardBonus } from './equipment.js';
@@ -153,14 +154,14 @@ export function closePhone() { PHONE.open = false; $('phone').classList.add('hid
 function go(a, th) { if (a !== 'photo') photoSel = null; app = a; thread = th === undefined ? thread : th; if (a !== 'msgs') thread = null; render(); }
 function badge() { const n = unread(); document.querySelectorAll('.ph-badge').forEach(b => { b.textContent = n || ''; b.classList.toggle('on', n > 0); }); }
 
-const APPS = [['maison', 'Maison', '🏠'],['avion', 'Avion', '✈'],['pacts','Alliances','🤝'],['profile','Profil','◆'],['racing','Courses','🏁'],['casinos','Casinos','♦'],['journal', 'Journal de bord', '📓'], ['msgs', 'Messages', '✉'], ['contacts', 'Contacts', '☏'], ['gps', 'GPS', '⌖'], ['taxi', 'Taxi Léman', '🚕'], ['voyage', 'Voyage rapide', '⇆'], ['bank', 'Banque & Empire', '₣'], ['garage', 'Garage', '⛟'], ['equip', 'Équipement', '◈'], ['arms', 'Armes', '⌁'], ['photo', 'Photo', '◉'], ['meteo', 'Météo', '☁']];
+const APPS = [['maison', 'Maison', '🏠'],['avion', 'Avion', '✈'],['pacts','Alliances','🤝'],['profile','Profil','◆'],['racing','Courses','🏁'],['casinos','Casinos','♦'],['agenda','Rendez-vous','📅'],['journal', 'Journal de bord', '📓'], ['msgs', 'Messages', '✉'], ['contacts', 'Contacts', '☏'], ['gps', 'GPS', '⌖'], ['taxi', 'Taxi Léman', '🚕'], ['voyage', 'Voyage rapide', '⇆'], ['bank', 'Banque & Empire', '₣'], ['garage', 'Garage', '⛟'], ['equip', 'Équipement', '◈'], ['arms', 'Armes', '⌁'], ['photo', 'Photo', '◉'], ['meteo', 'Météo', '☁']];
 function render() {
   if (!PHONE.open) return;
   const b = $('ph-body'), P = phoneState();
   $('ph-clock').textContent = A.clock();
   $('ph-back').style.visibility = app === 'home' ? 'hidden' : 'visible';
   const D = DEALERS.find(d => d.id === sel);
-  const T = {maison:'Maison · Leïla',avion:'Avion · survol de la ville',pacts:'Alliances des familles',racing:'Léman Motorsport', profile:'Profil · Niveau & Karma', casinos:'Casinos du Léman', dealer: D ? D.name : 'Concession', paint: 'Atelier peinture', home: 'Accueil', msgs: thread ? CONTACTS[thread].name : 'Messages', contacts: 'Contacts', gps: 'GPS · Lausanne', bank: 'Banque & Empire', garage: 'Garage', equip: 'Équipement', arms: 'Armes', taxi: 'Taxi Léman', voyage: 'Voyage rapide', photo: photoSel !== null ? 'Photo ' + (photoSel + 1) : 'Photo', meteo: 'Météo Lémanique' };
+  const T = {maison:'Maison · Leïla',avion:'Avion · survol de la ville',pacts:'Alliances des familles',racing:'Léman Motorsport', profile:'Profil · Niveau & Karma', casinos:'Casinos du Léman',agenda:'Rendez-vous · habitués', dealer: D ? D.name : 'Concession', paint: 'Atelier peinture', home: 'Accueil', msgs: thread ? CONTACTS[thread].name : 'Messages', contacts: 'Contacts', gps: 'GPS · Lausanne', bank: 'Banque & Empire', garage: 'Garage', equip: 'Équipement', arms: 'Armes', taxi: 'Taxi Léman', voyage: 'Voyage rapide', photo: photoSel !== null ? 'Photo ' + (photoSel + 1) : 'Photo', meteo: 'Météo Lémanique' };
   $('ph-title').textContent = app === 'journal' ? 'Journal de bord' : T[app]; // v54 : journal de bord (journal.js)
   let h = '';
   if (app === 'home') {
@@ -170,6 +171,7 @@ function render() {
   if(app==='profile')h=profilePanel(S);
   if(app==='pacts')h=pactsPanel(S,A.currentCity());
   if(app==='racing')h='<div class="ph-card big"><small>LÉMAN MOTORSPORT</small><b>Courses et tuning</b><span>Six voitures · deux tours · prime fictive pour le podium.</span></div><div class="ph-card"><div><b>Club officiel</b><span>Dix circuits asphalte, dont le Huit des Alpes.</span></div><button type="button" class="ph-btn" data-entry-race="club">Ouvrir</button></div><div class="ph-card"><div><b>Docks de Minuit</b><span>Course clandestine fictive · piste fermée.</span></div><button type="button" class="ph-btn" data-entry-race="street">Ouvrir</button></div>';
+  if(app==='agenda')h=agendaPanel();
   if(app==='casinos'){
     const zone=A.currentCity();
     h='<div class="ph-card big"><small>Casinos du Léman</small><b>'+venuesState().tokens.toLocaleString('fr-CH')+' jetons</b><span>Jeu fictif. Pas d’achat ni de retrait.</span></div>'+
@@ -336,6 +338,8 @@ function bind(b) {
   on('[data-pact-activate]', d=>pactAction(d.pactActivate,'activate'));
   on('[data-entry-race]', d=>{closePhone();A.openRacing?.(d.entryRace);});
   on('[data-hall]', d=>{const q=hallDirectory(A.currentCity()).find(c=>c.city===d.hall)?.local;if(q){closePhone();A.venueGPS(q);}});
+  on('[data-vv-loc]', d=>{if(agendaLocate(d.vvLoc))closePhone();});
+  on('[data-vv-rdv]', d=>{agendaBook(d.vvRdv);render();});
   on('[data-hall-table]', ()=>{closePhone();openHallTable(A.currentCity());});
   on('[data-th]', d => go('msgs', d.th));
   on('[data-dec]', d => { const m = P.msgs.find(m => m.id == d.dec); m.decoded = true; m.read = true; render(); });

@@ -2,6 +2,7 @@ import {studioKey,fetchStudio,releaseStudio,studioActions} from './studio-interi
 import {bakeryMobiverse,dressShop} from './shop-fitout.js';
 import { prepareMobiverse, enterMobiverse } from './mobiverse.js';
 import { planFlonCommerces44 } from './flon-commerces44.js';
+import { cinemaRoom } from './cinema.js';
 // V10 : intérieurs visitables. Chaque lieu a une porte réelle sur une façade (trouvée sur l'empreinte swissBUILDINGS3D
 // la plus proche du lieu) et une salle fermée construite 40 m sous la porte : on y entre avec E, on en sort par la porte.
 // Le sol et les murs de la salle sont branchés sur groundAt / solidAt via W.inside (voir world.js).
@@ -59,8 +60,7 @@ const DEFS = [
       if (s.align === 'villain') { if (s.bankT === d) return 'Le coffre a déjà été vidé. Reviens dans une heure.'; s.bankT = d; addMoney(1500, 'Braquage du coffre'); addWanted(3, 'braquage de la Banque du Léman'); return 'Tu arraches la porte du coffre. +1500 CHF… et la Garde arrive !'; }
       if (s.bankT === d) return 'Le conseiller : « Vos intérêts sont déjà versés pour cette heure. »';
       s.bankT = d; const v = Math.min(500, Math.max(20, Math.round(S.money * .02))); addMoney(v, 'Intérêts'); return 'Le conseiller verse tes intérêts : +' + v + ' CHF.'; } } },
-  { id: 'cine', name: 'Ciné Lumière', at: 'flon', dx: -44, dz: 6, r: 70, hw: 7, hd: 6, H: 4.4, wall: 0x3a0d14, floor: 0x2a0a10, ceil: 0x14080a, build: cinema,
-    act: { txt: 'regarder un film · 14 CHF', cost: 14, run: () => { ENV.hour = (ENV.hour + 2) % 24; S.hp = 100; return 'Deux heures de « Le Héros du Léman III ». Tu as trouvé la fin un peu longue.'; } } },
+  { id: 'cine', name: 'Cinéma du Léman', at: 'flon', dx: -44, dz: 6, r: 70, hw: 7, hd: 9, H: 4.6, wall: 0x3a0d14, floor: 0x2a0a10, ceil: 0x14080a, build: R => cinemaRoom(R), poi: '🎬' }, // v60 : accueil + salle 1 (cinema.js)
   { id: 'qg', name: 'La Crypte · QG des héros', at: 'cath', dx: 30, dz: 10, r: 60, hw: 7, hd: 5.5, H: 4, wall: 0x22202a, floor: 0x2a2832, ceil: 0x15141a, build: qg,
     act: { txt: 'recharger tes pouvoirs', cost: 0, run: () => { const s = supState(); s.energy = 100; S.hp = 100; return 'L’Éclat du QG crépite. Énergie et santé au maximum. Éclipse a laissé un mot : « Ne fais confiance à personne qui sourit trop. »'; } } },
   { id: 'hotel', name: 'Grand Hôtel des Alpes', at: 'riponne', dx: 36, dz: 4, r: 60, hw: 8, hd: 6, H: 4.2, wall: 0xe6d8c0, floor: 0x7a2a2a, ceil: 0xf2ead8, build: hotel,

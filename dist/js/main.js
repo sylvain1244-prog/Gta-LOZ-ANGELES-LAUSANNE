@@ -98,6 +98,8 @@ import { initParallele, paralleleTick, paraMini, paraPanel } from './parallele.j
 import {installLemanVenues,liveVenueIcons} from './leman-venues.js';
 import {drawPoi,mainPoi,pickPoi,POI_LEGEND} from './poi-ui.js';
 import {annexesIcons} from './annexes.js';
+import { initCinema } from './cinema.js';
+import { initVie, vieTick, viePrompt } from './vie-villes.js';
 
 const loadBar = $('loadbar'), loadTxt = $('loadtxt');
 const prog = v => { loadBar.style.width = Math.round(v * 100) + '%'; };
@@ -139,7 +141,7 @@ async function boot() {
     buildEnv();
     initPlaces(W.meta);
     spawnPeds(Q().npc); spawnTraffic(Q().traffic); spawnFactionPeds();
-    initSide(API); initWanted(API); initWeapons(API); initPhone(API); try { initSurvol(API); } catch (e) { console.warn('survol', e); } initGarages(API); initToledoMarina({...API,releaseAll}); initRacing({...API,prepare:()=>{releaseAll();engineAudio(false,0,0);save(pl,pl.car);}}); initAviation({...API,releaseAll},scene,PL.riponne); initBijoux({ pl, toast }); initPalaces({ pl }); initCity(API); initShowroom(API); initGangs(API); initCareer(API); initEvents(API); initSuper(API); initStory(API); initActivities(API); initCityLife(API); initGlisse(API); initLife(API); initProfesia(API); initArene(API); initArcade(API); initParallele(API); initIntro(API); initPowers2(API); initChroniques(API); initLieux(API); initMetro(API); initMondes(API); initVivant(API); initTrains(API); initSaga(API); try { initFamille(API); } catch (e) { console.warn('famille', e); } initStoryMode(API); initTuto(API); try { initDetails(); } catch (e) { console.warn('détails', e); } window.__INT = buildInteriors(API); ensureJeweler("lausanne"); installLemanVenues(API,"lausanne",null,PL); installToledoHall(API,"lausanne",null,PL); try { initAnnexes(API); } catch (e) { console.warn('annexes', e); } try { API.redrawMap = () => { if (S.state === 'map') drawBig(); }; initCarte(API); } catch (e) { console.warn('carte', e); } try { initModeles3D(API); } catch (e) { console.warn('modèles 3D', e); }
+    initSide(API); initWanted(API); initWeapons(API); initPhone(API); try { initCinema(API); initVie(API); } catch (e) { console.warn('cinéma / vie des villes', e); } try { initSurvol(API); } catch (e) { console.warn('survol', e); } initGarages(API); initToledoMarina({...API,releaseAll}); initRacing({...API,prepare:()=>{releaseAll();engineAudio(false,0,0);save(pl,pl.car);}}); initAviation({...API,releaseAll},scene,PL.riponne); initBijoux({ pl, toast }); initPalaces({ pl }); initCity(API); initShowroom(API); initGangs(API); initCareer(API); initEvents(API); initSuper(API); initStory(API); initActivities(API); initCityLife(API); initGlisse(API); initLife(API); initProfesia(API); initArene(API); initArcade(API); initParallele(API); initIntro(API); initPowers2(API); initChroniques(API); initLieux(API); initMetro(API); initMondes(API); initVivant(API); initTrains(API); initSaga(API); try { initFamille(API); } catch (e) { console.warn('famille', e); } initStoryMode(API); initTuto(API); try { initDetails(); } catch (e) { console.warn('détails', e); } window.__INT = buildInteriors(API); ensureJeweler("lausanne"); installLemanVenues(API,"lausanne",null,PL); installToledoHall(API,"lausanne",null,PL); try { initAnnexes(API); } catch (e) { console.warn('annexes', e); } try { API.redrawMap = () => { if (S.state === 'map') drawBig(); }; initCarte(API); } catch (e) { console.warn('carte', e); } try { initModeles3D(API); } catch (e) { console.warn('modèles 3D', e); }
     prog(1);
     try { const IV = window.__INTROVID; if (IV && !IV.ended) { loadTxt.textContent = 'Ville prête'; IV.ready(); await IV.done(); } } catch (e) { console.warn('intro vidéo', e); } // v58
     $('loading').classList.add('gone'); setTimeout(() => $('loading').remove(), 600);
@@ -171,7 +173,7 @@ const API = {
   protection: () => 1 - (1 - protection()) * perk('tough'), stealth: () => discretion(), loseRate: () => (1 + discretion() * .12) * (hasJammer() ? 1.6 : 1) * perk('heat') * superLoseMul(),
   dmgMul: () => perk('dmg') * superMeleeMul(curWeapon().melee && weapState().cur === 'poing'),
   // mode Super : accès du module des pouvoirs
-  fp: () => fp, shake: v => { shake = Math.max(shake, v); }, airborne: () => airborne(), busyUI: () => PHONE.open || dialogOpen(),
+  fp: () => fp, shake: v => { shake = Math.max(shake, v); }, airborne: () => airborne(), busyUI: () => PHONE.open || dialogOpen() || !!window.__CINE?.open,
   moveDir: () => { const mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.KeyQ || keys.ArrowLeft ? 1 : 0), my = (keys.KeyW || keys.KeyZ || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), X = JOY.id !== null ? JOY.x : mx, Y = JOY.id !== null ? JOY.y : my; if (Math.hypot(X, Y) < .2) return null; return { x: -Math.sin(yaw) * Y + Math.cos(yaw) * X, z: -Math.cos(yaw) * Y - Math.sin(yaw) * X }; }, say, openDealer: id => { releaseAll();if (!openShowroom(id)) openPhone('dealer', id); }, busy: () => sideActive() || !!phoneState().contract,
   onPhoneClose: () => { if (pl.act === 'phone') pl.act = 0; },
   carNear: (x, z, r) => CARS.some(c => !c.wreck && Math.hypot(c.x - x, c.z - z) < r),
@@ -1068,7 +1070,7 @@ function frame(now) {
       else pl.hm?.g?.position.set(pl.x,pl.y,pl.z);
     }
     onceEdgeView??=makeEdgeView(THREE,scene);onceEdgeView(W.edgeBounds,pl,!!W.inside);
-    vivantTick(dt); try { parksTick(dt, pl); survolTick(dt); } catch (e) {} try { modeles3DTick(dt); } catch (e) { if (!window.__m3dErr) { window.__m3dErr = 1; console.warn("modèles 3D", e); } } trainsTick(dt); garagesTick(dt); bijouxTick(dt); palacesTick(); busTick(dt); communesTick(pl); ruellesTick(); flonTick(dt); souvTick(dt); sagaTick(dt); tutoTick(dt); salonsTick(dt); annexesTick(dt); carteTick(dt);
+    vivantTick(dt); try { vieTick(dt); } catch (e) { if (!window.__vvErr) { window.__vvErr = String(e && e.stack || e); console.warn('vie des villes', e); } } try { parksTick(dt, pl); survolTick(dt); } catch (e) {} try { modeles3DTick(dt); } catch (e) { if (!window.__m3dErr) { window.__m3dErr = 1; console.warn("modèles 3D", e); } } trainsTick(dt); garagesTick(dt); bijouxTick(dt); palacesTick(); busTick(dt); communesTick(pl); ruellesTick(); flonTick(dt); souvTick(dt); sagaTick(dt); tutoTick(dt); salonsTick(dt); annexesTick(dt); carteTick(dt);
     tickPark(trCur(),API,S,dt,animate,addMoneyLocal,rivBusy());
     updateInteriors(dt);
     tickToledoMarina(trCur());
@@ -1088,6 +1090,7 @@ function frame(now) {
         if(spot)prompt('<b>E</b> '+spot.prompt,()=>say([{who:spot.title,txt:spot.read()}]));
       }
     }
+    if (!promptFn) { const vp = viePrompt(); if (vp) prompt(...vp); } // v60 : habitués (vie-villes.js)
     if (edge.act && !edge.fly && (trCur()?.id !== 'ouchy' || !pl.fly) && promptFn) promptFn();
     autosave += dt; if (autosave > 30) { autosave = 0; save(pl, pl.car); }
     if (S.hp < 100) S.hp = Math.min(100, S.hp + dt * 1.5);

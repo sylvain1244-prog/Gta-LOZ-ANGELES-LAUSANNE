@@ -33,7 +33,7 @@ const SHOPS = [
 ];
 // affiches publicitaires parodiques [titre, accroche, fond, texte]
 const ADS = [
-  ['BOISSON ÉCLAIR', 'L’énergie des héros. Sans ailes.', '#1d3a8a', '#ffd36a'], ['LE HÉROS DU LÉMAN III', 'Au Ciné Lumière · dès mercredi', '#14080a', '#ff6a2a'],
+  ['BOISSON ÉCLAIR', 'L’énergie des héros. Sans ailes.', '#1d3a8a', '#ffd36a'], ['LE HÉROS DU LÉMAN III', 'Au Cinéma du Léman · dès mercredi', '#14080a', '#ff6a2a'],
   ['CHASSELAS COSMIQUE', 'À boire avec modération, même les vilains', '#5a1a2a', '#f1e2b8'], ['ASSURANCE ANTI-VILAIN', 'Votre voiture a volé ? Nous aussi.', '#5a2a8a', '#ffffff'],
   ['FOUDRE FC – ÉCLAIR UTD', 'Samedi 20h · Stade de la Pontaise', '#0d2a1a', '#9aff6a'], ['MÉTRO m2', 'Plus rapide qu’un héros. Presque.', '#e2001a', '#ffffff'],
   ['VOTEZ OUI', 'Pour des parkings à capes', '#f2f2f2', '#c0202a'], ['FESTIVAL DE LA RIPONNE', 'Concerts gratuits · tout l’été', '#ff4ad8', '#1a0a1a'],

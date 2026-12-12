@@ -56,11 +56,11 @@ export function moveQuest(s,c,stage,save,charge){
   return {changed:true,message:(stage==='hero'?'Voie Héros':'Voie Vilain')+' terminée · '+c.quest};
  });
 }
-export function wager(s,c,bet,payout,save,prepaid=false){
+export function wager(s,c,bet,payout,save,prepaid=false,log=true){
  if(!Number.isSafeInteger(bet)||bet!==c.min||!Number.isSafeInteger(payout)||payout<0||payout>c.jackpot)return {message:'Tour invalide.'};
  return tx(s,save,v=>{
   if(!prepaid&&v.tokens<bet)return {message:'Pas assez de jetons fictifs.'};
-  v.tokens=v.tokens-(prepaid?0:bet)+payout;return {changed:true,message:payout>bet?'Gain net : '+fmt(payout-bet)+' jetons.':payout===bet?'Mise rendue.':'Mise perdue : '+fmt(bet)+' jetons.'};
+  v.tokens=v.tokens-(prepaid?0:bet)+payout;if(log){const h=(v.hist??={})[c.city]??=[];h.push({g:c.playing||c.game,b:bet,p:payout,t:Date.now()});if(h.length>20)h.splice(0,h.length-20);}return {changed:true,message:payout>bet?'Gain net : '+fmt(payout-bet)+' jetons.':payout===bet?'Mise rendue.':'Mise perdue : '+fmt(bet)+' jetons.'};
  });
 }
 const draw=(r=Math.random)=>Math.floor(r()*13)+1;
@@ -68,14 +68,14 @@ const card=n=>({1:'A',11:'V',12:'D',13:'R'}[n]||String(n));
 export function total(cards){let n=cards.reduce((sum,a)=>sum+Math.min(a,10),0);return n+(cards.includes(1)&&n<=11?10:0);}
 const line=(A,c,txt,choices)=>A.say([{who:c.name,col:'#'+c.accent.toString(16),txt,choices}]);
 function play(A,c,game){
- const m=c.min;
+ const m=c.min;c.playing=game;
  let prepaid=false,finished=false;
  const result=(title,p)=>{
   if(finished)return;
   finished=true;
   const o=wager(S,c,m,p,A.commitPosition,prepaid);
   const room=INT.cur;if(room?.id===c.id)room.pulse=1.2;
-  line(A,c,title+' '+o.message+' Solde : '+fmt(venuesState().tokens)+' jetons.');
+  line(A,c,title+' '+o.message+' Solde : '+fmt(venuesState().tokens)+' jetons.',[{txt:'Rejouer',fn:()=>play(A,c,game)},{txt:'Quitter la table',fn:()=>{}}]);
  };
  const ask=(t,choices)=>line(A,c,t,choices);
  if(venuesState().tokens<m){
@@ -83,7 +83,7 @@ function play(A,c,game){
    {txt:'Recharger',fn:()=>A.toast(tx(S,A.commitPosition,v=>{if(v.tokens>=m)return {message:'Le solde suffit déjà.'};v.tokens+=3000;return {changed:true,message:'+3 000 jetons fictifs.'};}).message)}, {txt:'Retour',fn:()=>{}}]);return;
  }
  if(game==='blackjack'||game==='tournoi'){
-  const o=wager(S,c,m,0,A.commitPosition);
+  const o=wager(S,c,m,0,A.commitPosition,false,false);
   if(!o.changed){line(A,c,o.message);return;}
   prepaid=true;if(INT.cur?.id===c.id)INT.cur.pulse=.65;
  }
@@ -139,14 +139,44 @@ function story(A,c){
   ]);
  }})));
 }
+// v60 : le casino a deux pièces. Réception (côté porte, z > HALL_Z) puis salle principale (au fond).
+// Les meubles de la salle reprennent leurs places d'avant, reculées de 2,5 m (O) pour laisser la réception.
+const O=-2.5, HALL_Z=3.55;
+function hist(c){const v=venuesState();return (v.hist??={})[c.city]??=[];}
+function histText(c){
+ const h=hist(c);if(!h.length)return 'Aucune partie jouée ici pour l’instant.';
+ const w=h.filter(e=>e.p>e.b).length,net=h.reduce((s,e)=>s+e.p-e.b,0);
+ return h.slice(-6).reverse().map(e=>GAMES[e.g]+' · '+(e.p>e.b?'+'+fmt(e.p-e.b):e.p===e.b?'mise rendue':'−'+fmt(e.b))).join(' / ')+'. Bilan des '+h.length+' dernières parties : '+w+' gagnée(s), '+(net>=0?'+':'−')+fmt(Math.abs(net))+' jetons.';
+}
+function host(A,c){
+ const v=venuesState(),seen=(v.visits??={})[c.city]||0,q=v.quests[c.city];
+ const hello=seen<=1?'Bienvenue au '+c.name+'. Ici on joue avec des jetons de jeu offerts : rien ne s’achète, rien ne se retire. La salle est derrière moi.'
+  :q==='hero'?'Kaito ! Depuis ton passage, le salon VIP est redevenu calme. Le témoin a laissé des fleurs au comptoir.'
+  :q==='villain'?'Monsieur Kaito… Votre table est prête. Personne n’ose plus s’asseoir au fond depuis votre dernière visite.'
+  :'Re-bonjour Kaito. '+(seen>4?'Tu deviens un habitué : ':'')+'ta table de '+GAMES[c.game].toLowerCase()+' est ouverte.';
+ line(A,c,hello,[
+  {txt:'Règles des tables',fn:()=>line(A,c,'Blackjack : approche-toi de 21 sans dépasser, le croupier tire jusqu’à 17. Roulette : rouge ou noir, le 0 ne paie pas. Tu peux quitter une table entre deux manches sans rien perdre.')},
+  {txt:'Historique des parties',fn:()=>line(A,c,histText(c))},
+  {txt:'Merci',fn:()=>{}}
+ ]);
+}
+function cashier(A,c){
+ const v=venuesState();
+ line(A,c,'Solde : '+fmt(v.tokens)+' jetons de jeu. Ils n’ont aucune valeur et ne s’échangent pas contre des CHF.',[
+  {txt:'Recharger 3 000 jetons',fn:()=>A.toast(tx(S,A.commitPosition,v=>{if(v.tokens>=c.min*4)return {message:'Recharge possible quand il te reste moins de '+fmt(c.min*4)+' jetons.'};v.tokens+=3000;return {changed:true,message:'+3 000 jetons de jeu offerts.'};}).message)},
+  {txt:'Retour',fn:()=>{}}
+ ]);
+}
 function decor(R,c){
  const {box,cyl,lamp,plant,signTex,npc,LK}=IH, metal=0x22232b;
- box(R,3.5,.035,10.3,c.wall,0,0,0);
- box(R,6.4,.04,2.2,c.wall,0,0,-4.4);
+ const q=()=>venuesState().quests[c.city];
+ // ---------- salle principale (z < HALL_Z)
+ box(R,3.5,.035,10.3,c.wall,0,0,O);
+ box(R,6.4,.04,2.2,c.wall,0,0,-4.4+O);
  const banner=new THREE.Mesh(new THREE.PlaneGeometry(5.6,1.2),new THREE.MeshBasicMaterial({map:signTex(c.name.toUpperCase()),toneMapped:false}));
  banner.position.set(0,2.6,-R.hd+.075);R.g.add(banner);
  const showpiece=new THREE.Group(), rings= c.game==='roulette'?2:1;
- showpiece.position.set(0,.14,-5.40);R.g.add(showpiece);
+ showpiece.position.set(0,.14,-5.40+O);R.g.add(showpiece);
  for(let i=0;i<rings;i++){
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.31+i*.19,.026,8,28),new THREE.MeshBasicMaterial({color:c.accent,transparent:true,opacity:.76,toneMapped:false}));
   ring.rotation.x=Math.PI/2;showpiece.add(ring);
@@ -155,6 +185,13 @@ function decor(R,c){
   const t=i*Math.PI/3, chip=new THREE.Mesh(new THREE.BoxGeometry(.12,.05,.17),new THREE.MeshBasicMaterial({color:i%2?c.accent:0xf5ead6}));
   chip.position.set(Math.cos(t)*.30,.10,Math.sin(t)*.30);chip.rotation.y=-t;showpiece.add(chip);
  }
+ // lieu qui change : après l'enquête, le salon VIP garde une trace de la voie choisie
+ const after=new THREE.Group();R.g.add(after);
+ const flowers=[];for(let i=0;i<5;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),new THREE.MeshStandardMaterial({color:[0xf3c6d6,0xfff4e0,0xf6d26a][i%3]}));f.position.set(-.6+i*.3,1.22,-4.55+O+.05);flowers.push(f);after.add(f);}
+ const mark=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.4),new THREE.MeshBasicMaterial({color:0xb22a3a,transparent:true,opacity:.85,toneMapped:false}));
+ mark.position.set(0,1.75,-R.hd+.09);mark.rotation.z=Math.PI/4;after.add(mark);
+ const syncAfter=()=>{const s=q();for(const f of flowers)f.visible=s==='hero';mark.visible=s==='villain';};syncAfter();
+ R.onEnter=()=>{syncAfter();const v=venuesState();(v.visits??={})[c.city]=(v.visits[c.city]||0)+1;};
  R.tick=dt=>{
   R.pulse=Math.max(0,(R.pulse||0)-dt);
   showpiece.rotation.y+=dt*(.62+R.pulse*9);
@@ -162,54 +199,78 @@ function decor(R,c){
  };
  for(const side of [-1,1]){
   for(let z=-5;z<=5;z+=2.5){
-   box(R,.10,.045,2.3,c.accent,side*1.75,.035,z);
-   box(R,.10,.055,2.34,c.accent,side*(R.hw-.18),3.14,z,{e:c.accent,ei:1.25});
+   if(z+O>HALL_Z-.6)continue;
+   box(R,.10,.045,2.3,c.accent,side*1.75,.035,z+O);
+   box(R,.10,.055,2.34,c.accent,side*(R.hw-.18),3.14,z+O,{e:c.accent,ei:1.25});
   }
-  for(const z of [-4.7,4.8]){lamp(R,side*4.5,z,R.H,c.accent);plant(R,side*6.2,z,.8);}
+  for(const z of [-4.7,4.8]){lamp(R,side*4.5,z+O,R.H,c.accent);plant(R,side*6.2,z+O,.8);}
   for(const z of [-2,1.2]){
-   box(R,2,.76,1.6,metal,side*4.3,0,z,{},true);
-   box(R,2.12,.13,1.72,side===1?c.wall:0x216345,side*4.3,.76,z);
-   for(let k=-1;k<=1;k++)cyl(R,.095,.045,c.accent,side*4.3+k*.21,.90,z-.12);
+   box(R,2,.76,1.6,metal,side*4.3,0,z+O,{},true);
+   box(R,2.12,.13,1.72,side===1?c.wall:0x216345,side*4.3,.76,z+O);
+   for(let k=-1;k<=1;k++)cyl(R,.095,.045,c.accent,side*4.3+k*.21,.90,z+O-.12);
   }
  }
- const barBase=box(R,3.1,1.05,.70,metal,0,0,-4.55,{},true);
- const barTop=box(R,3.25,.12,.79,c.accent,0,1.05,-4.55);
+ const barBase=box(R,3.1,1.05,.70,metal,0,0,-4.55+O,{},true);
+ const barTop=box(R,3.25,.12,.79,c.accent,0,1.05,-4.55+O);
  if(c.city==='montreux'){
-  prepareMobiverse(R,'bar_grand_pont_3m_vert',0,0,-4.55,0,{old:[barBase,barTop]});
+  prepareMobiverse(R,'bar_grand_pont_3m_vert',0,0,-4.55+O,0,{old:[barBase,barTop]});
   prepareMobiverse(R,'arriere_bar_grand_pont_3m',-2.57,0,-R.hd+.35,0,{foot:[1.73,.44]});
   prepareMobiverse(R,'bibliotheque_veilleuse_ivoire_garnie',3.09,0,-R.hd+.36,0,{foot:[.99,.39]});
-  prepareMobiverse(R,'fauteuil_majordome_2p_champagne',4.85,0,3.92,Math.PI,{foot:[1.03,.65]});
-  prepareMobiverse(R,'table_ouchy_vert',4.85,0,2.86,0,{foot:[.77,.46]});
-  prepareMobiverse(R,'photophore',4.85,.42,2.86);
-  const fill=new THREE.PointLight(0xffdfac,3.1,8,1.65);fill.position.set(4.5,2.7,2.6);R.g.add(fill);
+  prepareMobiverse(R,'fauteuil_majordome_2p_champagne',4.85,0,6.6,Math.PI,{foot:[1.03,.65]});
+  prepareMobiverse(R,'table_ouchy_vert',4.85,0,5.55,0,{foot:[.77,.46]});
+  prepareMobiverse(R,'photophore',4.85,.42,5.55);
+  const fill=new THREE.PointLight(0xffdfac,3.1,8,1.65);fill.position.set(4.5,2.7,2.6+O);R.g.add(fill);
  }else{
-  // Chaque casino garde ses jeux, ses PNJ et sa disposition. Un coin d'attente distinct devant.
+  // Coin d'attente : il passe dans la réception, à droite en entrant.
   const props={
     lausanne:['banquette_module_flon','table_flon',.50,'lampe_cabaret'],
     vevey:['fauteuil_majordome_1p_emeraude','table_ouchy_creme',.42,'lampe_bouillotte'],
     villeneuve:['pouf_loge_bordeaux','table_ouchy_vert',.42,'lampe_cabaret'],
   }[c.city];
   if(props){
-    prepareMobiverse(R,props[0],4.9,0,4.86,Math.PI,{foot:[.75,.68]});
-    prepareMobiverse(R,props[1],4.9,0,3.70,0,{foot:[.79,.58]});
-    prepareMobiverse(R,props[3],4.9,props[2],3.70);
+    prepareMobiverse(R,props[0],4.9,0,7.4,Math.PI,{foot:[.75,.68]});
+    prepareMobiverse(R,props[1],4.9,0,6.25,0,{foot:[.79,.58]});
+    prepareMobiverse(R,props[3],4.9,props[2],6.25);
   }
  }
- box(R,1,.78,.58,metal,-3.5,0,4.6,{},true);
- try{npc(R,LK({outfit:2,hair:2}),0,-5.3,0,'idle');}catch{}
+ try{npc(R,LK({outfit:2,hair:2}),0,-5.3+O,0,'idle');}catch{}
  if(c.game==='machine')for(let i=0;i<3;i++){
-   box(R,.72,1.75,.60,metal,5.9,0,3+i*.82);
-   box(R,.06,.46,.47,c.accent,5.53,.95,3+i*.82,{e:c.accent,ei:1.1});
+   box(R,.72,1.75,.60,metal,5.9,0,3+i*.82+O,{},true);
+   box(R,.06,.46,.47,c.accent,5.53,.95,3+i*.82+O,{e:c.accent,ei:1.1});
  }
+ // ---------- cloison avec une large baie (3,2 m) entre la réception et la salle
+ for(const s of [-1,1]){
+  const w=R.hw-1.6;box(R,w,R.H,.18,c.wall,s*(1.6+w/2),0,HALL_Z,{ei:.18},true);
+  box(R,.16,R.H,.24,c.accent,s*1.6,0,HALL_Z,{e:c.accent,ei:.9});
+ }
+ box(R,3.2,.5,.2,c.wall,0,R.H-.5,HALL_Z,{ei:.18});
+ const arch=new THREE.Mesh(new THREE.PlaneGeometry(3,.38),new THREE.MeshBasicMaterial({map:signTex('SALLE DES JEUX'),toneMapped:false}));
+ arch.position.set(0,R.H-.27,HALL_Z+.11);R.g.add(arch);
+ // ---------- réception (z > HALL_Z)
+ box(R,3.2,.03,4.6,0x8a1b2a,0,0,6.2);   // tapis d'accueil
+ box(R,2.6,1.05,.62,metal,-3.3,0,5.2,{},true);   // comptoir d'accueil
+ box(R,2.75,.1,.74,c.accent,-3.3,1.05,5.2);
+ box(R,.6,1.05,1.6,metal,-4.85,0,5.7,{},true);
+ try{npc(R,LK({body:1,outfit:6,hair:4,hairCol:2}),-3.3,4.55,0,'idle');}catch{}
+ box(R,1.6,1.05,.6,0x3a2b22,3.3,0,4.2,{},true);   // caisse aux jetons
+ box(R,1.7,.08,.7,c.accent,3.3,1.05,4.2);
+ for(let k=0;k<4;k++)cyl(R,.07,.05+k*.03,[0xf5ead6,c.accent,0x2a6a4a,0xb22a3a][k],2.8+k*.28,1.13,4.2);
+ try{npc(R,LK({outfit:2,hair:3,skin:3}),3.3,3.9,Math.PI,'idle');}catch{}
+ box(R,.05,1.3,1.1,0x2a2018,-R.hw+.05,1.1,7.2);   // fiche du vestiaire au mur
+ const board=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.2),new THREE.MeshBasicMaterial({map:signTex('VESTIAIRE'),toneMapped:false}));
+ board.position.set(-R.hw+.09,1.75,7.2);board.rotation.y=Math.PI/2;R.g.add(board);
+ lamp(R,-3.3,6.3,R.H,0xffe2b0);lamp(R,3.3,6.3,R.H,0xffe2b0);
  R.acts=[
-  {at:[-2.38,-2],txt:GAMES[c.game],run:()=>tableTalk(currentAPI,c,c.game)},
-  {at:[2.38,-2],txt:GAMES[c.game==='blackjack'?'roulette':'blackjack'],run:()=>tableTalk(currentAPI,c,c.game==='blackjack'?'roulette':'blackjack')},
-  {at:[0,-3.55],txt:'Salon VIP · '+c.quest,run:()=>story(currentAPI,c)},
-  {at:[2.50,-3.85],txt:'Souffle glacé · sculpture du salon',run:()=>{R.pulse=1.4;return 'Les jetons de la sculpture tournent dans le givre. Les tables et la caisse ne changent pas.';}},
-  {at:[-2.46,4.6],txt:'Lire la fiche du vestiaire',run:()=>{
+  {at:[-3.3,5.95],txt:'Accueil · parler à l’hôtesse',run:()=>host(currentAPI,c)},
+  {at:[3.3,4.95],txt:'Caisse · jetons de jeu',run:()=>cashier(currentAPI,c)},
+  {at:[-6.2,7.2],txt:'Lire la fiche du vestiaire',run:()=>{
     const o=moveQuest(S,c,'clue',currentAPI.commitPosition,addMoney);
     line(currentAPI,c,o.changed||venuesState().quests[c.city]?'Une note porte le symbole suivant : '+c.answers[c.correct].toLowerCase()+'.':'La note n’a pas été enregistrée. Réessaie.');
-  }}
+  }},
+  {at:[-2.38,-2+O],txt:GAMES[c.game],run:()=>tableTalk(currentAPI,c,c.game)},
+  {at:[2.38,-2+O],txt:GAMES[c.game==='blackjack'?'roulette':'blackjack'],run:()=>tableTalk(currentAPI,c,c.game==='blackjack'?'roulette':'blackjack')},
+  {at:[0,-3.55+O],txt:'Salon VIP · '+c.quest,run:()=>story(currentAPI,c)},
+  {at:[2.50,-3.85+O],txt:'Souffle glacé · sculpture du salon',run:()=>{R.pulse=1.4;return 'Les jetons de la sculpture tournent dans le givre. Les tables et la caisse ne changent pas.';}}
  ];
 }
 function residence(R,c){
@@ -274,7 +335,7 @@ export function installLemanVenues(api,city,sc,places={}){
   const used=INT.list.filter(i=>Math.abs(i.y-(sc?.Y??0))<(sc?160:650));
   let d=null;
   if(sc){d=shopDoor(sc,anchor,used,claimed);if(!d)continue;claimed.push(d.b);}
-  addInteriorDef({id,name,zone:city,recall:true,hw:hall?7:4.2,hd:hall?6:4.35,H:hall?3.75:3.1,wall:c.wall,floor:hall?0x302832:0x9b8265,ceil:0x8e8179,
+  addInteriorDef({id,name,zone:city,recall:true,hw:hall?7:4.2,hd:hall?8.5:4.35,H:hall?3.75:3.1,wall:c.wall,floor:hall?0x302832:0x9b8265,ceil:0x8e8179,
    poi:medical?(kind==='clinic'?'🏥':'💊'):null,
    ...(kind==='home'?{...VISIT_HOME_SIZE,customRoom:true,entryOffset:2.5,prepare:R=>buildVisitResidence(R,city)}:{}),
    build:R=>hall?decor(R,c):medical?medicalRoom(R,c,kind):residence(R,c)});
