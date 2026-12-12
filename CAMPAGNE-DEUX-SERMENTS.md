@@ -143,3 +143,39 @@ Pilote automatique `~/t/drv.js` (copie dans `/mnt/project-files/lausanne-super/d
 Corrigé pendant les tests : l'inspectrice Morel apparaissait devant la porte du garage de Vevey (la touche Action ouvrait le garage), la Sirène et ses feux étaient sur la terre ferme à Montreux, la vedette accostait toute seule près des feux, le choix final pouvait s'afficher deux fois, la copie de l'ancienne sauvegarde visait la mauvaise clé.
 
 Non testé automatiquement : le mini-jeu « chiffre » de la loge (le combat est l'autre voie), le ressenti des boutons CIBLE et ESQUIVE sur un vrai téléphone, la reconnaissance en avion du chapitre IV (facultative).
+
+## 9. La boucle du Régent des Heures (12 déc., suite demandée par Toledo)
+
+Le vrai mystère : **ce n’est pas la première fois que Kaito tombe à Ouchy, c’est la première fois qu’il découvre qu’il est déjà tombé.** La scène d’arrivée (`arrivee.js`) et « Chez nous » ne changent pas. La campagne passe de 5 à **10 chapitres**, toujours dans les zones jouables des 5 villes (rien près de Carroz-Derrière 13 ni des tours d’Arvel).
+
+| Chapitre | Ville | Ce qui se passe |
+|---|---|---|
+| I. Le Dernier Quai | Ouchy | inchangé |
+| II. La photo impossible | Lausanne (Flon, Cathédrale) | Velvet Vice inchangé, puis **H.S., le Notaire** se présente comme l’arbitre des serments des familles et montre une **photo de Kaito au Flon datée de 2006**. Il attend « depuis vingt ans que la prophétie s’accomplisse ». Kaito pose à Leïla la question du quai. |
+| III. Le Rival du Léman | Vevey | 1er **trou de mémoire** (le trajet en train). Kaito repose à Leïla **mot pour mot** la question du Flon : elle commence à **dater les pages du Carnet**. Ressac ne nomme plus le Notaire (« mon client »). |
+| IV. Les feux de la Riviera | Montreux | trou de mémoire (le visage de Noé). Dans la mallette : 2e photo, Montreux 2014. |
+| V. Le dépôt du port | Villeneuve | trou de mémoire (le nom de Mitsukette). Assaut et chefs comme avant, plus de révélation ici : la 2e moitié du Registre et **onze encoches** gravées dans le bureau. |
+| VI. Les Deux Serments | Lausanne, parvis de la Cathédrale | trou de mémoire inversé (Kaito connaît le nombre de marches). Conseil des familles : Morel, Orsini et **Cesare Lorenzi, le Parrain de la Riviera**. Kaito prête serment : Veilleurs, Pacte ou aucun (`choice.oath`). Le Parrain refuse et attaque. |
+| VII. Le Ressac | Vevey | trou de mémoire (la voix de Ressac). Revanche contre Ressac s’il a fui au chap. III, sinon combat côte à côte. Ressac révèle une 3e photo et prévient : le Parrain t’attend au m2, quelqu’un lui a donné ton heure. |
+| VIII. La trahison du m2 | Lausanne-Flon | Embuscade : le Parrain (bouclier tant que ses hommes tiennent) et 2 vagues. Puis **le Notaire tombe le masque** : il a livré Kaito, il sert le **Régent des Heures**, exilé d’un autre monde qui enferme Kaito dans la boucle ; les guerres des familles cachaient ce qui se répétait. |
+| IX. Les onze traces | Villeneuve (collège, Grand-Rue, église, port, quais, Hôtel de Ville, gare) | Leïla trouve des pages qu’elle n’a pas écrites. **Onze messages** à retrouver ; le 1er : « Quand tu m’entendras, tu penseras que c’est la première fois. » ; le 11e : pourquoi il est là (libérer les mondes tenus par le Régent). Les traces 6 à 8 apprennent le duel. Juste avant le départ, la phrase de Leïla. |
+| X. La dernière minute | Ouchy, le quai | Les alliés (selon le serment) tiennent les passages, **aucun renfort** ne vient. **Duel** contre le Régent, puis la victoire rend à chaque monde son temps **sans rembobiner Lausanne**. Choix final : **Héros** (Veilleurs), **Mafia** (Pacte), **Vilain** (garder le Registre, nouvelle fin) ou **Sans serment**. Le serment de la Cathédrale est tenu ou rompu selon ce choix. |
+
+**Le duel** (`duel` dans `serments.js`) : la pluie tombe autour du quai ; juste avant chaque attaque, elle **se fige en or** et le Régent prend une pose lisible (bras tendu = tir, bras levés = frappe au sol, il s’élève = plongée). Esquive dans la dernière fraction de seconde : **esquive parfaite**, ralenti, et fenêtre de **contre** (laser à distance, onde de choc au sol ou riposte aérienne selon l’attaque). Trop tôt : « il te suit du regard », le coup part quand même. Trop tard : touché (les dégâts du duel passent même avec le Bouclier, pour que le duel puisse se perdre). 3 phases de 4 contres ; en phase 3, trois **échos dorés des anciens Kaito** attaquent avec ses gestes. Sur téléphone : deux gros boutons **ESQUIVER** et **CONTRER** (clavier : 2 et 3), les autres boutons d’action sont masqués pendant le duel, la caméra regarde celui qui attaque. **Défaite = on reprend au duel**, au début de la phase atteinte (sauvegardée dans `serm.duel`), jamais au début du jeu.
+
+**Sauvegardes** : `serm.v` passe à 2. Une ancienne partie en cours (5 chapitres) garde ses choix et reprend au début du chapitre en cours ; une ancienne campagne finie continue au chapitre VI (`oldEnding` garde l’ancienne fin). Copie de l’ancienne sauvegarde dans `lzs-save-avant-boucle`. Nouvelle prime de fin `fin10` (8 000 CHF), l’ancienne `fin` n’est pas repayée.
+
+### Tests de la boucle (Playwright, Chromium sans GPU, tactile 690×310)
+
+| Parcours | Résultat |
+|---|---|
+| I → X : Noé · Vartan · passants · vedette · serment du Pacte · **fin Mafia** | passe (10 min 40 de jeu automatique), 5 trous de mémoire, 9 pages datées, primes payées une fois |
+| I → X : coureur · carnet (combat) · Ressac poursuivi puis allié · serment libre · **fin Sans serment** | passe |
+| VI → X · serment des Veilleurs · **fin Héros** | passe |
+| Duel : reprise à la phase 2 sauvegardée, défaite (PV à 0) → reprise au duel, phase 2, à Ouchy, puis victoire · **fin Vilain** | passe |
+| Ancienne sauvegarde en cours (chap. IV, étape 5) | reprend au début du chap. IV, choix gardés, copie `lzs-save-avant-boucle` |
+| Ancienne campagne finie (fin Veilleurs) | continue au chap. VI, `oldEnding` gardée |
+| Nouvelle partie, reprise au chap. III, K.-O. pendant un combat | passent toujours |
+
+Corrigé pendant ces tests : le menu du vapeur de Montreux (autre module) restait ouvert d’une ville à l’autre et bloquait la touche Action (fermé maintenant à chaque voyage de la campagne, et Luciano/Morel/Nadia attendent hors du rayon du vapeur) ; la migration se faisait avant le chargement de la sauvegarde ; le Bouclier rendait le duel impossible à perdre.
+Non testé automatiquement : le ressenti des boutons ESQUIVER/CONTRER sur un vrai téléphone (le pilote automatique esquive dans la fenêtre parfaite).
