@@ -167,7 +167,26 @@ function decor(g) {
     for (const [x, y, z] of [[.25, 1.32, 4.2], [.6, .78, 4.45]]) add(new THREE.TorusGeometry(.075, .012, 6, 18), std(0xd9b46a, { m: .7, r: .3 }), x, y - .55 * (y > 1 ? .5 : .4), z).rotation.x = Math.PI / 2;
     kitsunePoster(g, { x: 8 - .03, y: AY + 1.55, z: -1.6, rotY: -Math.PI / 2 });
   } catch (e) { console.warn('kitsune maison', e); }
+  try { kitsunePeluche(g); } catch (e) { console.warn('peluche kitsune', e); }
 }
+// v63 : peluche kitsune (~30 cm) sur un tabouret bas à côté du lit, tournée vers la porte, dans la lumière de la lampe de chevet
+// (souhait de Toledo, 13 déc.). Modèles originaux faits pour le jeu : assets/modeles3d/kitsune-peluche et tabouret-bas (GLB).
+const PLU = { x: 7.5, z: -.62, ry: -1.31, g: null, t: 0 };
+function kitsunePeluche(parent) {
+  const st = placeModel('tabouret-bas', parent, { x: PLU.x, y: AY, z: PLU.z, rotY: PLU.ry + .4 });
+  PLU.g = placeModel('kitsune-peluche', parent, { x: PLU.x, y: AY + .355, z: PLU.z, rotY: PLU.ry });
+  // on contourne le tabouret ; Leïla et les chats aussi (grille de déplacement)
+  const sol = { x: PLU.x, z: PLU.z, r: .24, y0: AY, top: AY + 1.3 }; SCA.solids.push(sol);
+  if (GRID) for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) if (Math.hypot(GX0 + i * CS - sol.x, GZ0 + j * CS - sol.z) < sol.r + .12) GRID[i + j * NX] = 1;
+  R.items.push({ x: PLU.x - .75, z: PLU.z + .1, r: .6, t: () => 'câliner le kitsune en peluche', f: hugPlush });
+  return st;
+}
+function hugPlush() {
+  PLU.t = 1.1;
+  const lines = ['🦊 Tu serres le petit kitsune. Il est tout doux et un peu tassé, à force de câlins.', '🦊 Ses trois queues retombent sur ton bras. L’éclair doré brille sous sa patte.', '🦊 Tu le reposes sur son tabouret, bien tourné vers la porte : il garde la maison.'];
+  A.toast(lines[(Math.random() * lines.length) | 0]);
+}
+function plushTick(dt) { if (!PLU.g || PLU.t <= 0) return; PLU.t = Math.max(0, PLU.t - dt); const k = Math.sin((1.1 - PLU.t) * 10) * PLU.t * .08; PLU.g.scale.set(1 + k, 1 - k, 1 + k); }
 function onEnterHome() {
   const m = st(); standUp();
   if (m.with) { m.with = false; m.dest = null; endCompanion(); H.x = -6.6; H.z = 3.0; H.pts = []; H.act = 'toi'; H.t = 4; }
@@ -541,7 +560,7 @@ function feedCats() { for (const c of st().cats) c.faim = 100; R.bowl.visible = 
 // ------------------------------------------------------------------ tick de l'appartement (après celui d'appart.js)
 function homeTick(dt) {
   if (!R || !inst) return false;
-  const p = A.pl; inesTick(dt); for (const c of cats) catTick(c, dt); fxTick(dt);
+  const p = A.pl; inesTick(dt); for (const c of cats) catTick(c, dt); fxTick(dt); plushTick(dt);
   if (danceT > 0) { danceT -= dt; H.anim = 'dance'; if (danceT <= 0 && p.act === 'dance') p.act = 0; }
   if (seated) seatTick(dt);
   if (A.busyUI() || menuOpen() || document.getElementById('appart-console')) return true;
