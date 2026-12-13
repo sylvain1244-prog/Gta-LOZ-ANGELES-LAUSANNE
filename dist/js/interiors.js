@@ -331,6 +331,7 @@ function cinema(R) {
 }
 function qg(R) {
   const { hw, hd } = R;
+  for (const sx of [-1, 1]) { const x = sx * (hw - .8), z = -hd + .8; placeModel('candelabra-fer-forge', R.g, { x, z, h: 1.72 }); R.solids.push([x - .35, x + .35, z - .35, z + .35]); } // v62 : candélabres en fer forgé (Grab3D, CC0)
   cyl(R, 1.3, .9, 0x1a1a22, 0, 0, -.5, { m: .6 }, true);
   const holo = new THREE.Mesh(new THREE.SphereGeometry(.7, 20, 14), new THREE.MeshBasicMaterial({ color: 0x3ab0ff, wireframe: true, transparent: true, opacity: .55, toneMapped: false })); holo.position.set(0, 1.8, -.5); R.g.add(holo); R.spin = holo;
   cyl(R, 1.32, .03, 0x3ab0ff, 0, .9, -.5, { e: 0x3ab0ff, ei: 2, tm: false });
@@ -358,7 +359,8 @@ function hotel(R) {
   box(R, 3, .02, hd * 1.6, 0x7a1a2a, 0, .01, .5, { ei: .25 }); box(R, 3.2, .02, hd * 1.6 + .2, 0xd8b04a, 0, .005, .5, { m: .5 });
   plant(R, -hw + .7, -hd + .7, 1.3); plant(R, hw - .7, -hd + .7, 1.3); plant(R, -hw + .7, hd - .8, 1.1); plant(R, hw - .7, hd - .8, 1.1);
   for (let i = 0; i < 2; i++) painting(R, -hw + .04, 1.3, -1 + i * 3, 1.4, 1, Math.PI / 2, i + 21);
-  for (const x of [-1.5, 1.5]) placeModel('candle-holder-tavern', R.g, { x, y: 1.16, z: -hd + 1.8, h: .3 }); // v60 : bougeoirs de Toledo sur la réception
+  for (const x of [-1.5, 1.5]) placeModel('candle-holder-tavern', R.g, { x, y: 1.16, z: -hd + 1.8, h: .3 });
+  for (const sx of [-1, 1]) { const x = sx * 2.75, z = -hd + 1.8; placeModel('candelabra-fer-forge', R.g, { x, z, h: 1.72 }); R.solids.push([x - .35, x + .35, z - .35, z + .35]); } // v62 : candélabres en fer forgé (Grab3D, CC0) // v60 : bougeoirs de Toledo sur la réception
   npc(R, LK({ outfit: 0, hair: 1, hairCol: 3 }), 0, -hd + 1.1, 0, 'idle');
   npc(R, LK({ outfit: 9, hat: 1, build: 1, skin: 2 }), 2.6, 0, -Math.PI / 2, 'idle'); // groom
   npc(R, LK({ outfit: 8, body: 1, hair: 7, hairCol: 5, glasses: 1 }), -(hw - 2), 1.5, 0, 'sit');
