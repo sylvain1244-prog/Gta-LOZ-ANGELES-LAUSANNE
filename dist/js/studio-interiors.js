@@ -1,8 +1,9 @@
 // Plans et modèles Möbiverse d’origine : Leïla & Charlie — Têtard Studio.
-import {Box3, Group, AmbientLight, HemisphereLight, PointLight, Mesh, MeshStandardMaterial, BoxGeometry, BackSide} from 'three';
+import {Box3, Group, AmbientLight, HemisphereLight, PointLight, Mesh, MeshStandardMaterial, BoxGeometry, BackSide, SphereGeometry, CylinderGeometry, CircleGeometry, MeshBasicMaterial} from 'three';
 const directory=new URL('../assets/mobiverse/',import.meta.url);
 const roomKeys={kiosk_lausanne:'kiosk',store_cff_news:'kiosk',pizza_bourg:'pizza',velours:'velvet',casino_montreux:'palace',notaire:'concrete',maison_nacre_montreux:'nacre',store_vevey_news:'kiosk',store_ouchy_news:'kiosk',store_montreux_news:'kiosk',store_villeneuve_news:'kiosk'};
 export const studioKey=id=>roomKeys[id]??null;
+let reserveTip=null; export function setStudioTip(fn){reserveTip=fn;} // v61 : interiors.js branche addMoney
 export function releaseStudio(scene){
   if(!scene)return;
   const geometry=new Set(),materials=new Set(),textures=new Set();
@@ -136,6 +137,11 @@ const interactionTargets={
 export function studioActions(R, g, key){
  const list=[...(R.acts??[])];
  if(R.actAt&&R.act)list.push({...R.act,at:R.actAt});
+ // v61 (cahier, section 5) : la porte de réserve du kiosque devient utile (un coup de main, une fois par heure de jeu)
+ if(key==='kiosk')list.push({at:[3.31,-4.3],txt:'Réserve · aider à ranger les cartons',run:()=>{
+  const h=Math.floor(Date.now()/36e5);R.reserveT??=-1;
+  if(R.reserveT===h)return 'Le gérant : « Tout est rangé pour l’instant, merci ! Repasse plus tard. »';
+  R.reserveT=h;try{reserveTip&&reserveTip(25);}catch{}return 'Tu ranges les cartons de canettes et les piles de journaux. Le gérant te glisse 25 CHF.';}});
  const targets=interactionTargets[key]??[],used=[];
  return list.flatMap((a,i)=>{
   const at=g.nearest(targets[i]??a.at??g.spawn,used);
@@ -147,5 +153,29 @@ export function studioActions(R, g, key){
 export async function fetchStudio(key,stop){
  const response=await fetch(new URL('plans/'+key+'.json',directory));
  if(!response.ok)throw new Error('Plan indisponible');
- return loadStudio(await response.json(),{stop});
+ const g=await loadStudio(await response.json(),{stop});
+ if(key==='pizza')try{pizzaKitchen(g.group);}catch(e){console.warn('cuisine Pizza Bourg',e);}
+ return g;
+}
+// v61 (cahier, section 5) : le plan de Têtard Studio garde derrière l'arche un petit coin carrelé (3 × 2 m) laissé vide.
+// On y ajoute une cuisine visible depuis la salle : four à bois, plan de travail, étagère. Rien du plan d'origine n'est déplacé ni retiré.
+function pizzaKitchen(group){
+ const k=new Group();k.name='v61 · cuisine Pizza Bourg (ajout)';group.add(k);
+ const M=(c,o={})=>new MeshStandardMaterial({color:c,roughness:o.r??.8,metalness:o.m??0,emissive:o.e??0,emissiveIntensity:o.ei??0});
+ const add=(geo,mat,x,y,z,ry=0)=>{const m=new Mesh(geo,mat);m.position.set(x,y,z);m.rotation.y=ry;k.add(m);return m;};
+ const brick=M(0xa4553a),stone=M(0xd9cdb8,{r:.9}),steel=M(0xb9bec4,{r:.35,m:.8}),wood=M(0x8a5a32);
+ // four à bois : socle, coupole, bouche rougeoyante, conduit
+ add(new BoxGeometry(1.5,.9,1.15),stone,.3,.45,-5.95);
+ const dome=add(new SphereGeometry(.72,24,12,0,Math.PI*2,0,Math.PI/2),brick,.3,.9,-5.95);dome.scale.set(1,.78,.86);
+ add(new BoxGeometry(.62,.42,.12),M(0x1a0f0a),.3,1.12,-5.44);
+ add(new CircleGeometry(.24,18,0,Math.PI),new MeshBasicMaterial({color:0xff8a2a,toneMapped:false}),.3,.95,-5.375);
+ add(new CylinderGeometry(.11,.13,1.2,12),brick,.3,1.85,-6.2);
+ const fire=new PointLight(0xff9a40,2.2,4.5,1.6);fire.position.set(.3,1.0,-5.2);k.add(fire);
+ fire.userData.flicker=true;
+ // plan de travail inox et billots, pâte et ingrédients
+ add(new BoxGeometry(.6,.88,1.3),steel,-.85,.44,-5.6);add(new BoxGeometry(.66,.05,1.36),wood,-.85,.905,-5.6);
+ [[0xf2e4c8,-5.95],[0xc8382a,-5.6],[0x5a9a3a,-5.3]].forEach(([c,z])=>add(new CylinderGeometry(.09,.09,.08,14),M(c),-.85,.97,z));
+ // étagère murale avec bocaux
+ add(new BoxGeometry(.25,.04,1.1),wood,1.62,1.55,-5.6);
+ for(let i=0;i<5;i++)add(new CylinderGeometry(.05,.05,.16,10),M([0xe8d8a8,0xb04a2a,0x6a8a3a,0xd8c070,0x8a3a2a][i],{r:.4}),1.62,1.65,-6.05+i*.22);
 }

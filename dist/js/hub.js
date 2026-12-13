@@ -22,6 +22,7 @@ import { PARA_DBG } from './parallele.js';
 import { MONDES_DBG } from './mondes.js';
 import { SOUV_DBG } from './souvenirs.js';
 import { CHRON_DBG } from './chroniques.js';
+import { sermentsHub, sermentsHubBind } from './serments.js';
 
 let A = null, ov = null, ch = null, chUI = null, pendingRun = null;
 const LS = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
@@ -338,6 +339,7 @@ function render() {
   <div class="hb-line">${stations}</div>
   <div class="hb-row"><button type="button" class="hb-go hb-cont">▶ ${save || inGame ? 'Continuer l’histoire' : 'Commencer l’histoire'}<small>${nx.tag}${nextQ && !nx.tag.includes(nextQ.title) ? ' · ' + esc(nextQ.title) : ''}</small></button>
   ${!inGame ? '<button type="button" class="hb-go alt hb-newg">Nouvelle partie</button>' : ''}<button type="button" class="hb-go alt hb-intro">Revoir l’intro</button></div></div>
+  ${sermentsHub()}
   <div class="hb-sec hb-chap"><div class="hb-st"><h3>📖 Chapitres</h3><span>Choisis ton personnage et rejoue un chapitre</span></div><div class="hb-cards">${chapCards}</div></div>
   ${secs}
   <div class="hb-foot">Mafia Hero Lausanne · fais défiler pour voir tous les modes</div>`;
@@ -348,6 +350,7 @@ function render() {
     if (!inGame) $('btn-continue').click();
   };
   const ng = sc.querySelector('.hb-newg'); if (ng) ng.onclick = () => { if (save && !confirm('Commencer une nouvelle partie ? L’ancienne sauvegarde sera remplacée quand tu sauvegardes.')) return; close(); $('title').classList.add('hidden'); $('btn-new').click(); };
+  try { sermentsHubBind(sc, ensureGame); } catch (e) { console.warn('serments', e); }
   sc.querySelector('.hb-intro').onclick = () => { close(); window.STORY_DBG && window.STORY_DBG.open('intro'); };
   sc.querySelectorAll('[data-chap]').forEach(b => b.onclick = () => openChapter(b.dataset.chap));
   sc.querySelectorAll('[data-chapcard]').forEach(b => b.onclick = () => openChapter(b.dataset.chapcard));

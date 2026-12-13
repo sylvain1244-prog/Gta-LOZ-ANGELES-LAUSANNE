@@ -13,8 +13,8 @@ let A = null, ov = null, pending = null, slide = 0, city = null;
 const SLIDES = [
   { k: 'Prologue', t: 'Le Léman, la nuit', ico: '🌙', g: '#0a1a2e,#1c3a5a', img: 'prologue',
     p: "De Lausanne à Villeneuve, le lac brille comme une vitrine de bijoutier. Mais sous les quais, les gares et les vignes, chaque rue a un propriétaire. Et depuis vingt ans, un seul homme encaisse sur tout ce qui traverse l'eau : <b>le Comte Noir</b>, patron du <b>Cartel du Léman</b>." },
-  { k: 'Chapitre Lausanne', t: 'Le retour au Flon', ico: '🏙️', g: '#1a1008,#5a3a14', img: 'lausanne',
-    p: "Dix ans après ton départ, tu descends au Flon à 22 h. Kaito : un homme sans attache que <b>six familles</b> veulent recruter. Le Black Leman des Varenne tient la Cité, la Night Crown règne sur les nuits du Flon, le Velvet Syndicate de Madame Orsini sur Ouchy. Et derrière tous les contrats, une signature : <b>Le Notaire</b>." },
+  { k: 'Chapitre Lausanne', t: 'L’éclair d’Ouchy', ico: '🏙️', g: '#1a1008,#5a3a14', img: 'lausanne',
+    p: "Une nuit d’orage, un éclair bleu et or te dépose sur le quai d’Ouchy. Leïla te trouve là, encore crépitant. Kaito : un homme sans passé que <b>six familles</b> veulent recruter. Le Black Leman des Varenne tient la Cité, la Night Crown règne sur les nuits du Flon, le Velvet Syndicate de Madame Orsini sur Ouchy. Et derrière tous les contrats, une signature : <b>Le Notaire</b>." },
   { k: 'Chapitre Montreux', t: 'Le filleul du Don', ico: '🎷', g: '#1a0a24,#4a1a5a', img: 'montreux',
     p: "À Montreux, <b>Kaito</b> descend du train de Lausanne. Sa famille a tout perdu le jour où son père a disparu dans le lac. Le vieux Don <b>Luciano Bianchi</b> l'attend à la gare. Trois gangs se partagent la ville : la <b>Triade du Lotus</b> de Luna Chen au marché couvert, les <b>Contrebandiers du Lac</b> d'Anna Vogel au port et le <b>Syndicat de la Riviera</b> de Cédric Dumont dans les vignes." },
   { k: 'Chapitre Villeneuve', t: 'Le Loup du Chablais', ico: '⚓', g: '#081a24,#14485a', img: 'villeneuve',
