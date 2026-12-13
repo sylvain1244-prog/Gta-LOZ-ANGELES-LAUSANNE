@@ -125,6 +125,7 @@ function floorAt(sc, x, z) { if (sc) return sc.floor?.(x, z); const y = groundAt
 function okSpot(sc, x, z) {
   const y = floorAt(sc, x, z); if (!Number.isFinite(y)) return null;
   if (sc && sc.hAt && !dryIn(sc, x, z)) return null;
+  if (sc && sc.riv && sc.riv.givers && sc.riv.givers.some(g => Math.hypot(g.x - x, g.z - z) < 6.5)) return null; // pas collé à un donneur de quête (son bouton passerait devant)
   for (const [u, v] of [[0, 0], [.5, 0], [-.5, 0], [0, .5], [0, -.5]]) if (solidAt(x + u, z + v, y + 1)) return null;
   return y;
 }
