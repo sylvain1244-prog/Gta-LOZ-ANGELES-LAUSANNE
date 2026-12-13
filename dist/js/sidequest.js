@@ -3,7 +3,7 @@
 import { THREE, scene, clamp } from './core.js';
 import { W, edgePoint, groundAt, resolve } from './world.js';
 import { makeHuman, animate } from './human.js';
-import { spawnCar, driveCar, CARS, attachHeadlight } from './vehicle.js';
+import { spawnCar, driveCar, CARS, attachHeadlight, makeCar } from './vehicle.js';
 import { MAT } from './materials.js';
 import { S, FACTIONS, say, addMoney, addRep, skillUp, checkRank, save } from './game.js';
 import { QUESTS, FACTION_KEY, SKILL_KEY, ANIM_KEY } from './content.js';
@@ -63,16 +63,10 @@ function makeBriefcase() {
   const h = new THREE.Mesh(new THREE.TorusGeometry(.07, .015, 6, 12, Math.PI), MAT.chrome); h.position.y = .34; g.add(h);
   return g;
 }
-function makeScooter() {
-  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x2a6a8a, roughness: .35, metalness: .4 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(.5, .45, 1.5), m); body.position.set(0, .5, 0); g.add(body);
-  const col = new THREE.Mesh(new THREE.BoxGeometry(.12, .8, .12), MAT.darkMetal); col.position.set(0, .95, .62); col.rotation.x = -.25; g.add(col);
-  const bar = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .7, 6), MAT.chrome); bar.rotation.z = Math.PI / 2; bar.position.set(0, 1.35, .72); g.add(bar);
-  const wheels = [];
-  for (const z of [-.6, .65]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .14, 14), MAT.rubber); w.rotation.z = Math.PI / 2; w.position.set(0, .27, z); g.add(w); wheels.push(w); }
-  const lamp = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2cc, emissiveIntensity: 3 })); lamp.position.set(0, 1.1, .82); g.add(lamp);
+function makeScooter() { // v63 : la Vespa Elettrica du garage (plus de scooter en boîtes)
+  const v = makeCar('scooter', 0x2a6a8a), g = v.g, wheels = v.wheels.map(w => w.children[0] || w);
   const rider = makeHuman({ skin: 3, hair: 3, hairCol: 0, beard: 0, build: 0, outfit: 4, shoes: 2, watch: false, chain: false });
-  rider.g.position.set(0, .25, -.15); g.add(rider.g);
+  rider.g.position.set(0, .3, -.12); g.add(rider.g);
   const bc = makeBriefcase(); bc.position.set(0, .72, -.62); g.add(bc);
   scene.add(g); return { g, wheels, rider, bc };
 }
