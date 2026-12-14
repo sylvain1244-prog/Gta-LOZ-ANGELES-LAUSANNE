@@ -7,7 +7,7 @@
 //     découpe pas, les modèles vont sur les terrains libres, comme les immeubles de la v60.
 //  Rue : barrières rouges et blanches (fins d'impasse, petits chantiers sur trottoir), arceaux à vélos près des gares et places.
 //  Montreux : la grande scène de concert sur les quais. Villeneuve : la cabane (capite) dans les vignes. Blécherette : l'aérogare.
-// Fichiers : assets/grab3d-ville/NOM.glb.b64.txt (textures 512 px, géométrie meshopt), chargés à l'approche.
+// Fichiers : assets/grab3d-ville/pack-*.txt (NOM<TAB>base64 du .glb) (textures 512 px, géométrie meshopt), chargés à l'approche.
 import { THREE, scene, QKEY, hash } from './core.js';
 import { WORLD } from './materials.js';
 import { W, terrainH, solidAt, addFoot, groundAt } from './world.js';
@@ -18,6 +18,7 @@ import { buildSignalisationCH } from './signal-ch.js';
 import { zoneMaker } from './batiments60.js';
 import { CITY_STREET } from './lausanne-streets.js';
 import { parkAt } from './parcs.js';
+import { S, addMoney } from './game.js';
 
 // dimensions des modèles (m) : w = façade (axe X local), d = profondeur (axe Z, façade côté +Z), h = hauteur
 export const G3_TYPES = {
@@ -34,10 +35,19 @@ if (typeof window !== 'undefined') window.__G3V = G3;
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const files = {};
+// v64 : les modèles sont regroupés en 3 paquets texte (une ligne « nom<TAB>base64 » par modèle), pour rester sous la limite de fichiers de l'hébergement
+const PACKS = {"batiments": ["apartment-building", "row-houses", "modern-house", "glass-house", "cafe-building", "department-store", "bank"], "rue": ["bicycle", "mountain-bike", "e-scooter", "kick-scooter", "moped", "scooter", "bike-rack", "road-barrier", "taxi", "ice-cream-truck", "excavator", "cement-mixer", "hot-air-balloon"], "lieux": ["concert-stage", "mountain-hut", "airport-terminal", "car-dealership", "bus-station", "warehouse-interior", "spiral-staircase"]}, PACK_OF = {}, packs = {};
+for (const k in PACKS) for (const n of PACKS[k]) PACK_OF[n] = k;
+function pack(k) {
+  return packs[k] ??= fetch('assets/grab3d-ville/pack-' + k + '.txt').then(r => { if (!r.ok) throw new Error('paquet ' + k + ' HTTP ' + r.status); return r.text(); })
+    .then(t => { const m = new Map(); for (const line of t.split('\n')) { const i = line.indexOf('\t'); if (i > 0) m.set(line.slice(0, i), line.slice(i + 1).trim()); } return m; })
+    .catch(e => { delete packs[k]; throw e; });
+}
 export function loadG3(name) {
   return files[name] ??= (async () => {
-    const res = await fetch('assets/grab3d-ville/' + name + '.glb.b64.txt'); if (!res.ok) throw new Error(name + ' HTTP ' + res.status);
-    const raw = atob((await res.text()).trim()), b = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
+    const pk = PACK_OF[name]; if (!pk) throw new Error(name + ' : paquet inconnu');
+    const txt = (await pack(pk)).get(name); if (!txt) throw new Error(name + ' absent du paquet ' + pk);
+    const raw = atob(txt), b = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
     const gl = await loader.parseAsync(b.buffer, 'assets/grab3d-ville/');
     gl.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = QKEY !== 'low'; o.receiveShadow = true; const m = o.material; if (!m) return;
       m.envMapIntensity = .8;
@@ -86,7 +96,7 @@ function cullTick(px, pz) {
   for (let i = CULL.length - 1; i >= 0; i--) { const c = CULL[i];
     if (!c.g.parent || !c.g.parent.parent) { if (c.seen) CULL.splice(i, 1); continue; } c.seen = true;
     if (!c.w) { c.g.parent.updateWorldMatrix(true, false); c.w = c.p.clone().applyMatrix4(c.g.parent.matrixWorld); }
-    c.g.visible = Math.hypot(c.w.x - px, c.w.z - pz) < CULL_R + CELL * .71; }
+    c.g.visible = Math.hypot(c.w.x - px, c.w.z - pz) < (c.r ?? CULL_R + CELL * .71); }
 }
 
 
@@ -333,6 +343,10 @@ export function g3CityExtras(sc, D, ctx) {
     res.sig = sig.stats; res.posts = sig.placed; res.dead = sig.deadEnds;
     const onRoad = (x, z) => sig.onRoad(x, z) || (onRoadCity ? onRoadCity(x, z) : false);
     const anchors = [L.gare || L.place_gare, L.debarcadere, L.marche || L.grand_place, L.port].filter(q => Array.isArray(q) && Number.isFinite(q[0]));
+    const rails = (D.rail || []).flatMap(r => r.p.slice(1).map((q, i) => [r.p[i], q])), park = (D.parkings || []).filter(q => q.p);
+    const nearRail = (x, z) => rails.some(([a, b]) => { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)); return Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z) < 7; });
+    const inPark = (x, z) => park.some(q => { let c = false; for (let i = 0, j = q.p.length - 1; i < q.p.length; j = i++) { const [xi, zi] = q.p[i], [xj, zj] = q.p[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; });
+    CTX.set(sc.id, { sc, g, solids, floor, clear, onRoad: (x, z) => onRoad(x, z) || nearRail(x, z) || inPark(x, z), L, Y, avoid: (sc.id === 'villeneuve' ? ['carroz13', 'arvel18'] : []).map(k => L[k]).filter(q => Array.isArray(q) && Number.isFinite(q[0])) });
     res.kit = streetKit(g, { floor, clear, onRoad, roads: D.roads || [], anchors, solidsPush: (x, z, y, r = .55) => solids.push({ x, z, r, y0: y - 1, top: y + 1.1 }) }, sig);
     const solid = (corners, y, h) => solids.push({ poly: corners, bb: [Math.min(...corners.map(q => q[0])), Math.max(...corners.map(q => q[0])), Math.min(...corners.map(q => q[1])), Math.max(...corners.map(q => q[1]))], y0: y - .3, top: y + h, g3: 'vivant' });
     const lake = [L.debarcadere, L.quai, L.port, ...(Array.isArray(L.quais) && Array.isArray(L.quais[0]) ? L.quais : [])].find(q => Array.isArray(q) && Number.isFinite(q[0])) || null;
@@ -352,18 +366,111 @@ export function g3CityExtras(sc, D, ctx) {
 function special(g, solids, o) {
   if (!o.near || !Number.isFinite(o.near[0])) return null; const hw = o.w * o.s / 2 + .6, hd = o.d * o.s / 2 + .6;
   for (let r = o.rmin; r <= o.rmax; r += 3) for (let t = 0; t < 6.28; t += .4) { const x = o.near[0] + Math.cos(t) * r, z = o.near[1] + Math.sin(t) * r;
-    if (o.avoid?.some(q => Math.hypot(q[0] - x, q[1] - z) < 130)) continue;
+    if (o.avoid?.some(q => Math.hypot(q[0] - x, q[1] - z) < (q[2] ?? o.avoidR ?? 130))) continue;
     const f = o.faceTo && Math.hypot(o.faceTo[0] - x, o.faceTo[1] - z) > 3 ? o.faceTo : [x, z + 10], ry = Math.atan2(f[0] - x, f[1] - z), cs = Math.cos(ry), sn = Math.sin(ry);
     const pts = []; for (let u = -hw; u <= hw; u += 2) for (let v = -hd; v <= hd; v += 2) pts.push([x + u * cs + v * sn, z - u * sn + v * cs]);
     const ys = pts.map(([a, b]) => o.floor(a, b)); if (ys.some(y => y == null)) continue;
     if (Math.max(...ys) - Math.min(...ys) > (o.flat ?? .9)) continue;
     if (!pts.every(([a, b]) => !o.onRoad(a, b) && o.clear(a, b, .2))) continue;
-    const y = Math.min(...ys) - .03, place = { file: o.file, x, z, y, ry, sx: o.s, sy: o.s, sz: o.s };
-    loadG3(o.file).then(root => { const m = placeModel(root, place); g.add(m); place.mesh = m; }).catch(() => {});
-    const corners = [[-hw + .6, -hd + .6], [hw - .6, -hd + .6], [hw - .6, hd - .6], [-hw + .6, hd - .6]].map(([u, v]) => [x + u * cs + v * sn, z - u * sn + v * cs]);
-    solids.push({ poly: corners, bb: [Math.min(...corners.map(q => q[0])), Math.max(...corners.map(q => q[0])), Math.min(...corners.map(q => q[1])), Math.max(...corners.map(q => q[1]))], y0: y - .3, top: y + o.h * o.s, g3: o.file });
-    return { x: Math.round(x), z: Math.round(z) }; }
+    // pas par-dessus un autre modèle déjà posé (scène de concert, concession…)
+    if (Array.isArray(solids) && pts.some(([a, b]) => solids.some(q => q.poly && q.g3 && a > q.bb[0] - .5 && a < q.bb[1] + .5 && b > q.bb[2] - .5 && b < q.bb[3] + .5))) continue;
+    const y = Math.min(...ys) - .03 - (o.sink || 0) * o.s, place = { file: o.file, x, z, y, ry, sx: o.s, sy: o.s, sz: o.s };
+    if (o.file) loadG3(o.file).then(root => { const m = placeModel(root, place); g.add(m); place.mesh = m; }).catch(() => {});
+    const toW = (u, v) => [x + u * cs + v * sn, z - u * sn + v * cs];
+    // boîtes de collision : toute l'emprise par défaut, ou seulement les parties bâties (o.boxes, coordonnées du modèle, non mises à l'échelle)
+    const boxes = o.boxes || [[-o.w / 2, o.w / 2, -o.d / 2, o.d / 2, o.h]];
+    for (const [u0, u1, v0, v1, h] of boxes) { const corners = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => toW(u * o.s, v * o.s));
+      const sol = { poly: corners, bb: [Math.min(...corners.map(q => q[0])), Math.max(...corners.map(q => q[0])), Math.min(...corners.map(q => q[1])), Math.max(...corners.map(q => q[1]))], y0: y - .3, top: y + h * o.s, g3: o.file };
+      if (o.addSolid) o.addSolid(sol); else solids.push(sol); }
+    const out = { x: Math.round(x), z: Math.round(z) }; Object.defineProperty(out, 't', { value: { y, ry, s: o.s, toW, place } }); return out; }
   return null;
+}
+
+// ------------------------------------------------------------------ v64b : concession, gare routière, dépôt du port, belvédère, quai fleuri
+const CTX = new Map(), INTER = [];
+// concession Grab3D (façade vitrée = +Z) posée près de la salle d'achat Auto-Toledo ; sa porte mène directement dans cette salle
+const DEALER = { file: 'car-dealership', s: .72, w: 24, d: 24, h: 8.2, boxes: [[-12, 12, -12, 4.2, 8.2]] }, DEALER_DOOR = [-4, 5.4];
+function dealer(R, c) {
+  if (!R) return null;
+  const at = special(c.g, c.solids, { ...DEALER, near: [R.x, R.z], faceTo: [R.x, R.z], rmin: 18, rmax: 360, flat: 1.6, floor: c.floor, clear: c.clear, onRoad: c.onRoad, addSolid: c.addSolid, avoid: c.avoid });
+  if (!at) return null;
+  const [dx, dz] = at.t.toW(DEALER_DOOR[0] * DEALER.s, DEALER_DOOR[1] * DEALER.s);
+  R.altEntry = { x: dx, z: dz, y: at.t.y + .2, name: 'Concession Auto-Toledo · salle d’achat' };
+  return { x: at.x, z: at.z, door: [Math.round(dx), Math.round(dz)], room: R.id };
+}
+// interactions simples (bouton Action), vérifiées dans g3Tick
+function inter(o) { INTER.push(o); return o; }
+function interTick(px, pz) {
+  const A = G3.api; if (!A || !INTER.length) return; const p = A.pl; if (!p || p.car || W.inside) return;
+  const city = A.currentCity?.() || 'lausanne';
+  for (const o of INTER) { if (o.city !== city) continue; const y = typeof o.y === 'function' ? o.y() : o.y;
+    if (Math.hypot(p.x - o.x, p.z - o.z) < (o.r || 1.6) && Math.abs(p.y - y) < 2.2) { A.prompt('<b>E</b> ' + o.label, () => o.fn(A, p)); return; } }
+}
+// dépôt du port (intérieur d'entrepôt Grab3D ouvert sur deux côtés) : des caisses à fouiller une fois par jour
+const DEPOT = { file: 'warehouse-interior', s: 2.4, w: 4, d: 4, h: 3, boxes: [[-2, -1.75, -2, 2, 3], [-2, 2, -2, -1.75, 3], [-.7, 1.8, -1.7, -.9, 2.6], [.9, 1.8, 1.1, 1.5, 1.3]] };
+function depot(c, near, city) {
+  const at = special(c.g, c.solids, { ...DEPOT, near, faceTo: c.L.gare || [0, 0], rmin: 6, rmax: 140, flat: .6, floor: c.floor, clear: c.clear, onRoad: c.onRoad, addSolid: c.addSolid, avoid: c.avoid });
+  if (!at) return null;
+  const [ix, iz] = at.t.toW(.2 * DEPOT.s, .4 * DEPOT.s);
+  inter({ city, x: ix, z: iz, y: at.t.y + .2, r: 2.2, label: 'fouiller les caisses du dépôt', fn: (A) => {
+    const day = new Date().toDateString(), st = (S.sup ||= {}); if (st.g3depot === day) { A.toast('Les caisses sont vides. Le prochain arrivage, c’est demain.'); return; }
+    st.g3depot = day; addMoney(150, 'Caisses du dépôt du port'); A.toast('📦 Une enveloppe oubliée entre deux palettes : +150 CHF'); } });
+  return { x: at.x, z: at.z };
+}
+// belvédère : deux escaliers en colimaçon empilés et une plate-forme ; on y monte et on redescend avec le bouton Action
+function belvedere(c, near, city) {
+  const H = 8.2, at = special(c.g, c.solids, { file: null, s: 1, w: 3.6, d: 3.6, h: H - .4, boxes: [], near, faceTo: c.L.debarcadere || near, rmin: 0, rmax: 60, flat: .35, floor: c.floor, clear: c.clear, onRoad: c.onRoad });
+  if (!at) return null; const { y } = at.t, x = at.x, z = at.z, top = y + H;
+  loadG3('spiral-staircase').then(root => { for (const k of [0, 1]) { const m = placeModel(root, { file: 'spiral-staircase', x, z, y: y + k * 4.09, ry: k * Math.PI }); c.g.add(m); } }).catch(() => {});
+  const stone = new THREE.MeshStandardMaterial({ color: 0xd9d0bd, roughness: .85 }), iron = new THREE.MeshStandardMaterial({ color: 0x2a2d30, roughness: .5, metalness: .6 });
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, .22, 28), stone); deck.position.set(x, top - .11, z);
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(1.85, .04, 6, 40).rotateX(Math.PI / 2), iron); rail.position.set(x, top + 1.05, z);
+  const bars = []; for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; bars.push(new THREE.CylinderGeometry(.025, .025, 1.05, 5).translate(x + Math.cos(a) * 1.85, top + .52, z + Math.sin(a) * 1.85)); }
+  const poles = []; for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + .4; poles.push(new THREE.CylinderGeometry(.07, .09, H, 8).translate(x + Math.cos(a) * 1.7, y + H / 2, z + Math.sin(a) * 1.7)); }
+  c.g.add(deck, rail, new THREE.Mesh(mergeGeometries(bars.concat(poles)), iron));
+  c.solids.push({ x, z, r: 1.05, y0: y - .3, top: top - .6, g3: 'belvedere' });
+  for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + .4; c.solids.push({ x: x + Math.cos(a) * 1.7, z: z + Math.sin(a) * 1.7, r: .12, y0: y - .3, top: top - .3, g3: 'belvedere' }); }
+  // plate-forme praticable : seulement quand on est déjà en haut (on ne « saute » pas dessus en passant dessous)
+  const sc = c.sc, f0 = sc.floor; if (f0) sc.floor = (px, pz) => (Math.hypot(px - x, pz - z) < 1.9 && (G3.api?.pl?.y ?? 0) > top - 1.4) ? top : f0(px, pz);
+  inter({ city, x: x + 1.5, z, y, r: 1.4, label: 'monter au belvédère', fn: (A, p) => { p.x = x + 1.45; p.z = z; p.y = top + .05; p.vy = 0; p.fly = false; A.toast('Belvédère des Fleurs · vue sur le Léman et les Dents-du-Midi'); } });
+  inter({ city, x: x + 1.45, z, y: top, r: 1.2, label: 'redescendre', fn: (A, p) => { p.x = x + 2.4; p.z = z; p.y = y + .1; p.vy = 0; } });
+  return { x, z, top: Math.round(top - c.Y) };
+}
+// plates-bandes fleuries (mêmes fleurs scannées que les quais d'Ouchy), affichées à moins de 70 m
+function flowerBeds(c, from, to, n, city) {
+  const out = [], L0 = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const pals = [['gaz', 'periV'], ['urs', 'peri'], ['gazR', 'urs'], ['periV', 'gaz'], ['peri', 'gazR']];
+  for (let i = 0; i < n * 3 && out.length < n; i++) { const t = (i + .5) / (n * 3), q = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+    if (out.some(b => Math.hypot(b.x - q[0], b.z - q[1]) < L0 / n * .8)) continue;
+    const at = special(c.g, c.solids, { file: null, s: 1, w: 7, d: 2.6, h: .45, boxes: [[-3.5, 3.5, -1.3, 1.3, .45]], near: q, faceTo: [q[0] + (to[1] - from[1]), q[1] - (to[0] - from[0])], rmin: 0, rmax: 30, flat: .5, floor: c.floor, clear: c.clear, onRoad: c.onRoad });
+    if (!at) continue; out.push({ ...at, ...at.t, pal: pals[out.length % pals.length] }); }
+  if (!out.length) return [];
+  const stone = [], soil = []; for (const b of out) { const { toW, y } = b; for (const [u, v, w, d] of [[0, -1.25, 7.1, .2], [0, 1.25, 7.1, .2], [-3.5, 0, .2, 2.6], [3.5, 0, .2, 2.6]]) { const [wx, wz] = toW(u, v); stone.push(new THREE.BoxGeometry(w, .42, d).rotateY(b.ry).translate(wx, y + .21, wz)); }
+    const [sx, sz] = toW(0, 0); soil.push(new THREE.BoxGeometry(6.8, .3, 2.3).rotateY(b.ry).translate(sx, y + .2, sz)); }
+  for (const [gs, col] of [[stone, 0xc9bfa8], [soil, 0x3a2a1c]]) { const m = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshStandardMaterial({ color: col, roughness: .92 })); m.receiveShadow = true; c.g.add(m); }
+  import('./ouchy.js').then(O => O.flowerVariants().then(V => {
+    for (const b of out) { const grp = new THREE.Group(), by = new Map(), R = mulberry(b.x * 7 + b.z);
+      for (let u = -3.2; u <= 3.2; u += .4) for (let v = -1.0; v <= 1.0; v += .4) { const e = Math.min(3.4 - Math.abs(u), 1.2 - Math.abs(v));
+        const sp = e < .35 ? 'gazR' : (Math.floor((Math.abs(u) * .9 + Math.abs(v) * 1.6) / .9) % 2 ? b.pal[0] : b.pal[1]); const vs = V[sp]; if (!vs || !vs.length) continue;
+        const va = vs[(R() * vs.length) | 0], [wx, wz] = b.toW(u + (R() - .5) * .1, v + (R() - .5) * .1); (by.get(va) || by.set(va, []).get(va)).push([wx, b.y + .36, wz, va.base * (.85 + R() * .3), R() * 6.28]); }
+      const d = new THREE.Object3D();
+      for (const [va, L] of by) { const im = new THREE.InstancedMesh(va.geo, va.mat, L.length); L.forEach(([x, y, z, sc, r], i) => { d.position.set(x, y, z); d.rotation.set(0, r, 0); d.scale.setScalar(sc); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }); im.computeBoundingSphere(); grp.add(im); }
+      c.g.add(grp); CULL.push({ g: grp, p: new THREE.Vector3(b.x, 0, b.z), w: null, r: QKEY === 'low' ? 40 : 70 }); }
+  })).catch(e => console.warn('quai fleuri', e));
+  return out.map(b => [b.x, b.z]);
+}
+function mulberry(a) { a = (a * 1e3) | 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// appelé par trains.js juste après installToledoHall (les salles Auto-Toledo existent alors)
+export function g3AfterToledo(sc, rooms) {
+  const c = CTX.get(sc.id); if (!c) return null; const res = {}, L = c.L;
+  try {
+    res.concession = dealer((rooms || []).find(r => r.toledoMode === 'buy'), c);
+    if (sc.id === 'vevey') res.gareRoutiere = special(c.g, c.solids, { file: 'bus-station', s: .85, w: 24, d: 24, h: 6.3, boxes: [[-3, 5, -12, -7, 4]], sink: .36, near: L.gare, faceTo: L.gare, rmin: 22, rmax: 360, flat: .9, floor: c.floor, clear: c.clear, onRoad: c.onRoad });
+    if (sc.id === 'villeneuve') res.depot = depot(c, L.port || L.gare, sc.id);
+    if (sc.id === 'montreux') { res.belvedere = belvedere(c, [(L.debarcadere[0] + L.freddie[0]) / 2, (L.debarcadere[1] + L.freddie[1]) / 2], sc.id); res.fleurs = flowerBeds(c, L.debarcadere, L.freddie, QKEY === 'low' ? 4 : 7, sc.id); }
+  } catch (e) { console.warn('grab3d v64b', sc.id, e); res.err = String(e); }
+  G3.cities[sc.id] = Object.assign(G3.cities[sc.id] || {}, res);
+  return res;
 }
 
 // ------------------------------------------------------------------ Lausanne (carte principale)
@@ -378,7 +485,7 @@ function lausanneRoadIndex() {
 }
 export function initGrab3DLausanne(API) {
   if (!W.roads || !W.play) return G3;
-  const t0 = performance.now(), zoneAt = zoneMaker(W.roads), road = lausanneRoadIndex(), lakeY = 372 - (W.meta?.H0 ?? 0);
+  G3.api = API; const t0 = performance.now(), zoneAt = zoneMaker(W.roads), road = lausanneRoadIndex(), lakeY = 372 - (W.meta?.H0 ?? 0);
   const keep = [];
   try { for (const o of (window.__LZI?.list || [])) keep.push([o.x, o.z, 24]); } catch (e) {}
   try { for (const k in (API?.places || {})) { const p = API.places[k]; if (p && isFinite(p.x)) keep.push([p.x, p.z, 22]); } } catch (e) {}
@@ -431,6 +538,10 @@ export function initGrab3DLausanne(API) {
     delete G3.lausanneKit.rackList;
     g3Taxis(scene, W.streetBays, [-150, 330], floor, null, 450);
     balloon(scene, 40, terrainH(40, -120) + 150, -120, 0);
+    // concession Auto-Toledo à côté de la salle d'achat du Flon
+    import('./toledo-hall.js').then(T => { const R = T.toledoDoors('lausanne').find(r => r.toledoMode === 'buy');
+      G3.lausanneConcession = dealer(R, { g: scene, solids: null, floor, clear: (x, z, d) => clear(x, z, d) && !(parkAt && parkAt(x, z)) && !kept(x, z, 0), onRoad: sig.onRoad, avoid: Object.values(LAUSANNE_LM).map(q => [q[0], q[1], 55]),
+        addSolid: o => addFoot([{ p: o.poly, y: o.y0 + .3, top: o.top, g3: 'concession' }]) }); }).catch(e => G3.errors.push('concession: ' + e.message));
   } catch (e) { console.warn('signalisation suisse Lausanne', e); G3.errors.push('sig: ' + e.message); }
   G3.stats = { placed: list.length, rej, ms: Math.round(performance.now() - t0) };
   const pending = new Set(list);
@@ -445,6 +556,7 @@ let lastN = -1;
 export function g3Tick(px, pz) {
   try { G3.tick && G3.tick(px, pz); } catch (e) {}
   try { cullTick(px, pz); } catch (e) {}
+  try { interTick(px, pz); } catch (e) {}
   if (G3.anim.length) { const t = performance.now() / 1000; for (const a of G3.anim) { if (!a.m.parent || !a.m.parent.visible) continue; a.m.position.set(a.x + Math.sin(t * .03 + a.ph) * 40, a.y + Math.sin(t * .23 + a.ph) * 4, a.z + Math.cos(t * .021 + a.ph) * 30); a.m.rotation.y = t * .02; } }
   const n = WORLD.night.value > .55 ? 1 : 0; if (n === lastN) return; lastN = n;
   for (const m of G3.glass) m.emissiveIntensity = n ? .55 : 0;

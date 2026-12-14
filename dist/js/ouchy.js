@@ -306,6 +306,9 @@ function petalTint(mat, tint) { // vent + teinte des pétales (pixels où le rou
   { vec3 c0 = diffuseColor.rgb; float pet = smoothstep(.0, .08, max(c0.r, c0.b) - c0.g * 1.1); diffuseColor.rgb = mix(c0, clamp(c0 * uTint, 0., 1.), pet); }`); };
   mat.customProgramCacheKey = () => 'fl' + T.toArray().join(',');
 }
+// v64 : les mêmes fleurs scannées pour les quais de Montreux (grab3d-ville.js)
+let FLP = null; export function flowerVariants() { return FLP || (FLP = VARS ? Promise.resolve(VARS) : loadFlowers()); }
+export const FLOWER_SPEC = SPEC;
 async function loadFlowers() {
   const files = {}, out = {};
   for (const S of Object.values(SPEC)) if (!files[S.f]) files[S.f] = load(S.f);

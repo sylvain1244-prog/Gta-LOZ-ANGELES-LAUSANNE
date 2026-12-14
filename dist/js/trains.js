@@ -18,7 +18,7 @@ import {veveyGareAreas,installVeveyGare,attachVeveyGare,veveyGareTick,detailedVe
 import {regionalSurface,applyRegionalSurface,districtHeight} from './quarter-surfaces.js';
 import {CFF_STAIRS,districtAreas,installPetitChene,petitCheneTick} from './petit-chene-quarter.js';
 import {installToledoHall} from './toledo-hall.js';
-import {planG3Replace,addG3Replaced,g3CityExtras,g3Taxis} from './grab3d-ville.js';
+import {planG3Replace,addG3Replaced,g3CityExtras,g3Taxis,g3AfterToledo} from './grab3d-ville.js';
 import { planRoadSignals, renderRoadSignals, tickRoadSignals } from './road-signals.js';
 import {installPark} from './community-parks.js';
 import {attachRivieraShops} from './shops-riviera.js';
@@ -530,7 +530,7 @@ function place(sc, at) {
       for(const it of sc.riv.givers||[])sc.map.icons.push({x:it.x,z:it.z,t:'❗',col:'#a66b1b',name:it.q.title||'Quête locale'});
     }
   }catch(e){console.warn('lieux du Léman',sc.id,e);}
-  try{installToledoHall(A,sc.id,sc,sc.landmarks);}catch(e){console.warn('Auto-Toledo',sc.id,e);}
+  try{const th=installToledoHall(A,sc.id,sc,sc.landmarks);try{g3AfterToledo(sc,th);}catch(e){console.warn('grab3d v64b',sc.id,e);}}catch(e){console.warn('Auto-Toledo',sc.id,e);}
   try{installMaisonNacre(sc,A);}catch(e){console.warn('Restaurant de Montreux',e);}
   if(sc.id==='ouchy'&&dryIn(sc,p.x,p.z))lastDry={x:p.x,z:p.z};
   try{installPark(sc,{THREE,label,makeHuman});}catch(e){console.warn('parc sportif',sc.id,e);}
