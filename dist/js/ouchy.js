@@ -11,6 +11,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeHuman, animate } from './human.js';
+import { FRONT_BEDS } from './ouchy-front.js';
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const load = async n => { const t = await (await fetch('assets/ouchy/' + n + '.glb.b64.txt')).text(), s = atob(t.trim()), b = new Uint8Array(s.length);
@@ -234,7 +235,7 @@ function plantBeds() {
       const [A, B2] = b.pal;
       for (let u = -b.L / 2 + .22; u <= b.L / 2 - .2; u += .38) for (let v = -b.D / 2 + .22; v <= b.D / 2 - .2; v += .38) {
         const e = Math.min(b.L / 2 - Math.abs(u), b.D / 2 - Math.abs(v));
-        const sp = e < .32 ? 'gazR' : e < .7 ? 'peri' : ((Math.floor((Math.abs(u) * .9 + Math.abs(v) * 1.6) / .9)) % 2 ? A : B2);
+        const sp = e < .32 ? (b.rim || 'gazR') : e < .7 ? 'peri' : ((Math.floor((Math.abs(u) * .9 + Math.abs(v) * 1.6) / .9)) % 2 ? A : B2);
         P(sp, b.x + u, b.y, b.z + v); }
     } else { // corbeille ovale sur la pelouse : arbustes au cœur, couronnes de couleurs
       for (let u = -b.a; u <= b.a; u += .4) for (let v = -b.c; v <= b.c; v += .4) {
@@ -245,7 +246,7 @@ function plantBeds() {
       
     }
   }
-  OUCHY.plants = PLANTS.length;
+  OUCHY.plants = PLANTS.length; OUCHY.beds = BEDS.length; Object.defineProperty(OUCHY, '_P', { value: PLANTS, enumerable: false });
 }
 function buildBedsGeometry() {
   const stone = [], soilTop = [];
@@ -265,6 +266,7 @@ function buildBedsGeometry() {
       stone.push(col(new THREE.BoxGeometry(Math.hypot(x1 - x0, z1 - z0) + .04, .2, .18).rotateY(-Math.atan2(z1 - z0, x1 - x0)).translate((x0 + x1) / 2, Y + .08, (z0 + z1) / 2), 0xc4bcaa)); }
     addBed({ kind: 'oval', x, z, y: Y + .1, a, c, pal: cpal[i] }); SC.solids.push({ x, z, hw: a * .85, hd: c * .8, y0: Y, top: Y + .5 }); });
   mesh(stone, VCM({ r: .92 }), true);
+  for (const fb of FRONT_BEDS) addBed({ ...fb }); // bacs du jardin des roses et de la place du m2 (ouchy-front.js)
   plantBeds(); buildCarpet();
 }
 // tapis peint sous les plantes : de loin, les massifs restent colorés (un seul appel de dessin)
@@ -415,6 +417,7 @@ function peopleTick(dt) {
 }
 
 // ------------------------------------------------------------------ animation (boucle à part : pas besoin de toucher au onTick de la scène)
+const tp = new THREE.Vector3(), ts = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0); // v64 : manquaient (toute l’animation des quais s’arrêtait : voiliers, oiseaux, fleurs)
 function animTick(dt) {
   const t = UT.value;
   if (SAILS) { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
