@@ -2,6 +2,7 @@ import {THREE} from './core.js';
 import {addInteriorDef,addInterior,INT,IH} from './interiors.js';
 import {shopDoor} from './shops-riviera.js';
 import {makeCar,MODELS} from './vehicle.js';
+import {dressAutoToledo} from './atelier-glb.js';
 
 const ROOMS=new Map(),ENTRIES=new Map();
 const DB={
@@ -86,6 +87,7 @@ function dress(R,d,mode,A){
  if(mode==='buy')R.tick=dt=>top.rotation.y+=dt*.27;
  R.acts=[{at:[-2.42,-.64],txt:mode==='buy'?'parler à '+d.seller+' · Collection 3D':'parler à '+d.seller+' · Carrosserie et modifications',
   run:()=>{if(mode==='buy')A.openDealer(R.id);else A.openToledoTuning(R);}}];
+ try{dressAutoToledo(R,mode);}catch(e){console.warn('atelier GLB',e);}
  if(mode==='tune'){art(R,'DOCKS DE MINUIT',-2.55,2.04,-3.375,2.9,.40);R.acts.push({at:[-.55,.8],txt:'inscriptions · course clandestine',run:()=>A.openRacing?.('street')});}
 }
 export function installToledoHall(A,zone,sc,places={}){

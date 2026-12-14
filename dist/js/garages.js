@@ -11,6 +11,7 @@ import { DEALERS } from './city.js';
 import { phoneState } from './phone.js';
 import { getToledoDoor } from './toledo-hall.js';
 import { trCur, label } from './trains.js';
+import { initStations, stationsTick, stationsMap } from './stations.js'; // v64 : stations-service et coin atelier du garage
 
 const NOMS = {
   lausanne: ['Atelier du Flon', 'Garage de la Riponne', 'Carrosserie Saint-François'],
@@ -23,7 +24,7 @@ let T = {}; try { T = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {
 const sv = () => { if(A)save(A.pl,A.pl.car); };
 const tune = k => {const P=phoneState();const p=P.toledoTune??={};return p[k]??=(T[k]?{...T[k]}:{mot:0,fr:0,pn:0,neon:null,ail:0});};
 const LISTS = {}; let A = null, ov = null, townCars = [], lastId = null, dry = null, t0 = 0;
-export function initGarages(api) { A = api; }
+export function initGarages(api) { A = api; initStations(api); }
 const cityId = () => { const c = trCur(); return c ? c.id : 'lausanne'; };
 
 // ---------------------------------------------------------------- icônes (dessins originaux)
@@ -165,6 +166,7 @@ function menu(q, msg) {
 // ---------------------------------------------------------------- boucle et cartes
 export function garagesTick(dt) {
   if (!A) return;
+  try { stationsTick(dt); } catch (e) { if (!window.__stErr) { window.__stErr = 1; console.warn('stations', e); } }
   const p = A.pl, id = cityId(), sc = trCur(); t0 += dt;
   if (id !== lastId) { close(); dry = null; for (const c of [...townCars]) if (c.atelierVille !== id) drop(c); lastId = id; }
   if (W.inside) return;
@@ -184,6 +186,7 @@ export const nearGarage = p => !W.inside && (LISTS[cityId()] || []).some(q => Ma
 export function garagesMap(c, P, r, edge) {
   const id = cityId(), L = LISTS[id] || [];
   if (id === 'lausanne') for (const d of DEALERS) if (d.x !== undefined) blip(c, ...P(d.x, d.z), r, 'car');
+  try { stationsMap(c, P, r, edge); } catch (e) {}
   for (const q of L) { let [x, y] = P(q.x, q.z); if (edge) { const l = Math.hypot(x, y); if (l > edge) { x *= edge / l; y *= edge / l; } } blip(c, x, y, r, 'garage'); }
 }
 
