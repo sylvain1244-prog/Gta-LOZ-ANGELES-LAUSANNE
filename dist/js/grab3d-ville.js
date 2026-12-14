@@ -29,7 +29,7 @@ export const G3_TYPES = {
   magasin: { file: 'department-store', w: 24.02, d: 25.23, h: 27.15, nom: 'Grand magasin' },
   banque: { file: 'bank', w: 16.9, d: 16.97, h: 11.2, nom: 'Banque' },
 };
-export const G3 = { loaded: {}, lausanne: [], cities: {}, glass: [], errors: [] };
+export const G3 = { loaded: {}, lausanne: [], cities: {}, glass: [], errors: [], anim: [] };
 if (typeof window !== 'undefined') window.__G3 = G3;
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
@@ -62,15 +62,155 @@ function flatGeo(src) {
     for (let i = 0; i < a.count; i++) { f[i * k] = a.getX(i); f[i * k + 1] = a.getY(i); if (k > 2) f[i * k + 2] = a.getZ(i); } g.setAttribute(n, new THREE.BufferAttribute(f, k)); }
   if (src.index) g.setIndex(Array.from(src.index.array)); return g;
 }
-async function instanced(name, list, parent, shadow = false) {
+// v64 : petits objets répétés (vélos, trottinettes, barrières…) découpés en cases de 120 m,
+// affichées seulement près du joueur (S22 : moins de triangles à dessiner)
+const CULL = [], CELL = 120, CULL_R = 170;
+async function instanced(name, list, parent, shadow = false, cull = true) {
   if (!list.length) return null; const root = await loadG3(name); root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root), off = new THREE.Matrix4().makeTranslation(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
   const byMat = new Map(); root.traverse(o => { if (!o.isMesh) return; const g = flatGeo(o.geometry); g.applyMatrix4(o.matrixWorld.clone().premultiply(off)); (byMat.get(o.material) || byMat.set(o.material, []).get(o.material)).push(g); });
+  const merged = [...byMat].map(([mat, gs]) => [mat, gs.length > 1 ? mergeGeometries(gs) : gs[0]]);
+  const cells = new Map(); for (const l of list) { const k = cull ? Math.floor(l.x / CELL) + ',' + Math.floor(l.z / CELL) : '0'; (cells.get(k) || cells.set(k, []).get(k)).push(l); }
   const grp = new THREE.Group(); grp.name = 'grab3d ' + name; const d = new THREE.Object3D();
-  for (const [mat, gs] of byMat) { const geo = gs.length > 1 ? mergeGeometries(gs) : gs[0], im = new THREE.InstancedMesh(geo, mat, list.length);
-    list.forEach((l, i) => { d.position.set(l.x, l.y, l.z); d.rotation.set(0, l.a || 0, 0); d.scale.setScalar(l.s || 1); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
-    im.castShadow = shadow && QKEY !== 'low'; im.receiveShadow = true; im.computeBoundingSphere(); grp.add(im); }
+  for (const part of cells.values()) { const cg = new THREE.Group(); let cx = 0, cz = 0;
+    for (const [mat, geo] of merged) { const im = new THREE.InstancedMesh(geo, mat, part.length);
+      part.forEach((l, i) => { d.position.set(l.x, l.y, l.z); d.rotation.set(0, l.a || 0, 0); d.scale.setScalar(l.s || 1); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+      im.castShadow = shadow && QKEY !== 'low'; im.receiveShadow = true; im.computeBoundingSphere(); cg.add(im); }
+    for (const l of part) { cx += l.x / part.length; cz += l.z / part.length; }
+    grp.add(cg); if (cull) CULL.push({ g: cg, p: new THREE.Vector3(cx, 0, cz), w: null }); }
   parent.add(grp); return grp;
+}
+let cullT = 0;
+function cullTick(px, pz) {
+  const t = performance.now(); if (t - cullT < 400) return; cullT = t;
+  for (let i = CULL.length - 1; i >= 0; i--) { const c = CULL[i];
+    if (!c.g.parent || !c.g.parent.parent) { if (c.seen) CULL.splice(i, 1); continue; } c.seen = true;
+    if (!c.w) { c.g.parent.updateWorldMatrix(true, false); c.w = c.p.clone().applyMatrix4(c.g.parent.matrixWorld); }
+    c.g.visible = Math.hypot(c.w.x - px, c.w.z - pz) < CULL_R + CELL * .71; }
+}
+
+
+// ------------------------------------------------------------------ v64 : rues vivantes (affiches, deux-roues, taxis, glacier, chantier, montgolfière)
+// affiches F12 (format suisse 268,5 × 128 cm) : réclames parodiques du jeu et une votation, dessinées en code
+const POSTERS = [
+  { bg: ['#0f2a55', '#2d6fd6'], t: 'LEMAN-OS 7', s: 'Le téléphone des héros', fg: '#fff', mark: 'tel' },
+  { bg: ['#4a2614', '#9a5a2c'], t: 'Chocolat du Lavaux', s: 'Fondant comme le lac au soleil', fg: '#ffe7c2', mark: 'choc' },
+  { bg: ['#2a0f3d', '#8a2fb8'], t: 'Festival du Rivage', s: 'Montreux · ce soir 21 h', fg: '#ffd8ff', mark: 'note' },
+  { bg: ['#4d0a0a', '#c4202c'], t: 'HÉROS 3', s: 'Cinéma du Léman · dès mercredi', fg: '#fff', mark: 'star' },
+  { bg: ['#1d5a2a', '#e8b04a'], t: 'Pizza du Bourg', s: 'Livrée en super-vitesse', fg: '#fffbe6', mark: 'pizza' },
+  { bg: ['#f4f1e8', '#f4f1e8'], t: 'OUI', s: 'aux pistes cyclables · votation du 7 mars', fg: '#c4202c', mark: 'vote' },
+  { bg: ['#0a4a7a', '#7fc4e8'], t: 'Bateaux du Léman', s: 'Lausanne · Vevey · Montreux', fg: '#fff', mark: 'boat' },
+  { bg: ['#f1c21b', '#f7dc6f'], t: 'Raclette Kaito', s: 'Le fromage qui sauve la soirée', fg: '#2a1a08', mark: 'cheese' },
+];
+let posterTex = null;
+function posterAtlas() {
+  if (posterTex) return posterTex;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const d = c.getContext('2d'), PW = 512, PH = 244;
+  POSTERS.forEach((P, i) => { const x = (i % 2) * PW, y = ((i / 2) | 0) * 256 + 6, g = d.createLinearGradient(x, y, x + PW, y + PH);
+    g.addColorStop(0, P.bg[0]); g.addColorStop(1, P.bg[1]); d.fillStyle = g; d.fillRect(x, y, PW, PH);
+    d.save(); d.translate(x, y); d.fillStyle = P.fg; d.strokeStyle = P.fg; d.lineWidth = 6;
+    const m = P.mark;
+    if (m === 'tel') { d.globalAlpha = .9; d.fillStyle = '#0b0f18'; d.fillRect(392, 30, 86, 176); d.fillStyle = '#5fc8ff'; d.fillRect(400, 44, 70, 140); d.fillStyle = '#f2c94c'; d.beginPath(); d.moveTo(440, 60); d.lineTo(418, 118); d.lineTo(440, 112); d.lineTo(428, 168); d.lineTo(460, 100); d.lineTo(440, 106); d.closePath(); d.fill(); }
+    if (m === 'choc') { for (let k = 0; k < 6; k++) { d.fillStyle = k % 2 ? '#5a2e14' : '#6e3a1c'; d.fillRect(380 + (k % 3) * 40, 50 + ((k / 3) | 0) * 60, 36, 54); } d.fillStyle = '#d8c08a'; d.fillRect(372, 170, 128, 30); }
+    if (m === 'note') { d.font = '120px serif'; d.fillText('♪', 400, 170); d.font = '70px serif'; d.fillText('♫', 330, 120); }
+    if (m === 'star') { d.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 26 : 62, a = -Math.PI / 2 + k * Math.PI / 5; d.lineTo(430 + Math.cos(a) * r, 110 + Math.sin(a) * r); } d.closePath(); d.fillStyle = '#f2c94c'; d.fill(); }
+    if (m === 'pizza') { d.fillStyle = '#e8b04a'; d.beginPath(); d.arc(430, 120, 76, 0, 7); d.fill(); d.fillStyle = '#c4302c'; for (let k = 0; k < 7; k++) { d.beginPath(); d.arc(430 + Math.cos(k * .9) * 46, 120 + Math.sin(k * .9) * 46, 12, 0, 7); d.fill(); } }
+    if (m === 'vote') { d.fillStyle = '#c4202c'; d.fillRect(0, 0, PW, 26); d.fillRect(0, PH - 26, PW, 26); d.fillRect(392, 66, 96, 96); d.fillStyle = '#fff'; d.fillRect(428, 80, 24, 68); d.fillRect(406, 102, 68, 24); }
+    if (m === 'boat') { d.fillStyle = '#fff'; d.fillRect(340, 150, 150, 26); d.beginPath(); d.moveTo(330, 176); d.lineTo(500, 176); d.lineTo(480, 196); d.lineTo(350, 196); d.closePath(); d.fill(); d.fillStyle = '#e8e2d0'; d.fillRect(392, 112, 22, 40); d.fillRect(430, 112, 22, 40); }
+    if (m === 'cheese') { d.fillStyle = '#ffe28a'; d.beginPath(); d.moveTo(340, 190); d.lineTo(500, 190); d.lineTo(500, 110); d.closePath(); d.fill(); d.fillStyle = '#e8b84a'; for (const [a, b, r] of [[460, 170, 10], [480, 140, 7], [430, 178, 6]]) { d.beginPath(); d.arc(a, b, r, 0, 7); d.fill(); } }
+    d.fillStyle = P.fg; d.textBaseline = 'alphabetic';
+    const big = P.t.length > 12 ? 50 : 64; d.font = `900 ${big}px Arial,sans-serif`; let w = d.measureText(P.t).width; const sx = Math.min(1, 300 / w);
+    d.save(); d.translate(26, 110); d.scale(sx, 1); d.fillText(P.t, 0, 0); d.restore();
+    d.font = '600 24px Arial,sans-serif'; w = d.measureText(P.s).width; d.save(); d.translate(28, 160); d.scale(Math.min(1, 320 / w), 1); d.fillText(P.s, 0, 0); d.restore();
+    d.globalAlpha = .7; d.font = '600 14px Arial,sans-serif'; d.fillText('Loz’Angeles · affichage', 28, 224); d.restore(); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  posterTex = t; return t;
+}
+const POSTER_MAT = [];
+function billboards(parent, ctx, n, salt = 0) {
+  const { floor, clear, onRoad, roads } = ctx, tex = posterAtlas(), faces = [], frame = [], used = [];
+  const uvOf = i => ({ u0: (i % 2) * .5 + .003, u1: (i % 2) * .5 + .497, v0: 1 - (((i / 2) | 0) * 256 + 6 + 244) / 1024, v1: 1 - (((i / 2) | 0) * 256 + 6) / 1024 });
+  const plane = (uv, x, y, z, ang) => { const g = new THREE.PlaneGeometry(2.69, 1.28), a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, uv.u0 + a.getX(i) * (uv.u1 - uv.u0), uv.v0 + a.getY(i) * (uv.v1 - uv.v0)); g.rotateY(ang).translate(x, y, z); faces.push(g); };
+  let k = 0;
+  for (const r of roads) { if (k >= n) break; if (!(r.car ?? !/foot|path|step|pedestrian|cycle/.test(r.k || '')) || (r.w || 5) < 6.5 || r.bridge) continue;
+    for (let i = 1; i < r.p.length && k < n; i++) { const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i], L = Math.hypot(bx - ax, bz - az); if (L < 10 || hash(ax * .71 + bz * 1.3 + salt) > .3) continue;
+      const dx = (bx - ax) / L, dz = (bz - az) / L, nx = -dz, nz = dx, hw = (r.w || 5) / 2, cx = (ax + bx) / 2, cz = (az + bz) / 2;
+      if (used.some(u => Math.hypot(u[0] - cx, u[1] - cz) < 70)) continue;
+      for (const sd of [1, -1]) { let ok = null;
+        for (let o = hw + 1.6; o < hw + 4 && !ok; o += .4) { const x = cx + nx * sd * o, z = cz + nz * sd * o, pts = [-1.4, 0, 1.4].map(u => [x + dx * u, z + dz * u]);
+          if (pts.every(([px, pz]) => floor(px, pz) != null && !onRoad(px, pz) && clear(px, pz, .4))) ok = [x, z]; }
+        if (!ok) continue;
+        const [x, z] = ok, y = floor(x, z), ang = Math.atan2(-dz, dx), p0 = (k * 3 + salt) % POSTERS.length;
+        plane(uvOf(p0), x + nx * .06, y + 1.9, z + nz * .06, ang); plane(uvOf((p0 + 3) % POSTERS.length), x - nx * .06, y + 1.9, z - nz * .06, ang + Math.PI);
+        frame.push(new THREE.BoxGeometry(2.85, 1.44, .1).rotateY(ang).translate(x, y + 1.9, z));
+        for (const u of [-1.05, 1.05]) frame.push(new THREE.BoxGeometry(.1, 1.3, .1).rotateY(ang).translate(x + dx * u, y + .62, z + dz * u));
+        used.push([cx, cz]); k++; break; } } }
+  if (!faces.length) return 0;
+  const fm = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0, roughness: .4 }); POSTER_MAT.push(fm);
+  parent.add(new THREE.Mesh(mergeGeometries(faces), fm));
+  const fr = new THREE.Mesh(mergeGeometries(frame.map(g => g.toNonIndexed())), new THREE.MeshStandardMaterial({ color: 0x2e3b33, roughness: .5, metalness: .5 })); fr.castShadow = QKEY !== 'low'; parent.add(fr);
+  return k;
+}
+// cherche un terrain libre, plat, hors chaussée, d'au moins w × d autour d'un point
+function findLot(o) {
+  const { near, rmin = 0, rmax = 80, w, d, floor, clear, onRoad, flat = .9, faceTo, avoid = [], ok } = o; if (!near || !Number.isFinite(near[0])) return null;
+  const hw = w / 2, hd = d / 2;
+  for (let r = rmin; r <= rmax; r += 3) for (let t = (hash(near[0] + r) * 6.28); t < 6.28 + hash(near[0] + r) * 6.28; t += .45) { const x = near[0] + Math.cos(t) * r, z = near[1] + Math.sin(t) * r;
+    if (avoid.some(q => Math.hypot(q[0] - x, q[1] - z) < (q[2] || 20))) continue;
+    if (ok && !ok(x, z)) continue;
+    const f = faceTo && Math.hypot(faceTo[0] - x, faceTo[1] - z) > 3 ? faceTo : [x, z + 10], ry = Math.atan2(f[0] - x, f[1] - z), cs = Math.cos(ry), sn = Math.sin(ry);
+    const pts = []; for (let u = -hw; u <= hw + .01; u += Math.min(2, w / 2)) for (let v = -hd; v <= hd + .01; v += Math.min(2, d / 2)) pts.push([x + u * cs + v * sn, z - u * sn + v * cs]);
+    const ys = pts.map(([a, b]) => floor(a, b)); if (ys.some(y => y == null)) continue; if (Math.max(...ys) - Math.min(...ys) > flat) continue;
+    if (!pts.every(([a, b]) => !onRoad(a, b) && clear(a, b, .25))) continue;
+    return { x, z, y: Math.min(...ys), ry, cs, sn, corners: [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([u, v]) => [x + u * cs + v * sn, z - u * sn + v * cs]) }; }
+  return null;
+}
+const loc = (L, u, v) => [L.x + u * L.cs + v * L.sn, L.z - u * L.sn + v * L.cs];
+function put(list, file, x, y, z, a, s = 1) { (list[file] || (list[file] = [])).push({ x, y, z, a, s }); }
+// ctx : floor, clear, onRoad, roads, anchors [[x,z]], lake (point au bord du lac ou null), gare, solid(corners, y, h), salt
+function vivant(parent, ctx) {
+  const { floor, clear, onRoad, roads, anchors = [], lake, gare, racks = [], solid, salt = 0, avoid = [] } = ctx, L = {}, res = {};
+  // distance au bord de la chaussée carrossable la plus proche (taxis le long du trottoir, jamais sur la pelouse)
+  const RG = new Map(), RC = 6; for (const r of roads) { if (!(r.car ?? !/foot|path|step|pedestrian|cycle/.test(r.k || '')) || r.bridge || !r.p) continue; for (let i = 1; i < r.p.length; i++) { const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2)); for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, kk = Math.floor(x / RC) + ',' + Math.floor(z / RC); (RG.get(kk) || RG.set(kk, []).get(kk)).push([x, z, (r.w || 5) / 2]); } } }
+  const curb = (x, z) => { let bd = 99; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [a, b, h] of RG.get((Math.floor(x / RC) + i) + ',' + (Math.floor(z / RC) + j)) || []) bd = Math.min(bd, Math.hypot(a - x, b - z) - h); return bd; };
+  // vélos aux arceaux (2 ou 3 par arceau)
+  racks.forEach((r, i) => { const ux = Math.cos(r.a), uz = -Math.sin(r.a); for (const o of [-.85, .1, .9]) if (hash(r.x * 3.1 + o + i) < .7) put(L, hash(r.z + o) < .5 ? 'bicycle' : 'mountain-bike', r.x + ux * o, r.y, r.z + uz * o, r.a + (hash(o + r.x) - .5) * .12); });
+  // trottinettes en libre-service près des places
+  for (const q of anchors.slice(1, 3)) { const Lt = findLot({ near: q, rmin: 5, rmax: 30, w: 2.6, d: 1.2, floor, clear, onRoad, avoid }); if (!Lt) continue;
+    for (let k = 0; k < 3; k++) { const [x, z] = loc(Lt, (k - 1) * .75, 0); put(L, k === 1 ? 'kick-scooter' : 'e-scooter', x, floor(x, z) ?? Lt.y, z, Lt.ry + (k - 1) * .08); } }
+  // scooters et mobylettes garés le long des trottoirs
+  let ms = 0;
+  for (const r of roads) { if (ms >= 7) break; if (!(r.car ?? !/foot|path|step|pedestrian|cycle/.test(r.k || '')) || (r.w || 5) < 5 || r.bridge) continue;
+    for (let i = 1; i < r.p.length && ms < 7; i++) { const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i], Ls = Math.hypot(bx - ax, bz - az); if (Ls < 6 || hash(ax * 2.9 + bz * .3 + salt) > .18) continue;
+      const dx = (bx - ax) / Ls, dz = (bz - az) / Ls, nx = -dz, nz = dx, hw = (r.w || 5) / 2, sd = hash(ax + bz) < .5 ? 1 : -1, x = (ax + bx) / 2 + nx * sd * (hw + 1.1), z = (az + bz) / 2 + nz * sd * (hw + 1.1);
+      if (floor(x, z) == null || onRoad(x, z) || !clear(x, z, .6) || avoid.some(q => Math.hypot(q[0] - x, q[1] - z) < 10)) continue;
+      put(L, ['moped', 'scooter', 'scooter'][ms % 3], x, floor(x, z), z, Math.atan2(nx * sd, nz * sd) + (hash(x) - .5) * .3); ms++; } }
+  // camion de glaces au bord du lac (ou sur une place)
+  { const Lt = findLot({ near: lake || anchors[1] || anchors[0], rmin: 4, rmax: 60, w: 3.2, d: 6.4, floor, clear, onRoad, flat: .5, avoid });
+    if (Lt) { put(L, 'ice-cream-truck', Lt.x, Lt.y, Lt.z, Lt.ry); solid?.(Lt.corners, Lt.y, 4.2); res.glacier = [Math.round(Lt.x), Math.round(Lt.z)]; } }
+  // petit chantier clôturé : pelleteuse, toupie à béton, gravier, barrières
+  { const Lt = findLot({ near: gare || anchors[0], rmin: 30, rmax: 260, w: 15, d: 11, floor, clear, onRoad, flat: 1.1, avoid });
+    if (Lt) { put(L, 'excavator', ...(([x, z]) => [x, Lt.y, z])(loc(Lt, -3, -.5)), Lt.ry + .6); put(L, 'cement-mixer', ...(([x, z]) => [x, Lt.y, z])(loc(Lt, 3.6, 0)), Lt.ry - .2);
+      const gr = new THREE.Mesh(new THREE.BoxGeometry(14.6, .08, 10.6), new THREE.MeshStandardMaterial({ color: 0x8c7d68, roughness: 1 })); gr.position.set(Lt.x, Lt.y + .02, Lt.z); gr.rotation.y = Lt.ry; gr.receiveShadow = true; parent.add(gr);
+      for (const [u0, v0, u1, v1] of [[-7.3, -5.3, 7.3, -5.3], [-7.3, 5.3, 7.3, 5.3], [-7.3, -5.3, -7.3, 5.3], [7.3, -5.3, 7.3, 5.3]]) { const len = Math.hypot(u1 - u0, v1 - v0), n = Math.round(len / 2.05), along = Math.atan2(u1 - u0, v1 - v0);
+        for (let k = 0; k < n; k++) { if (v0 === v1 && v0 > 0 && k === ((n / 2) | 0)) continue; const t = (k + .5) / n, [x, z] = loc(Lt, u0 + (u1 - u0) * t, v0 + (v1 - v0) * t); put(L, 'road-barrier', x, floor(x, z) ?? Lt.y, z, Lt.ry + along + Math.PI / 2); } }
+      solid?.(Lt.corners, Lt.y, 3.8); res.chantier = [Math.round(Lt.x), Math.round(Lt.z)]; } }
+  for (const f in L) instanced(f, L[f], parent, /taxi|ice|excav|cement/.test(f)).catch(() => {});
+  res.n = Object.fromEntries(Object.entries(L).map(([k, v]) => [k, v.length]));
+  return res;
+}
+// taxis dans les places de stationnement peintes les plus proches de la gare (jamais sur une pelouse)
+export function g3Taxis(parent, bays, gare, floor, tag, rmax = 260) {
+  if (!bays || !bays.length || !gare) return null;
+  const pick = bays.filter(b => b.center && b.box).map(b => ({ b, d: Math.hypot(b.center[0] - gare[0], b.center[1] - gare[1]) })).filter(o => o.d < rmax).sort((p, q) => p.d - q.d).filter((o, i, A) => i === 0 || Math.hypot(o.b.center[0] - A[0].b.center[0], o.b.center[1] - A[0].b.center[1]) < 25).slice(0, 2);
+  if (!pick.length) return null; const list = [];
+  for (const { b } of pick) { const [p0, p1] = b.box, a = Math.atan2(p1[0] - p0[0], p1[1] - p0[1]), y = floor(b.center[0], b.center[1]); if (y == null || !Number.isFinite(y)) continue; list.push({ x: b.center[0], y, z: b.center[1], a }); b.g3taxi = true; }
+  instanced('taxi', list, parent, true).catch(() => {});
+  const r = list.map(o => [Math.round(o.x), Math.round(o.z)]); if (tag) (G3.cities[tag] || (G3.cities[tag] = {})).taxis = r; else G3.lausanneTaxis = r; return r;
+}
+// montgolfière qui flotte lentement (un seul modèle, animé dans g3Tick)
+function balloon(parent, x, y, z, ph = 0) {
+  loadG3('hot-air-balloon').then(root => { const m = root.clone(true); m.position.set(x, y, z); m.scale.setScalar(1.15); parent.add(m); G3.anim.push({ m, x, y, z, ph }); }).catch(() => {});
 }
 
 // ------------------------------------------------------------------ géométrie des emprises
@@ -173,7 +313,7 @@ function streetKit(parent, ctx, sig) {
       for (const [px, pz] of pos) rack.push({ x: px, y: floor(px, pz), z: pz, a }); done = true; } }
   instanced('road-barrier', bar, parent).catch(() => {});
   instanced('bike-rack', rack, parent).catch(() => {});
-  return { barriers: bar.length, racks: rack.length };
+  return { barriers: bar.length, racks: rack.length, rackList: rack };
 }
 
 const NICE = { gare: 'Gare', place_gare: 'Gare CFF', debarcadere: 'Débarcadère', marche: 'Place du Marché', grand_place: 'Grand-Place', quai: 'Quais', quais: 'Quais', st_martin: 'Saint-Martin', hotel_de_ville: 'Hôtel de Ville', college: 'Collège', ecole: 'École', eglise: 'Église', eglise_st_vincent: 'Saint-Vincent', chatelard: 'Le Châtelard', port: 'Port', chillon: 'Château de Chillon', vignes: 'Vignes', petit_chene: 'Petit-Chêne', m2_gare: 'Métro m2', cimetiere: 'Cimetière', grand_rue: 'Grand-Rue', rue_du_marche: 'Rue du Marché' };
@@ -194,10 +334,17 @@ export function g3CityExtras(sc, D, ctx) {
     const onRoad = (x, z) => sig.onRoad(x, z) || (onRoadCity ? onRoadCity(x, z) : false);
     const anchors = [L.gare || L.place_gare, L.debarcadere, L.marche || L.grand_place, L.port].filter(q => Array.isArray(q) && Number.isFinite(q[0]));
     res.kit = streetKit(g, { floor, clear, onRoad, roads: D.roads || [], anchors, solidsPush: (x, z, y, r = .55) => solids.push({ x, z, r, y0: y - 1, top: y + 1.1 }) }, sig);
+    const solid = (corners, y, h) => solids.push({ poly: corners, bb: [Math.min(...corners.map(q => q[0])), Math.max(...corners.map(q => q[0])), Math.min(...corners.map(q => q[1])), Math.max(...corners.map(q => q[1]))], y0: y - .3, top: y + h, g3: 'vivant' });
+    const lake = [L.debarcadere, L.quai, L.port, ...(Array.isArray(L.quais) && Array.isArray(L.quais[0]) ? L.quais : [])].find(q => Array.isArray(q) && Number.isFinite(q[0])) || null;
+    const avoidF = (sc.id === 'villeneuve' ? ['carroz13', 'arvel18', 'tours_bleues'] : []).map(k => L[k]).filter(q => Array.isArray(q) && Number.isFinite(q[0])).map(q => [q[0], q[1], 90]);
+    res.pubs = billboards(g, { floor, clear, onRoad, roads: D.roads || [] }, sc.id === 'cff' ? 3 : 6, sc.id.length);
+    res.vivant = vivant(g, { floor, clear, onRoad, roads: D.roads || [], anchors, lake, gare: L.gare || L.place_gare, racks: res.kit.rackList, solid, salt: sc.id.length, avoid: avoidF });
+    delete res.kit.rackList;
+    if (sc.id === 'vevey' && lake) balloon(g, lake[0] + 60, Y + 70, lake[1] + 140, 1.3);
     // Montreux : grande scène de concert sur les quais (près du marché couvert), face à la place
     if (sc.id === 'montreux') res.scene = special(g, solids, { file: 'concert-stage', near: L.marche || L.quais?.[0], s: 1.8, w: 7.2, d: 5.75, h: 4.3, floor, clear, onRoad, faceTo: L.marche, rmin: 14, rmax: 70 });
     // Villeneuve : capite (cabane) dans les vignes, loin des maisons de la famille
-    if (sc.id === 'villeneuve' && Array.isArray(L.vignes)) res.cabane = special(g, solids, { file: 'mountain-hut', near: L.vignes, s: 1, w: 13.8, d: 12.2, h: 7.1, floor, clear, onRoad, faceTo: L.gare, rmin: 0, rmax: 80, flat: 1.4, avoid: ['carroz13', 'arvel18', 'tours_bleues'].map(k => L[k]).filter(q => Array.isArray(q) && Number.isFinite(q[0])) });
+    if (sc.id === 'villeneuve' && Array.isArray(L.vignes)) res.cabane = special(g, solids, { file: 'mountain-hut', near: L.vignes, s: .75, w: 13.8, d: 12.2, h: 7.1, floor, clear, onRoad, faceTo: L.gare, rmin: 0, rmax: 170, flat: 2.4, avoid: ['carroz13', 'arvel18', 'tours_bleues'].map(k => L[k]).filter(q => Array.isArray(q) && Number.isFinite(q[0])) });
   } catch (e) { console.warn('grab3d ville', sc.id, e); res.err = String(e); }
   G3.cities[sc.id] = Object.assign(G3.cities[sc.id] || {}, res);
   return res;
@@ -275,7 +422,15 @@ export function initGrab3DLausanne(API) {
     const roads = W.roads.filter(r => Math.abs(r.p[0][0]) < W.play + 60 && Math.abs(r.p[0][1]) < W.play + 60);
     const sig = buildSignalisationCH(THREE, scene, { roads, floor, clear, merge: mergeGeometries, landmarks: LAUSANNE_LM, center: [0, 60], radius: 330, avoid, max: { rues: 30, dir: 6, rando: 4, impasse: 3, pieton: 5, cedez: 6, zone30: 3 }, bounds: [-W.play - 40, W.play + 40, -W.play - 40, W.play + 40] });
     G3.lausanneSig = sig.stats; G3.lausannePosts = sig.placed; G3.lausanneDead = sig.deadEnds;
-    G3.lausanneKit = streetKit(scene, { floor, clear, onRoad: sig.onRoad, roads, anchors: [LAUSANNE_LM['Flon'], LAUSANNE_LM['Saint-François'], LAUSANNE_LM['Riponne'], [-150, 330]] }, sig);
+    const anchors = [LAUSANNE_LM['Flon'], LAUSANNE_LM['Saint-François'], LAUSANNE_LM['Riponne'], [-150, 330]];
+    G3.lausanneKit = streetKit(scene, { floor, clear, onRoad: sig.onRoad, roads, anchors }, sig);
+    G3.lausannePubs = billboards(scene, { floor, clear, onRoad: sig.onRoad, roads }, QKEY === 'low' ? 5 : 9, 0);
+    const solid = (corners, y, h) => addFoot([{ p: corners, y, top: y + h, g3: 'vivant' }]);
+    const avoidV = keep.map(([a, b, R]) => [a, b, Math.min(R, 18)]);
+    G3.lausanneVivant = vivant(scene, { floor, clear: (x, z, d) => clear(x, z, d) && !(parkAt && parkAt(x, z)), onRoad: sig.onRoad, roads, anchors, lake: null, gare: [-150, 330], racks: G3.lausanneKit.rackList, solid, salt: 0, avoid: avoidV });
+    delete G3.lausanneKit.rackList;
+    g3Taxis(scene, W.streetBays, [-150, 330], floor, null, 450);
+    balloon(scene, 40, terrainH(40, -120) + 150, -120, 0);
   } catch (e) { console.warn('signalisation suisse Lausanne', e); G3.errors.push('sig: ' + e.message); }
   G3.stats = { placed: list.length, rej, ms: Math.round(performance.now() - t0) };
   const pending = new Set(list);
@@ -289,6 +444,9 @@ export function initGrab3DLausanne(API) {
 let lastN = -1;
 export function g3Tick(px, pz) {
   try { G3.tick && G3.tick(px, pz); } catch (e) {}
+  try { cullTick(px, pz); } catch (e) {}
+  if (G3.anim.length) { const t = performance.now() / 1000; for (const a of G3.anim) { if (!a.m.parent || !a.m.parent.visible) continue; a.m.position.set(a.x + Math.sin(t * .03 + a.ph) * 40, a.y + Math.sin(t * .23 + a.ph) * 4, a.z + Math.cos(t * .021 + a.ph) * 30); a.m.rotation.y = t * .02; } }
   const n = WORLD.night.value > .55 ? 1 : 0; if (n === lastN) return; lastN = n;
   for (const m of G3.glass) m.emissiveIntensity = n ? .55 : 0;
+  for (const m of POSTER_MAT) m.emissiveIntensity = n ? .55 : 0;
 }

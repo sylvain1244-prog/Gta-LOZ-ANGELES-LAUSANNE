@@ -18,7 +18,7 @@ import {veveyGareAreas,installVeveyGare,attachVeveyGare,veveyGareTick,detailedVe
 import {regionalSurface,applyRegionalSurface,districtHeight} from './quarter-surfaces.js';
 import {CFF_STAIRS,districtAreas,installPetitChene,petitCheneTick} from './petit-chene-quarter.js';
 import {installToledoHall} from './toledo-hall.js';
-import {planG3Replace,addG3Replaced,g3CityExtras} from './grab3d-ville.js';
+import {planG3Replace,addG3Replaced,g3CityExtras,g3Taxis} from './grab3d-ville.js';
 import { planRoadSignals, renderRoadSignals, tickRoadSignals } from './road-signals.js';
 import {installPark} from './community-parks.js';
 import {attachRivieraShops} from './shops-riviera.js';
@@ -428,7 +428,7 @@ function buildCity(sc, D) {
     const clear=(x,z,d)=>[[0,0],[-d,0],[d,0],[0,-d],[0,d]].every(([a,b])=>free(x+a,z+b))
        && !solids.some(o=>!o.poly&&(o.r?Math.hypot(o.x-x,o.z-z)<o.r+d:Math.abs(o.x-x)<o.hw+d&&Math.abs(o.z-z)<o.hd+d));
     const anchors=[L.place_gare||L.gare,L.petit_chene||L.marche||L.grand_rue,L.debarcadere||L.port,L.ecole||L.hotel_de_ville,...(sc.petitChene?.places.filter(d=>d.kind!=='park').map(d=>[d.x,d.z])||[])].filter(p=>Array.isArray(p)&&Number.isFinite(p[0]));
-    const plan=planRoadSignals(D.roads||[],{anchors,floor:surface,clear,lights:3,plain:5});
+    const plan=planRoadSignals(D.roads||[],{anchors,floor:surface,clear,lights:4,plain:6});
     sc.signals=renderRoadSignals(THREE,g,plan,{floor:surface,clear,mark:true,merge:mergeGeometries});
   } catch(e){console.warn('signalisation',sc.id,e);}
   if(['vevey','montreux','villeneuve','cff'].includes(sc.id)) try { sc.g3=g3CityExtras(sc,D,{g,Y,hz,hAt,free,onRoad,solids}); } catch(e){console.warn('grab3d ville',sc.id,e);} // v64 : panneaux suisses, barrières, arceaux, scène, capite
@@ -440,6 +440,7 @@ function buildCity(sc, D) {
     sc.streetBays=planVeveyBays(D,{floor:grade,clear,blocked:blockers,id:sc.id});
     baseSurface.paintAreas(sc.streetBays.map(b=>({kind:'parking',p:b.box})));
     drawVeveyBays(THREE,g,sc.streetBays,(x,z)=>Y+hz(x,z),sc.name||sc.id);
+    try{g3Taxis(g,sc.streetBays,L.gare||L.place_gare,(x,z)=>Y+hz(x,z),sc.id);}catch(e){console.warn('taxis',e);} // v64
     sc.streetPavingMeters=Math.round(paving.pavingLength);
     if(sc.id==='vevey'){sc.veveyBays=sc.streetBays;sc.veveyPavingMeters=sc.streetPavingMeters;}
     const busy=[...sc.streetBays.map(a=>[...a.center,3.7]),...blockers.map(o=>[...o.p,o.r]),...(sc.trainPts||[]).map(o=>[o[0],o[1],o[2]+2]),...(sc.petitChene?.places||[]).map(p=>[p.x,p.z,7]),...((sc.riv?.givers||[]).map(p=>[p.x,p.z,4]))];

@@ -878,7 +878,7 @@ export function buildWorld(progress) {
   try {
     const floor=(x,z)=>groundAt(x,z,terrainH(x,z)+.5);
     const clear=(x,z,d)=>[[0,0],[-d,0],[d,0],[0,-d],[0,d]].every(([a,b])=>!solidAt(x+a,z+b,floor(x+a,z+b)+.8));
-    const limits={floor,clear,lights:6,plain:9,anchors:[[-120,90],[0,30],[106,-70],[-90,-114],[90,190],[-220,140]]};
+    const limits={floor,clear,lights:8,plain:11,anchors:[[-120,90],[0,30],[106,-70],[-90,-114],[90,190],[-220,140]]};
     W.signals=renderRoadSignals(THREE,scene,planRoadSignals(W.roads,limits),{floor,clear,merge:mergeGeometries});
     const local=W.roads.filter(r=>!r.bridge).map(r=>({...r,k:!r.car||r.k===8||COBBLE_STREETS.has(r.n)||/^(Place de l.Europe|Place de la Palud|Rue de Bourg)$/.test(r.n||'')?'footway':r.w>=8?'secondary':'residential'}));
     const keep=[...W.signals.plan.map(t=>({p:[t.x,t.z],r:6})),...(W.cleanCourts||[]).map(t=>({p:[t.x,t.z],r:6}))];

@@ -91,7 +91,7 @@ function buildLot(q,sc){
 export function streetParkingBays(bays, exclude){
   const selected=[];
   for(const b of bays||[]){
-    if(!b.edge||b.grade>.48||!/^(residential|tertiary|living_street|service)$/.test(b.edge.r?.k||''))continue;
+    if(b.g3taxi||!b.edge||b.grade>.48||!/^(residential|tertiary|living_street|service)$/.test(b.edge.r?.k||''))continue;
     const [x,z]=b.center;
     if(exclude.some(l=>Math.hypot(x-l.x,z-l.z)<22)||selected.some(l=>Math.hypot(x-l.x,z-l.z)<16))continue;
     const {u,v}=b.edge;

@@ -69,7 +69,7 @@ export function buildSignalisationCH(THREE, parent, opts) {
   // bord des données : une rue coupée par la limite de la carte n'est pas une impasse
   let ex0 = 1e9, ex1 = -1e9, ez0 = 1e9, ez1 = -1e9; for (const r of ALL) for (const [x, z] of r.p) { ex0 = Math.min(ex0, x); ex1 = Math.max(ex1, x); ez0 = Math.min(ez0, z); ez1 = Math.max(ez1, z); }
   if (opts.bounds) [ex0, ex1, ez0, ez1] = opts.bounds;
-  const nearEdge = (x, z) => x < ex0 + 35 || x > ex1 - 35 || z < ez0 + 35 || z > ez1 - 35;
+  const nearEdge = (x, z) => x < ex0 + 60 || x > ex1 - 60 || z < ez0 + 60 || z > ez1 - 60;
   // grille des chaussées (pour ne jamais poser un mât sur la route) et des points de rue
   const CS = 3, grid = new Map(), road = new Set(), k2 = (x, z) => Math.floor(x / CS) + ',' + Math.floor(z / CS);
   const GR = [...R, ...ALL.filter(r => r.bridge)];
@@ -171,6 +171,9 @@ export function buildSignalisationCH(THREE, parent, opts) {
     const len = r.p.reduce((a, q, i) => i ? a + Math.hypot(q[0] - r.p[i - 1][0], q[1] - r.p[i - 1][1]) : 0, 0); if (len < 30 || len > 260) continue;
     const e0 = endInfo(r, 0), e1 = endInfo(r, 1), c0 = connected(r, e0), c1 = connected(r, e1); if (c0 === c1) continue;
     const ent = c0 ? e0 : e1, dead = c0 ? e1 : e0; if (nearEdge(dead.x, dead.z)) continue;
+    // vraie impasse seulement : aucune autre voie à moins de 12 m du bout, et pas de chaussée au-delà
+    if (near(dead.x, dead.z, 12, o => o[2] !== ri.get(r)).length) continue;
+    if (onRoad(dead.x - dead.dx * 4, dead.z - dead.dz * 4) || onRoad(dead.x - dead.dx * 8, dead.z - dead.dz * 8)) continue;
     const p = spotNear(ent.x + ent.dx * 6, ent.z + ent.dz * 6, (r.w || 5) / 2, ent.dx, ent.dz, 1); if (!p) continue;
     pole(p, 2.45); picto('impasse', p, p.y + 2.1, -ent.dx, -ent.dz);
     deadEnds.push({ x: dead.x, z: dead.z, dx: -dead.dx, dz: -dead.dz, w: r.w || 5, n: r.n }); stats.impasse++; }
