@@ -79,12 +79,13 @@ export function flonTerrainMaterial42(mat,tex){
  m.onBeforeCompile=sh=>{
   prev.call(m,sh);
   sh.uniforms.lzFlonSheet={value:tex.map};
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 lzFlonXZ;').replace('#include <begin_vertex>','#include <begin_vertex>\nlzFlonXZ=position.xz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 lzFlonXZ;uniform sampler2D lzFlonSheet;\n'+LEMAN_MATERIAL45)
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 lzFlonXZ;varying float lzFlonY;').replace('#include <begin_vertex>','#include <begin_vertex>\nlzFlonXZ=position.xz;lzFlonY=position.y;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 lzFlonXZ;varying float lzFlonY;uniform sampler2D lzFlonSheet;\n'+LEMAN_MATERIAL45)
     .replace('#include <color_fragment>',`#include <color_fragment>
     {
       vec2 f42=(lzFlonXZ-vec2(-344.,-47.))/vec2(296.,264.);
-      if (f42.x>=0.&&f42.x<=1.&&f42.y>=0.&&f42.y<=1.) {
+      vec3 p42=vec3(lzFlonXZ.x,lzFlonY,lzFlonXZ.y); float up42=abs(normalize(cross(dFdx(p42),dFdy(p42))).y); // v67 : talus raides = molasse, plus de « dunes » dallées
+      if (up42>.8&&f42.x>=0.&&f42.x<=1.&&f42.y>=0.&&f42.y<=1.) {
         vec3 fc=texture2D(lzFlonSheet,vec2(f42.x,1.-f42.y)).rgb;
         float fd=1.-smoothstep(.06,.42,max(length(dFdx(lzFlonXZ)),length(dFdy(lzFlonXZ))));
         vec2 fs=lzFlonXZ/vec2(.87,.57);

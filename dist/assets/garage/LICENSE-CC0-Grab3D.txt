@@ -1,0 +1,76 @@
+Grab3D: free 3D models (https://grab3d.com)
+
+LICENSE: CC0 1.0 Universal (Public Domain Dedication)
+All models in this archive are dedicated to the public domain. You may copy, modify,
+distribute and use them, even for commercial purposes, without asking permission
+and without attribution.
+Legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+Downloaded: 2026-12-13
+Included files:
+- V8 Engine: v8-engine/v8-engine.glb  (https://grab3d.com/models/vehicles/v8-engine/)
+- Air Filter Box: air-filter/air-filter.glb  (https://grab3d.com/models/vehicles/air-filter/)
+- Alloy Wheel: alloy-wheel/alloy-wheel.glb  (https://grab3d.com/models/vehicles/alloy-wheel/)
+- Alternator: alternator/alternator.glb  (https://grab3d.com/models/vehicles/alternator/)
+- Brake Disc: brake-disc/brake-disc.glb  (https://grab3d.com/models/vehicles/brake-disc/)
+- Car Battery: car-battery/car-battery.glb  (https://grab3d.com/models/vehicles/car-battery/)
+- Car Engine: car-engine/car-engine.glb  (https://grab3d.com/models/vehicles/car-engine/)
+- Car Headlight: headlight/headlight.glb  (https://grab3d.com/models/vehicles/headlight/)
+- Car Radiator: car-radiator/car-radiator.glb  (https://grab3d.com/models/vehicles/car-radiator/)
+- Car Side Mirror: side-mirror/side-mirror.glb  (https://grab3d.com/models/vehicles/side-mirror/)
+- Car Tail Light: tail-light/tail-light.glb  (https://grab3d.com/models/vehicles/tail-light/)
+- Car Tire: car-tire/car-tire.glb  (https://grab3d.com/models/vehicles/car-tire/)
+- Crankshaft: crankshaft/crankshaft.glb  (https://grab3d.com/models/vehicles/crankshaft/)
+- Electric Motor: electric-motor/electric-motor.glb  (https://grab3d.com/models/vehicles/electric-motor/)
+- Engine Hoist: engine-hoist/engine-hoist.glb  (https://grab3d.com/models/tools/engine-hoist/)
+- Engine Piston: piston/piston.glb  (https://grab3d.com/models/vehicles/piston/)
+- Exhaust Muffler: exhaust-muffler/exhaust-muffler.glb  (https://grab3d.com/models/vehicles/exhaust-muffler/)
+- Floor Jack: car-jack/car-jack.glb  (https://grab3d.com/models/tools/car-jack/)
+- Gas Pump: gas-pump/gas-pump.glb  (https://grab3d.com/models/city/gas-pump/)
+- Jerry Can: jerry-can/jerry-can.glb  (https://grab3d.com/models/props/jerry-can/)
+- Manual Gearbox: gearbox/gearbox.glb  (https://grab3d.com/models/vehicles/gearbox/)
+- Mechanic Creeper: mechanic-creeper/mechanic-creeper.glb  (https://grab3d.com/models/tools/mechanic-creeper/)
+- Oil Can: oil-can/oil-can.glb  (https://grab3d.com/models/tools/oil-can/)
+- Oil Filter: oil-filter/oil-filter.glb  (https://grab3d.com/models/vehicles/oil-filter/)
+- Shock Absorber: shock-absorber/shock-absorber.glb  (https://grab3d.com/models/vehicles/shock-absorber/)
+- Spark Plug: spark-plug/spark-plug.glb  (https://grab3d.com/models/vehicles/spark-plug/)
+- Tire Changer: tire-changer/tire-changer.glb  (https://grab3d.com/models/tools/tire-changer/)
+- Tire Stack: tire-stack/tire-stack.glb  (https://grab3d.com/models/vehicles/tire-stack/)
+- Turbocharger: turbocharger/turbocharger.glb  (https://grab3d.com/models/vehicles/turbocharger/)
+- Two-Post Car Lift: car-lift/car-lift.glb  (https://grab3d.com/models/tools/car-lift/)
+
+ORIGIN / AI DISCLOSURE
+Procedural (built with Blender scripts, no AI model produced the geometry or textures directly).
+The generator scripts were written with the help of an AI coding assistant:
+- V8 Engine (v8-engine)
+- Air Filter Box (air-filter)
+- Alloy Wheel (alloy-wheel)
+- Alternator (alternator)
+- Brake Disc (brake-disc)
+- Car Battery (car-battery)
+- Car Engine (car-engine)
+- Car Headlight (headlight)
+- Car Radiator (car-radiator)
+- Car Side Mirror (side-mirror)
+- Car Tail Light (tail-light)
+- Car Tire (car-tire)
+- Crankshaft (crankshaft)
+- Electric Motor (electric-motor)
+- Engine Hoist (engine-hoist)
+- Engine Piston (piston)
+- Exhaust Muffler (exhaust-muffler)
+- Floor Jack (car-jack)
+- Gas Pump (gas-pump)
+- Jerry Can (jerry-can)
+- Manual Gearbox (gearbox)
+- Mechanic Creeper (mechanic-creeper)
+- Oil Can (oil-can)
+- Oil Filter (oil-filter)
+- Shock Absorber (shock-absorber)
+- Spark Plug (spark-plug)
+- Tire Changer (tire-changer)
+- Tire Stack (tire-stack)
+- Turbocharger (turbocharger)
+- Two-Post Car Lift (car-lift)
+
+Details per model: https://grab3d.com/dl/<slug>/LICENSE.txt and https://grab3d.com/dl/<slug>/manifest.json

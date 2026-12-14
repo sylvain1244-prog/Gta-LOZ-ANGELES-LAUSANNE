@@ -12,3 +12,5 @@ Built procedurally with Blender scripts. The scripts were written with the help 
 generative AI model produced the geometry or textures directly.
 If your platform asks whether AI was used in the creation process, note that the generator scripts were
 written with an AI coding assistant.
+
+v67 (14 déc.) : assets/tex/asphalt_diff/nor/rough.jpg = asphalte du modèle « road-segment-straight » (recadré, raccordable, 1024 px). kit-route.glb.b64.txt = guard-rail, highway-guardrail, direction-arrow, curb-ramp-segment, jersey-barrier (allégés). regards.jpg = vues de dessus de manhole-cover et storm-drain. Tous CC0, grab3d.com.

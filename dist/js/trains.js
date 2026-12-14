@@ -27,12 +27,14 @@ import {ensureJeweler} from './bijoux.js';
 import {segmentKeys} from './road-audit.js';
 import {makeCityWalk,markCityWalk} from './walk-network.js';
 import {buildStairFinishes} from './street-finish.js';
+import {gradeRoads,buildRoadDecks,rivieraRoads,bumpAudit,flattenAreas} from './routes-planes.js';
+import {planRoadKit,buildRoadKit} from './routes-kit.js';
 // v29 « Trains de la Riviera » : la gare de Lausanne (quais, marquises, train régional, tableau des départs),
 // un trajet le long du Léman et des mini-villes construites depuis des données réelles
 // (OpenStreetMap, swisstopo, registre des bâtiments GWR) : Montreux et Villeneuve.
 // Chaque lieu est une scène « flottante » au-dessus de la carte (même principe que LA 2100) :
 // sols via W.floats, collisions via W.xSolids (polygones des bâtiments réels).
-import { THREE, scene, clamp } from './core.js';
+import { THREE, scene, clamp, Q } from './core.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { W, groundAt, solidAt, terrainH } from './world.js';
 import { smoothGrid, footprintFrozen } from './terrain-lisse.js';
@@ -198,6 +200,17 @@ function buildCity(sc, D) {
       anchors:COURT_ANCHORS.cff,blocked:[[-169,426,9],[-138,437,8],[-139,453,7]],bounds:[-189,-105,395,454],id:'cff'});
     if(sc.cleanCourts.length)sc.courtDecor=buildPocketUrbanism(THREE,g,'cff',{plan:sc.cleanCourts,floor:(x,z)=>Y+hz(x,z)});
   }
+  // v67 : profils en long lissés, relief aplani sous les chaussées et trottoirs (routes-planes.js)
+  try{
+    const fzR=footprintFrozen(G,D.buildings||[]),list=rivieraRoads(originalRoads);
+    const before=bumpAudit(list,hz);
+    // places, parvis et parkings plans (devant Chez nous : le parvis du Petit-Chêne et les parkings du quartier)
+    const flatAreas=[...(sc.quartier?districtAreas(GARE_AXIS).filter(a=>/court|parking/.test(a.kind)):[]),
+      ...(D.parkings||[]).filter(k=>k.p?.length>2),...(D.areas||[]).filter(a=>/parking|school|marketplace|square/.test(a.kind||'')&&a.p?.length>2)];
+    sc.flatAreas=flattenAreas(G,flatAreas,{frozen:(i,j)=>fzR(i,j)});
+    sc.flatRoads=gradeRoads(G,list,{height:hAt,frozenCore:0,frozen:(i,j)=>fzR(i,j),skip:(x,z)=>!(hAt(x,z)>1.05)});
+    if(sc.flatRoads)sc.flatRoads.audit={before,after:bumpAudit(list,hz)};
+  }catch(e){console.warn('routes planes',sc.id,e);sc.flatRoads=null;}
   const stairsInput=originalRoads.filter(r=>/^foot|^path|^pedestrian|^steps/.test(r.k||''));
   if(sc.quartier)stairsInput.push(...CFF_STAIRS);
   const flights=buildStairFinishes(stairsInput,(x,z)=>Y+hz(x,z),g);
@@ -267,6 +280,11 @@ function buildCity(sc, D) {
     }
     if(rails.length)g.add(new THREE.Mesh(mergeGeometries(rails),new THREE.MeshStandardMaterial({color:0x5a4a3a,roughness:1,polygonOffset:true,polygonOffsetFactor:-4})));
   }
+  // v67 : vraie chaussée (asphalte, bordures, trottoirs, ligne centrale) au-dessus du relief aplani
+  if(sc.flatRoads){try{sc.roadDecks=buildRoadDecks(THREE,g,sc.flatRoads,{Y,lift:.05,name:sc.id,mats:{asphalt:MAT.asphalt,trottoir:MAT.trottoir,path:MAT.cobble}});}catch(e){console.warn('chaussée',sc.id,e);}}
+  if(sc.roadDecks){try{const FR=sc.flatRoads,surf=(x,z)=>{const r=FR.roadAt(x,z);return r==null?null:Y+r+.05;};
+    sc.roadKit=planRoadKit({roads:FR.roads.map(r=>({p:r.road.p,w:r.road.w,drive:r.road.drive,motorway:/motorway/.test(r.road.src?.k||'')})),surf,ground:(x,z)=>Y+hz(x,z),low:Q().pr<1});
+    buildRoadKit(g,sc.roadKit,sc.id);}catch(e){console.warn('kit route',sc.id,e);}}
   // zones : cimetière (pelouse et tombes), parcs, quais et débarcadère en bois
   const piers = [];
   { const grass = [], deck = [], graves = [];
@@ -352,7 +370,7 @@ function buildCity(sc, D) {
   // départ : devant la gare, sur un point libre
   const g0 = L.gare || [0, 0]; let sp = { x: g0[0], z: g0[1] + 6 };
   for (let r = 4; r < 40; r += 3) { let ok = null; for (let a = 0; a < 6.28 && !ok; a += .5) { const x = g0[0] + Math.cos(a) * r, z = g0[1] + Math.sin(a) * r; if (hAt(x, z) !== null && !solids.some(s => x > s.bb[0] - 1 && x < s.bb[1] + 1 && z > s.bb[2] - 1 && z < s.bb[3] + 1 && inPoly(s.poly, x, z))) ok = { x, z }; } if (ok) { sp = ok; break; } }
-  const floor = (x, z) => { if (sc.extraFloor) { const ef = sc.extraFloor(x, z); if (ef != null) return ef; } for (const pr of piers) if (x > pr.bb[0] && x < pr.bb[1] && z > pr.bb[2] && z < pr.bb[3] && inPoly(pr.p, x, z)) return pr.floor?.(x,z) ?? Y + Math.max(.9, hz(x, z) + .1); const h = hAt(x, z), tread=flights.at(x,z); return h === null ? (Math.abs(x - g0[0]) < 2500 && Math.abs(z - g0[1]) < 2500 ? Y - .6 : null) : Math.max(tread??-Infinity,Y + Math.max(-.6, h)); };
+  const floor = (x, z) => { if (sc.extraFloor) { const ef = sc.extraFloor(x, z); if (ef != null) return ef; } for (const pr of piers) if (x > pr.bb[0] && x < pr.bb[1] && z > pr.bb[2] && z < pr.bb[3] && inPoly(pr.p, x, z)) return pr.floor?.(x,z) ?? Y + Math.max(.9, hz(x, z) + .1); const h = hAt(x, z), tread=flights.at(x,z); if(h===null) return (Math.abs(x - g0[0]) < 2500 && Math.abs(z - g0[1]) < 2500 ? Y - .6 : null); const deck=sc.roadDecks?sc.flatRoads.roadAt(x,z,true):null; return Math.max(tread??-Infinity,Y + Math.max(-.6, h), deck!=null&&deck>h-.4&&deck<h+.6?Y+deck+.05:-Infinity); };
   const att = label(D.attribution || '© swisstopo · GWR OFS', '#cccccc', 'rgba(0,0,0,.5)', 6); att.position.set(sp.x, Y + hz(sp.x, sp.z) + 6, sp.z - 8); g.add(att);
   // v29 : index spatial des bâtiments et des routes, puis la vie de la ville (riviera.js)
   const cell = {}, CS = 24; solids.forEach((s, i) => { if (!s.bb) return; for (let a = Math.floor(s.bb[0] / CS); a <= Math.floor(s.bb[1] / CS); a++) for (let b = Math.floor(s.bb[2] / CS); b <= Math.floor(s.bb[3] / CS); b++) (cell[a + ',' + b] = cell[a + ',' + b] || []).push(s); });

@@ -16,6 +16,8 @@ import {installCiteWalk,detailCiteWalk} from './cite-walk.js';
 import {buildStairFinishes} from './street-finish.js';
 import {gardenAt,gardenReserve,buildWalkGardens} from './urban-walk.js';
 import {smoothUrbanTerrain} from './terrain-lisse.js';
+import {gradeRoads,bumpAudit,bridgeGeometry} from './routes-planes.js';
+import {planRoadKit,buildRoadKit} from './routes-kit.js';
 import {planParks,parkAt,buildParks} from './parcs.js';
 // WorldEngine : TerrainEngine, BuildingGenerator, RoadEngine, ponts, collisions (partition spatiale), lac et Alpes
 import { THREE, scene, Q, hash, srand, clamp, lerp } from './core.js';
@@ -176,33 +178,21 @@ function buildBridges() {
         for (const [p, q] of segs) { const ex = q[0] - p[0], ez = q[1] - p[1], l2 = ex * ex + ez * ez || 1, t = clamp(((x - p[0]) * ex + (z - p[1]) * ez) / l2, 0, 1); best = Math.min(best, Math.hypot(x - p[0] - ex * t, z - p[1] - ez * t)); }
         if (best > w / 2) return null;
         const y = deckH(x, z);
-        return clean ? y : y > terrainH(x, z) + 0.3 ? y : null;
+        return clean ? y : y > terrainH(x, z) - .02 ? y : null; // v67 : bascule sans marche entre le sol et le tablier
       },
     };
     W.bridges.push(br);
     for (const r of groups[name]) r.bridge = br;
-    // structure : tablier, parapets, piles en molasse, le long du tracé
-    const grp = new THREE.Group();
+    // v67 : structure d'un seul tenant (routes-planes.js) : tablier continu exactement sous la chaussée,
+    // garde-corps continus, culées pleines jusqu'au sol et piles ancrées sous le sol (plus de marches ni de jours)
+    const deckTop=(x,z)=>{const d=br.deckAt(x,z);return d==null?null:d+(clean?ROAD_LIFT:0);};
+    const BG=bridgeGeometry(THREE,groups[name].map(r=>r.p),{deck:deckTop,ground:(x,z)=>original(x,z),w,piers:br.name!=='Grand-Pont',pierMin:4,skirtMax:br.name==='Grand-Pont'?7:null});
+    const geos=[BG.main,...BG.extra.map(g=>g.index?g.toNonIndexed():g)].map(g=>{if(g.index)g=g.toNonIndexed();return g;});
     for (const [p, q] of segs) {
-      const sl = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.ceil(sl / 6)), ux = (q[0] - p[0]) / sl, uz = (q[1] - p[1]) / sl, ang = Math.atan2(ux, uz);
-      for (let k = 0; k < n; k++) {
-        const tm = (k + .5) * sl / n, x = p[0] + ux * tm, z = p[1] + uz * tm, y = deckH(x, z), gnd = terrainH(x, z);
-        if (!clean && y - gnd < 1.2) continue;
-        const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 1.4, sl / n + .3), MAT.bridgeStone); slab.position.set(x, y - .75, z); slab.rotation.y = ang; if(clean)slab.rotateX(-Math.atan2((hB-hA)*(ux*dx+uz*dz),L)); grp.add(slab);
-        for (const s of [-1, 1]) {
-          const par = new THREE.Mesh(new THREE.BoxGeometry(.5, 1.1, sl / n + .3), MAT.bridgeStone);
-          par.position.set(x + uz * s * (w / 2 - .25), y + (clean?.35:.55), z - ux * s * (w / 2 - .25)); par.rotation.y = ang; if(clean)par.rotateX(-Math.atan2((hB-hA)*(ux*dx+uz*dz),L)); grp.add(par);
-        }
-        if (br.name!=='Grand-Pont' && (Math.round(x * 7 + z * 3) & 3) === 0 && y - gnd > 4) {
-          const ph = y - gnd - 1.2 + (clean?2:0), pile = new THREE.Mesh(new THREE.BoxGeometry(w * .85, ph, 2.4), MAT.bridgeStone);
-          pile.position.set(x, gnd + ph / 2 - (clean?2:0), z); pile.rotation.y = ang; pile.castShadow = true; grp.add(pile);
-        }
-        if (k % 3 === 1) for (const s of [-1, 1]) LAMPS.push({ x: x + uz * s * (w / 2 - .4), z: z - ux * s * (w / 2 - .4), y });
-      }
+      const sl = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.ceil(sl / 6)), ux = (q[0] - p[0]) / sl, uz = (q[1] - p[1]) / sl;
+      for (let k = 1; k < n; k += 3) { const tm = (k + .5) * sl / n, x = p[0] + ux * tm, z = p[1] + uz * tm, y = deckH(x, z); for (const s of [-1, 1]) LAMPS.push({ x: x + uz * s * (w / 2 - .4), z: z - ux * s * (w / 2 - .4), y }); }
     }
-    // fusion en un seul maillage (un seul appel de rendu par pont)
-    const geos = []; grp.children.forEach(m => { m.updateMatrix(); geos.push(m.geometry.clone().applyMatrix4(m.matrix)); });
-    if (geos.length) { const mg = new THREE.Mesh(mergeGeometries(geos), MAT.bridgeStone); mg.castShadow = mg.receiveShadow = true; scene.add(mg); }
+    if (geos.length) { const mg = new THREE.Mesh(mergeGeometries(geos), MAT.bridgeStone); mg.name='Lausanne · '+br.name+' (tablier, culées, piles)'; mg.castShadow = mg.receiveShadow = true; scene.add(mg); }
   }
 }
 
@@ -855,6 +845,28 @@ export function buildWorld(progress) {
   W.roadGrade=streetGrade({x0:-W.ring,z0:-W.ring,nx:W.n,nz:W.n,step:W.grid,h:W.H},W.roads,terrainH,{city:'lausanne',limit:W.play+32});
   W.flonFinish42=reshapeFlon42(W,terrainH);
   buildBridges();
+  // v67 : profils en long lissés sur tout le réseau, relief aplani sous chaussées et trottoirs (routes-planes.js)
+  try{
+    const deck=(x,z)=>{let y=null;for(const b of W.bridges){const d=b.deckAt(x,z);if(d!=null&&(y==null||d>y))y=d;}return y;};
+    const list=W.roads.filter(r=>r.p?.length>1&&!/^Escaliers/.test(r.n||'')&&(r.car||r.w>=3)&&r.p.some(([x,z])=>Math.abs(x)<W.ring-6&&Math.abs(z)<W.ring-6))
+      .map(r=>({p:r.p,w:Math.max(2.5,r.w),side:r.car&&!r.bridge&&r.w>=5?2.1:.35,pin:r.bridge?(x,z)=>deck(x,z):null,noRaster:!!r.bridge,src:r}));
+    const plain=list.filter(r=>!r.src.bridge),open=(x,z)=>deck(x,z)!=null?NaN:terrainH(x,z),before=bumpAudit(plain,open); // mesure hors des tabliers (le dessous d'une culée n'est pas une chaussée)
+    W.flatRoads=gradeRoads({x0:-W.ring,z0:-W.ring,nx:W.n,nz:W.n,step:W.grid,h:W.H},list,{height:terrainH,
+      frozen:(i,j)=>{const x=-W.ring+i*W.grid,z=-W.ring+j*W.grid;return solidAt(x,z,W.H[j*W.n+i]+1.2);},
+      skip:(x,z)=>{const d=deck(x,z);return d!=null&&terrainH(x,z)>d-4||Math.abs(x)>W.ring-4||Math.abs(z)>W.ring-4;},coreExtra:1.2}); // sous un pont haut, les rues du fond sont aplanies aussi
+    if(W.flatRoads)W.flatRoads.audit={before,after:bumpAudit(plain,open)};
+    // Flon : les buttes de sable (« dunes ») qui montaient du fond du Flon sont ramenées au niveau de la place ;
+    // le talus restant devient un mur de molasse raide ; jamais sous une rue, un escalier, un pont ou une façade
+    if(W.flatRoads){const n=W.n,g=W.grid,H=W.H,src=H.slice();let terr=0;
+      const steps=W.roads.filter(r=>/^Escaliers|steps/.test((r.n||'')+' '+(r.k||''))||!r.car&&r.w<3).flatMap(r=>r.p.slice(1).map((b,i)=>[r.p[i],b]));
+      const nearStep=(x,z)=>steps.some(([a,b])=>{const ux=b[0]-a[0],uz=b[1]-a[1],l=ux*ux+uz*uz||1,t=Math.max(0,Math.min(1,((x-a[0])*ux+(z-a[1])*uz)/l));return Math.hypot(x-a[0]-ux*t,z-a[1]-uz*t)<4;});
+      for(let z=24;z<=200;z+=g)for(let x=-200;x<=-40;x+=g){const i=Math.round((x+W.ring)/g),j=Math.round((z+W.ring)/g),k=j*n+i;
+        let lo=1e9,hi=-1e9;for(let b=-3;b<=3;b++)for(let a=-3;a<=3;a++){const v=src[k+b*n+a];if(v<lo)lo=v;if(v>hi)hi=v;}
+        if(hi-lo<2.5)continue;const q=W.flatRoads.nearest(x,z);if(q&&q.e<q.r.side+3)continue;
+        if(deck(x,z)!=null||solidAt(x,z,src[k]+1.2)||nearStep(x,z))continue;
+        if(lo>34||src[k]>lo+6)continue; H[k]=lo;terr++;}
+      W.flatRoads.flonTerraces=terr;}
+  }catch(e){console.warn('routes planes Lausanne',e);}
   W.roadSurface=makeRoadSystem({terrain:terrainH,roads:W.roads,
     exclude:(x,z)=>inFlon42(x,z)||Math.abs(x)>W.ring-12||Math.abs(z)>W.ring-12,
     joinAt:(x,z)=>W.bridges.map(b=>b.approachAt(x,z)).filter(h=>h!=null).sort((a,b)=>b-a)[0]??null});
@@ -873,6 +885,13 @@ export function buildWorld(progress) {
   buildWalkGardens(THREE,scene,terrainH,solidAt,MAT.grass,MAT.wood); progress(0.88);
   W.meshes = buildBuildings(); progress(0.94);
   buildLamps(); buildTrees(); buildLakeAndHorizon();
+  // v67 : kit route Grab3D (plaques, grilles, flèches, bateaux de trottoir, glissières des rampes, blocs béton)
+  try{
+    const surf=(x,z)=>{const y=groundAt(x,z,terrainH(x,z)+.5);return Number.isFinite(y)?y:null;};
+    W.roadKit=planRoadKit({roads:W.roads.filter(r=>r.car&&!r.bridge&&r.p?.length>1&&r.p.every(([x,z])=>Math.abs(x)<W.play+60&&Math.abs(z)<W.play+60)).map(r=>({p:r.p,w:r.w,drive:true})),
+      surf,ground:terrainH,crossings:CROSSINGS,bridges:W.bridges,low:Q().pr<1});
+    buildRoadKit(scene,W.roadKit,'Lausanne');
+  }catch(e){console.warn('kit route Lausanne',e);}
   W.carGraph = buildGraph(r => r.car);
   W.walkGraph = buildGraph(r => !r.car || r.w <= 7);
   try {
