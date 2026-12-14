@@ -5,7 +5,7 @@
   "base": "atlas-v56",
   "player": "Kaito",
   "companion": {
-    "displayName": "Leila",
+    "displayName": "Leïla",
     "legacyName": "Inès",
     "preserveLegacyIdentifiers": true
   },
@@ -22,7 +22,7 @@
       "act": 1,
       "title": "L'homme tombé du ciel",
       "location": "Ouchy",
-      "objectives": "Réutiliser arrivee.js : chute, rencontre avec Leila, combat existant, moto, M2, réveil chez elle.",
+      "objectives": "Réutiliser arrivee.js : chute, rencontre avec Leïla, combat existant, moto, M2, réveil chez elle.",
       "completionAndCheckpoint": "Réveil validé; ne jamais rejouer à Continuer.",
       "reward": "Appartement et téléphone"
     },
@@ -40,7 +40,7 @@
       "act": 1,
       "title": "Une nuit au Flon",
       "location": "Flon",
-      "objectives": "Danser, prendre une photo avec Leila, parler au VIP, affronter les provocateurs.",
+      "objectives": "Danser, prendre une photo avec Leïla, parler au VIP, affronter les provocateurs.",
       "completionAndCheckpoint": "Photo et rencontre validées.",
       "reward": "Accès boîte"
     },
@@ -130,7 +130,7 @@
       "act": 4,
       "title": "Champagne et diamants",
       "location": "Montreux",
-      "objectives": "Gala avec Leila, photo du couple, conversations, indice sur parrain.",
+      "objectives": "Gala avec Leïla, photo du couple, conversations, indice sur parrain.",
       "completionAndCheckpoint": "Indice obtenu sans achat de tenue coûteuse.",
       "reward": "Accès VIP"
     },
@@ -157,7 +157,7 @@
       "act": 4,
       "title": "La dernière danse",
       "location": "Flon",
-      "objectives": "Soirée avec Leila, photo, attaque de la boîte, sauver clients, confrontation rival.",
+      "objectives": "Soirée avec Leïla, photo, attaque de la boîte, sauver clients, confrontation rival.",
       "completionAndCheckpoint": "Sauvegarder avant attaque; mode Rage seulement si compatible.",
       "reward": "État boîte endommagée"
     },
@@ -193,7 +193,7 @@
       "act": 5,
       "title": "Plus que mille raisons",
       "location": "Ouchy",
-      "objectives": "Retrouver Leila, revoir photos, choisir Veilleurs/Pacte/indépendant, générique.",
+      "objectives": "Retrouver Leïla, revoir photos, choisir Veilleurs/Pacte/indépendant, générique.",
       "completionAndCheckpoint": "Épilogue jouable, ville réactive, aucun redémarrage.",
       "reward": "Monde ouvert permanent"
     }
