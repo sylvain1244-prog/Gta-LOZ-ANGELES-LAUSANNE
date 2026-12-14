@@ -82,7 +82,11 @@ export function buildFacadeDetails(cands, roads) {
       place(rail, i, c, .82, base + .55, [FAC.CW * .84, .95, 1]);
       for (const sd of [-1, 1]) { const cc = { ...c, x: c.x + c.tx * sd * FAC.CW * .42, z: c.z + c.tz * sd * FAC.CW * .42 }; place(side, i * 2 + (sd > 0 ? 1 : 0), cc, .43, base + .55, [1, .95, .78]); }
     });
-    slab.castShadow = rail.castShadow = true; slab.receiveShadow = true; g.add(slab, rail, side);
+    // Main courante en relief, instanciée; aucun changement des collisions.
+    const cap=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x303238,roughness:.42,metalness:.55}),bal.length);
+    bal.forEach((c,i)=>place(cap,i,c,.82,-FAC.FH*.25-.06+1.025,[FAC.CW*.86,.045,.055]));
+    g.add(cap);
+    slab.castShadow = rail.castShadow = !low; slab.receiveShadow = true; g.add(slab, rail, side);
   }
   // v54 : balcons filants : on regroupe les travées voisines d'un même étage en une seule dalle continue
   const strips = [];
@@ -121,7 +125,7 @@ export function buildFacadeDetails(cands, roads) {
       if (hash(a.bh * 4.1) < .5) place(glassM, ng++, c, dep - .06, base + .5, [w - .06, .85, 1]);
     });
     glassM.count = ng;
-    slabS.castShadow = front.castShadow = true; slabS.receiveShadow = true; glassM.renderOrder = 2;
+    slabS.castShadow = front.castShadow = !low; slabS.receiveShadow = true; glassM.renderOrder = 2;
     g.add(slabS, front, ends, glassM);
   }
   scene.add(g);
