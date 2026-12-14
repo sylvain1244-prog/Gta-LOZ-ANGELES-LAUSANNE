@@ -94,11 +94,11 @@ export function buildAviationWorld(T) {
   hangar(-40,70,'AUTO-TOLEDO AVIATION','LAUSANNE · LA BLÉCHERETTE');
   hangar(640,70,'AÉROCLUB DE BEX','PISTE EN HERBE · CHABLAIS');
   // Tour locale et petit terminal, en retrait de la bande de vol.
-  box(-68,2.1,87,15,4.2,10,0xd6c5a6);box(-68,4.36,87,15.7,.47,10.6,0x50626a);
-  box(-74,6.9,88,4.6,7.1,4.7,0xb6b69e);box(-74,10.55,88,6.4,2.34,6.3,0x496b7a);
-  for(let i=0;i<4;i++){box(-76.1+i*1.4,10.63,91.16,1.1,1.44,.055,0x93bcc8);}
-  box(-74,11.96,88,7.5,.39,7,0x64757a);cyl(-74,13.1,88,.12,2.2,.12,0x574d41);lit(-74,14.22,88,.22,.22,.22,0xff6534);
-  for(let j=0;j<5;j++)box(-73.7+j*2.8,2.12,92.03,1.78,1.62,.08,0x7ba1a7);
+  // v64 : la tour et le petit terminal en boîtes sont remplacés par l'aérogare Grab3D (CC0) envoyée par Toledo.
+  import('./grab3d-ville.js').then(G=>G.loadG3('airport-terminal')).then(root=>{
+    const m=root.clone(true);m.scale.setScalar(.72);m.rotation.y=0;m.position.set(-72,0,93);m.updateMatrixWorld(true);
+    const b=new T.Box3().setFromObject(m);m.position.y-=b.min.y;world.add(m);world.userData.g3Terminal=m;
+  }).catch(e=>console.warn('aérogare grab3d',e));
   // Promenade du Léman et petits quartiers différenciés.
   const houses=[0xd4c8aa,0xe4dbc3,0xcbb59b,0xdbc4ac,0xb4b5a3],roofs=[0x76564d,0x625e59,0x97594c,0x8c6954];
   function building(x,z,w,d,h,palette=houses,roof=true){
