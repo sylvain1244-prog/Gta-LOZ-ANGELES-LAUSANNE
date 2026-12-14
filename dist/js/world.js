@@ -516,6 +516,12 @@ function windows(m) {
         float narrow=1.-smoothstep(.013,.033,abs(fract(wx*3.+.5)-.5));
         float curtain=step(.69,wH(vec2(cu+2.,fl+vWB.y)))*smoothstep(.46,.91,abs(2.*wx-1.))*(1.-shop)*(1.-flon);
         glass*=mix(.73,1.,recess);
+        float detailFade=1.-smoothstep(.025,.13,max(fwidth(wx),fwidth(wy)));
+        float sash=(1.-smoothstep(.012,.035,abs(wx-.5)))*step(.15,wy)*step(wy,.94);
+        float transom=(1.-smoothstep(.009,.025,abs(wy-.72)))*step(.07,wx)*step(wx,.93);
+        glass=mix(glass,vec3(.17,.19,.20),max(sash,transom)*detailFade*(1.-door)*(.65-.3*flon));
+        float fold=.5+.5*cos(wx*54.);
+        glass=mix(glass,vec3(.58,.49,.39)*( .75+.25*fold),curtain*detailFade*.27);
         glass=mix(glass,vec3(.49,.40,.33),curtain*.23);
         glass=mix(glass,vec3(.135,.15,.16),narrow*max(flon,shop)*.67);
         // modénature : soubassement, bandeau d'étage, corniche, encadrements, appuis, volets, enseignes
@@ -586,7 +592,7 @@ function windows(m) {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor=mix(roughnessFactor,.12,win*(1.-fr)*(1.-lod)*(1.-leaf));`);
   };
-  const key = m.customProgramCacheKey(); m.customProgramCacheKey = () => key + 'win39';
+  const key = m.customProgramCacheKey(); m.customProgramCacheKey = () => key + 'win56hd';
 }
 
 // ---------------------------------------------------------------- collisions : empreintes en partition spatiale (cases de 16 m)
