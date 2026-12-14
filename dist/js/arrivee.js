@@ -20,6 +20,7 @@ import { rivSt } from './riviera.js';
 import { WANTED } from './wanted.js';
 import { mondesActive } from './mondes.js';
 import { makeCar, engineAudio } from './vehicle.js';
+import { playArrivalFilm, shouldPlayArrivalFilm } from './arrival-film.js';
 
 let A = null;
 const HERO = 'Kaito';
@@ -113,13 +114,26 @@ export async function startArrival(memory) {
   if (run) return false;
   const s = st(); hold(true);
   run = { phase: 'intro', t: 0, memory: !!memory, foes: [], ines: null, hour0: ENV.hour };
+  const showFilm = shouldPlayArrivalFilm(resumedGame, memory, s.seen, met());
+  const arrivalCard = () => card(memory ? 'SOUVENIR · LA NUIT DE TON ARRIVÉE' : 'CHAPITRE 1 · LAUSANNE', 'L’Éclair d’Ouchy', 'Quai d’Ouchy · 23 h 40', 2600);
   fade(true, 500); await wait(600);
-  card(memory ? 'SOUVENIR · LA NUIT DE TON ARRIVÉE' : 'CHAPITRE 1 · LAUSANNE', 'L’Éclair d’Ouchy', 'Quai d’Ouchy · 23 h 40', 2600);
+  if (!showFilm) arrivalCard();
   const sc = await goTo('ouchy', { x: -6, z: -5 });
   if (!sc) { run = null; hold(false); fade(false); A.toast('Ouchy n’est pas disponible pour le moment', true); return false; }
   run.inScene = true; s.checkpoint = 'meet'; s.seen = true; keep(); ENV.hour = 23.6; if (A.setYaw) A.setYaw(Math.PI); // face au lac
   if (A.pl.fly) { try { (await import('./powers.js')).stopFly(false); } catch (e) {} }
-  await wait(2000); fade(false, 300); await wait(250);
+  if (showFilm) {
+    const previous = S.state;
+    A.releaseRoomInput?.();
+    S.state = 'arrival-film';
+    try { await playArrivalFilm(); } catch (err) { console.warn('Vidéo facultative d’Ouchy', err); }
+    finally {
+      if (S.state === 'arrival-film') S.state = previous;
+      A.releaseRoomInput?.();
+    }
+    arrivalCard();
+  } else await wait(2000);
+  fade(false, 300); await wait(250);
   const p = A.pl; strike(p.x, OY(), p.z); aura = 7;
   await wait(1400);
   A.say([
