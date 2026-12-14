@@ -7,7 +7,7 @@
 //     découpe pas, les modèles vont sur les terrains libres, comme les immeubles de la v60.
 //  Rue : barrières rouges et blanches (fins d'impasse, petits chantiers sur trottoir), arceaux à vélos près des gares et places.
 //  Montreux : la grande scène de concert sur les quais. Villeneuve : la cabane (capite) dans les vignes. Blécherette : l'aérogare.
-// Fichiers : assets/grab3d/NOM.glb.b64.txt (textures 512 px, géométrie meshopt), chargés à l'approche.
+// Fichiers : assets/grab3d-ville/NOM.glb.b64.txt (textures 512 px, géométrie meshopt), chargés à l'approche.
 import { THREE, scene, QKEY, hash } from './core.js';
 import { WORLD } from './materials.js';
 import { W, terrainH, solidAt, addFoot, groundAt } from './world.js';
@@ -30,15 +30,15 @@ export const G3_TYPES = {
   banque: { file: 'bank', w: 16.9, d: 16.97, h: 11.2, nom: 'Banque' },
 };
 export const G3 = { loaded: {}, lausanne: [], cities: {}, glass: [], errors: [], anim: [] };
-if (typeof window !== 'undefined') window.__G3 = G3;
+if (typeof window !== 'undefined') window.__G3V = G3;
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const files = {};
 export function loadG3(name) {
   return files[name] ??= (async () => {
-    const res = await fetch('assets/grab3d/' + name + '.glb.b64.txt'); if (!res.ok) throw new Error(name + ' HTTP ' + res.status);
+    const res = await fetch('assets/grab3d-ville/' + name + '.glb.b64.txt'); if (!res.ok) throw new Error(name + ' HTTP ' + res.status);
     const raw = atob((await res.text()).trim()), b = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
-    const gl = await loader.parseAsync(b.buffer, 'assets/grab3d/');
+    const gl = await loader.parseAsync(b.buffer, 'assets/grab3d-ville/');
     gl.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = QKEY !== 'low'; o.receiveShadow = true; const m = o.material; if (!m) return;
       m.envMapIntensity = .8;
       // vitres : reflet léger le jour, lumière chaude la nuit

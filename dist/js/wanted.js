@@ -23,12 +23,12 @@ export function lowerWanted() { if (!WANTED.level) return false; WANTED.level--;
 export function clearWanted() { WANTED.level = 0; WANTED.lose = 0; WANTED.arrest = 0; syncCars(); render(); }
 
 function makePatrol(q) {
-  const c = spawnCar('citadine', q.x, q.z, q.h, { color: 0xe8e8ea }); c.npc = true; c.police = true; c.lights = true;
+  const c = spawnCar('g3_police', q.x, q.z, q.h, { color: 0xe8e8ea }); c.npc = true; c.police = true; c.lights = true; // v64 : voiture de police Grab3D
   const bar = new THREE.Group();
   const mB = new THREE.MeshStandardMaterial({ color: 0x1f4cff, emissive: 0x2a5aff, emissiveIntensity: 2 }), mR = new THREE.MeshStandardMaterial({ color: 0xff2030, emissive: 0xff2030, emissiveIntensity: 2 });
   const b1 = new THREE.Mesh(new THREE.BoxGeometry(.5, .14, .26), mB), b2 = new THREE.Mesh(new THREE.BoxGeometry(.5, .14, .26), mR);
-  b1.position.x = -.28; b2.position.x = .28; bar.add(b1, b2); bar.position.y = 1.62; c.g.add(bar);
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.76, .12, 2.6), new THREE.MeshStandardMaterial({ color: 0x1c3a8a })); stripe.position.y = .78; c.g.add(stripe);
+  b1.position.x = -.28; b2.position.x = .28; bar.add(b1, b2); bar.position.y = 1.62; bar.scale.set(.8, .6, .8); if (c.M.grab3d) bar.position.y = 1.66; c.g.add(bar);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.76, .12, 2.6), new THREE.MeshStandardMaterial({ color: 0x1c3a8a })); stripe.position.y = .78; if (!c.M.grab3d) c.g.add(stripe); // le modèle Grab3D a déjà sa livrée
   c.siren = { mB, mR };
   return c;
 }

@@ -235,11 +235,12 @@ function endFight(won) {
 }
 // v52 (demande de Toledo) : Leïla prend sa moto et emmène Kaito jusqu'au m2, qui les ramène chez elle
 const MOTO_AT = { x: -14, z: -9.6, h: Math.PI / 2 };
+const MOTO_KIND = 'yam_r1', SEAT = { ines: [.05, .42], kaito: [-.42, .5] }; // [recul, hauteur] sur la R1 (selle pilote / passager)
 const RIDE = [[-14, -9.6], [-4, -8.6], [9, -8.2], [16.5, -10], [20.6, -15], [21, -24], [21, -34], [20.4, -41], [19.4, -45.2]];
 function afterCarnet(resuming = false) {
   if (!run) return; run.phase = 'moto';
   for (const h of run.foes) removeHostile(h); run.foes = []; // les hommes d'Orsini ont filé
-  const Y = OY(), m = makeCar('roadster', 0xc23a6a); m.g.position.set(MOTO_AT.x, Y, MOTO_AT.z); m.g.rotation.y = MOTO_AT.h; scene.add(m.g); run.moto = m;
+  const Y = OY(), m = makeCar(MOTO_KIND, 0xc23a6a); /* v63 : la Yamoha YZ-R1 du garage, en rose Leïla */ m.g.position.set(MOTO_AT.x, Y, MOTO_AT.z); m.g.rotation.y = MOTO_AT.h; scene.add(m.g); run.moto = m;
   if (run.ines) { run.ines.tx = MOTO_AT.x + .9; run.ines.tz = MOTO_AT.z - .6; run.ines.sp = 1.8; }
   if (resuming) {
     A.setObjective?.('Monte derrière Leïla sur sa moto', 'Chapitre 1 · Ouchy');
@@ -272,12 +273,12 @@ function rideTick(dt) {
   const q = rideAt(R, R.d); let dh = q.h - R.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); R.h += dh * Math.min(1, dt * 4);
   const roll = Math.max(-.35, Math.min(.35, -dh * 1.6));
   m.g.position.set(q.x, Y, q.z); m.g.rotation.set(0, R.h, 0); m.g.rotateZ(roll);
-  for (const w of m.wheels) { if (w.children[0]) w.children[0].rotation.x += R.v * dt / .33; if (w.children[1]) w.children[1].rotation.x += R.v * dt / .33; }
+  for (const w of m.wheels) { if (w.children[0]) w.children[0].rotation.x += R.v * dt / .31; if (w.children[1]) w.children[1].rotation.x += R.v * dt / .31; }
   const sx = Math.sin(R.h), sz = Math.cos(R.h);
   // Leïla au guidon, Kaito derrière elle
-  if (run.ines) { const I0 = run.ines; I0.x = q.x - sx * .22; I0.z = q.z - sz * .22; I0.tx = I0.x; I0.tz = I0.z; I0.hm.g.position.set(I0.x, Y + .22, I0.z); I0.hm.g.rotation.set(0, R.h, 0); I0.hm.g.rotateZ(roll); animate(I0.hm, 'ride', dt); }
-  p.x = q.x - sx * .78; p.z = q.z - sz * .78; p.y = Y; p.vy = 0; p.h = R.h; p.act = 'ride';
-  if (p.hm) { p.hm.g.position.set(p.x, Y + .3, p.z); p.hm.g.rotation.set(0, R.h, 0); p.hm.g.rotateZ(roll); }
+  if (run.ines) { const I0 = run.ines; I0.x = q.x + sx * SEAT.ines[0]; I0.z = q.z + sz * SEAT.ines[0]; I0.tx = I0.x; I0.tz = I0.z; I0.hm.g.position.set(I0.x, Y + SEAT.ines[1], I0.z); I0.hm.g.rotation.set(0, R.h, 0); I0.hm.g.rotateZ(roll); animate(I0.hm, 'ride', dt); }
+  p.x = q.x + sx * SEAT.kaito[0]; p.z = q.z + sz * SEAT.kaito[0]; p.y = Y; p.vy = 0; p.h = R.h; p.act = 'ride';
+  if (p.hm) { p.hm.g.position.set(p.x, Y + SEAT.kaito[1], p.z); p.hm.g.rotation.set(0, R.h, 0); p.hm.g.rotateZ(roll); }
   if (A.setYaw) A.setYaw(R.h + Math.PI + (window.__ARR_CAMOFF || 0));
   try { engineAudio(true, R.v * 3, .5); } catch (e) {}
   if (R.d >= R.L - .05) endRide();
@@ -533,3 +534,5 @@ export function initArrivee(api) {
 }
 export const ARR_DBG = { st, startArrival, startRide, openCarnet, closeCarnet, arrState, CHAPTERS, get run() { return run; }, takeM2, strike, cleanup };
 window.__ARR = ARR_DBG;
+// v63 : accès de test (moto de Leïla) ; sans effet en jeu
+if (typeof window !== 'undefined') window.__ARR_DBG = { moto: () => { if (run && run.phase !== 'ride') { afterCarnet(); startRide(); } }, run: () => run, SEAT };

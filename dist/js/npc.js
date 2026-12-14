@@ -118,6 +118,6 @@ export function updateTraffic(dt, focus, pcar) {
     c.speed = a.cur; c.brake = block; c.lights = true;
     c.g.visible = d < 260;
     if (c.ghostMat) { const pc = pcar, near = pc && pc !== c && Math.hypot(pc.x - c.x, pc.z - c.z) < 4.2; const o = near ? .28 : 1; if (near !== !!c._gn) { c._gn = near; c.ghostMat.transparent = near; c.ghostMat.depthWrite = !near; c.ghostMat.needsUpdate = true; } c.ghostMat.opacity = o; }
-    if (d < 260) { c.y = groundAt(c.x, c.z, c.y); c.g.position.set(c.x, c.y + (TRAFFIC_FX.hover ? TRAFFIC_FX.hover * (1.6 + Math.sin(c.x * .1 + c.z * .07 + performance.now() * .002) * .25) : 0), c.z); c.g.rotation.set(0, c.h, 0); c.tailM.emissiveIntensity = block ? 2.5 : .8; c.headM.emissiveIntensity = 3; const sp = c.speed * dt / .36; c.wheels.forEach(w => { w.children[0].rotation.x += sp; w.children[1].rotation.x += sp; }); }
+    if (d < 260) { c.y = groundAt(c.x, c.z, c.y); c.g.position.set(c.x, c.y + (TRAFFIC_FX.hover ? TRAFFIC_FX.hover * (1.6 + Math.sin(c.x * .1 + c.z * .07 + performance.now() * .002) * .25) : 0), c.z); c.g.rotation.set(0, c.h, 0); c.tailM.emissiveIntensity = block ? 2.5 : .8; c.headM.emissiveIntensity = 3; const sp = c.speed * dt / .36; c.wheels.forEach(w => { w.children[0].rotation.x += sp; if (w.children[1] && !w.userData.atWheel) w.children[1].rotation.x += sp; }); }
   }
 }

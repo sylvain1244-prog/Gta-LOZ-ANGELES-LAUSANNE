@@ -18,6 +18,7 @@ import { MODELS, SHAPES, PAINTS, makeCar, spawnCar, placeCar, CARS, attachHeadli
 import { phoneState } from './phone.js';
 import { PL } from './mission.js';
 import { WANTED } from './wanted.js';
+import { arrState } from './arrivee.js'; // v63 : souvenirs du bureau selon les chapitres du Carnet de Leïla
 import { placeModel, kitsunePoster } from './modeles3d.js'; // v59 : kitsune à la maison (poster + arbre à chat)
 
 let A = null;
@@ -142,7 +143,7 @@ function install() {
   // la scène : notre logique passe après celle d'appart.js (elle peut remplacer l'invite)
   const prev = SCA.onTick; SCA.onTick = dt => { const r = prev ? prev(dt) : false; return homeTick(dt) || r; };
   const pe = SCA.onEnter; SCA.onEnter = at => { if (pe) pe(at); onEnterHome(); };
-  const pl = SCA.onLeave; SCA.onLeave = () => { standUp(); if (pl) pl(); };
+  const pl = SCA.onLeave; SCA.onLeave = () => { standUp(); if (VIN.on) stopVinyl(); if (pl) pl(); };
   onEnterHome();
 }
 // les murs arrêtent aussi la caméra (solidAt ne tient compte que des solides qui ont une hauteur)
@@ -168,6 +169,9 @@ function decor(g) {
     kitsunePoster(g, { x: 8 - .03, y: AY + 1.55, z: -1.6, rotY: -Math.PI / 2 });
   } catch (e) { console.warn('kitsune maison', e); }
   try { kitsunePeluche(g); } catch (e) { console.warn('peluche kitsune', e); }
+  try { chezNous(g); } catch (e) { console.warn('chez nous', e); }
+  try { decoQuotidien(g); } catch (e) { console.warn('déco quotidien', e); }
+  try { cloisons(g); } catch (e) { console.warn('cloisons', e); }
 }
 // v63 : peluche kitsune (~30 cm) sur un tabouret bas à côté du lit, tournée vers la porte, dans la lumière de la lampe de chevet
 // (souhait de Toledo, 13 déc.). Modèles originaux faits pour le jeu : assets/modeles3d/kitsune-peluche et tabouret-bas (GLB).
@@ -560,7 +564,7 @@ function feedCats() { for (const c of st().cats) c.faim = 100; R.bowl.visible = 
 // ------------------------------------------------------------------ tick de l'appartement (après celui d'appart.js)
 function homeTick(dt) {
   if (!R || !inst) return false;
-  const p = A.pl; inesTick(dt); for (const c of cats) catTick(c, dt); fxTick(dt); plushTick(dt);
+  const p = A.pl; inesTick(dt); for (const c of cats) catTick(c, dt); fxTick(dt); plushTick(dt); chezNousTick(dt);
   if (danceT > 0) { danceT -= dt; H.anim = 'dance'; if (danceT <= 0 && p.act === 'dance') p.act = 0; }
   if (seated) seatTick(dt);
   if (A.busyUI() || menuOpen() || document.getElementById('appart-console')) return true;
@@ -834,3 +838,157 @@ function homeIcon(c, P, r, edge, id) {
 (window.__MAPX = window.__MAPX || []).push(homeIcon);
 export const MAISON_DBG = { phoneHtml, travelHtml, travelGo, travelTo, st, H, get cats() { return cats; }, inesMenu, watchTogether, sortieMenu, goOut, DESTS, driveTogether, goGarage, driveOut, carPicker, keysMenu, carMenu, fleetIds, fleetPicker, get layout() { return GL; }, get garage() { return GSC; }, feedCats, playCats, petCat, get comp() { return comp; }, get myCar() { return myCar; }, get gate() { return gate; }, path, closeMenu, propose, standUp, sitDown, get seated() { return seated; } };
 window.__MAISON = MAISON_DBG;
+// v63 « Chez nous » : coin vinyle au salon et Carnet de Leïla au bureau (cahier de Toledo, 13 déc.). Modèles GLB originaux
+// (assets/modeles3d/vinyle-*, casque-audio, carnet-leila, souvenir-*) ; aucune lumière ajoutée, la lumière de la pièce suffit.
+const VIN = { on: false, plat: null, g: null, next: 0, bar: 0 };
+const SOUV = { onde: null, photo: null, t: 0 };
+function chezNous(parent) {
+  // salon : platine et pochettes sur le meuble télé, casque posé sur l'accoudoir de la méridienne
+  VIN.g = placeModel('vinyle-platine', parent, { x: 1.64, y: AY + .5, z: -4.7, rotY: 0 });
+  placeModel('vinyle-pochettes', parent, { x: .85, y: AY + .5, z: -4.66, rotY: 0 });
+  const cq = placeModel('casque-audio', parent, { x: CASQUE.x, y: AY + CASQUE.y, z: CASQUE.z }); cq.rotation.set(-Math.PI / 2, 0, CASQUE.ry, 'YXZ'); // posé à plat au bout de la méridienne
+  R.items.push({ x: 1.64, z: -3.95, r: .65, t: () => VIN.on ? 'arrêter le vinyle' : 'mettre le vinyle · Quai d’Ouchy, 3 h du matin', f: toggleVinyl });
+  // bureau : carnet ouvert à côté de l'ordinateur, billet du m2 entre les pages ; souvenirs selon l'histoire
+  placeModel('carnet-leila', parent, { x: -2.13, y: AY + .79, z: 3.84, rotY: Math.PI - .22 });
+  SOUV.onde = placeModel('souvenir-onde-noire', parent, { x: -3.08, y: AY + .79, z: 4.02, rotY: Math.PI + .12 });
+  SOUV.photo = placeModel('souvenir-photo-leman', parent, { x: -3.15, y: AY + .79, z: 3.72, rotY: Math.PI - .2 });
+  souvenirs();
+}
+const CASQUE = { x: 1.52, y: .53, z: -1.0, ry: .5 };
+// les souvenirs suivent l'histoire déjà jouée (Carnet de Leïla : chapitres terminés ; ou Les Deux Serments), sans rien écrire dans la sauvegarde
+function storyStep() {
+  let n = 0;
+  try { n = Math.max(n, arrState().done || 0); } catch (e) {}
+  try { const sv = S.sup && S.sup.serm; if (sv && sv.ch) n = Math.max(n, sv.ch - 1); } catch (e) {}
+  return n;
+}
+function souvenirs() { const n = storyStep(); if (SOUV.onde) SOUV.onde.visible = n >= 2; if (SOUV.photo) SOUV.photo.visible = n >= 3; }
+// boucle instrumentale originale (lo-fi, 80 bpm, 4 mesures) jouée avec WebAudio ; jamais automatique
+const CH = [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]], BASS = [41, 40, 38, 36];
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+function vNote(C, out, t, f, d, type, vol, cut) { const o = C.createOscillator(), g = C.createGain(), fl = C.createBiquadFilter(); o.type = type; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = cut; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .04); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(fl); fl.connect(g); g.connect(out); o.start(t); o.stop(t + d + .05); }
+function vNoise(C, out, t, d, vol, f, type = 'highpass') { const b = C.createBuffer(1, Math.ceil(C.sampleRate * d), C.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 3); const s = C.createBufferSource(), fl = C.createBiquadFilter(), g = C.createGain(); s.buffer = b; fl.type = type; fl.frequency.value = f; g.gain.value = vol; s.connect(fl); fl.connect(g); g.connect(out); s.start(t); }
+function vKick(C, out, t) { const o = C.createOscillator(), g = C.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(45, t + .12); g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g); g.connect(out); o.start(t); o.stop(t + .32); }
+function vBar(C, out, t, k) {
+  const beat = 60 / 80, c = CH[k % 4];
+  c.forEach((m, i) => vNote(C, out, t + i * .025, hz(m), beat * 3.6, 'triangle', .05, 1400));
+  vNote(C, out, t + beat * 2.5, hz(c[3] + 12), beat * 1.2, 'sine', .035, 2400);
+  vNote(C, out, t, hz(BASS[k % 4]), beat * 1.6, 'sine', .16, 400); vNote(C, out, t + beat * 2, hz(BASS[k % 4] + 7), beat * 1.4, 'sine', .12, 400);
+  for (let b = 0; b < 4; b++) { if (b % 2 === 0) vKick(C, out, t + b * beat); else vNoise(C, out, t + b * beat, .18, .12, 1800, 'bandpass'); vNoise(C, out, t + b * beat + beat / 2, .05, .05, 7000); }
+}
+function vinylTick(dt) {
+  if (VIN.g && !VIN.plat) VIN.plat = VIN.g.getObjectByName('plateau');
+  if (VIN.plat && VIN.on) VIN.plat.rotation.y -= dt * 3.49; // 33⅓ tours/min
+  if (!VIN.on) return; const C = ac(); if (!C || !VIN.out) return;
+  while (VIN.next < C.currentTime + .6) { vBar(C, VIN.out, VIN.next, VIN.bar++); VIN.next += 4 * 60 / 80; }
+}
+function toggleVinyl() {
+  const C = ac(); if (!C) { A.toast('🎵 Le son n’est pas disponible sur cet appareil.'); return; }
+  if (VIN.on) { stopVinyl(); A.toast('🎵 Tu relèves le bras de la platine.'); return; }
+  VIN.on = true; VIN.out = C.createGain(); VIN.out.gain.value = .55; VIN.out.connect(C.destination);
+  // craquement du vinyle en fond
+  const b = C.createBuffer(1, C.sampleRate * 2, C.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() < .0009 ? (Math.random() - .5) * .9 : (Math.random() - .5) * .015;
+  const cr = C.createBufferSource(); cr.buffer = b; cr.loop = true; const cg = C.createGain(); cg.gain.value = .5; cr.connect(cg); cg.connect(VIN.out); cr.start(); VIN.crackle = cr;
+  VIN.next = C.currentTime + .25; VIN.bar = 0; A.toast('🎵 « Quai d’Ouchy, 3 h du matin » · Les Lucioles du Flon');
+}
+function stopVinyl() { VIN.on = false; try { if (VIN.out) { const C = ac(); VIN.out.gain.setTargetAtTime(0, C.currentTime, .08); const o = VIN.out; setTimeout(() => o.disconnect(), 500); } } catch (e) {} try { VIN.crackle && VIN.crackle.stop(); } catch (e) {} VIN.out = null; VIN.crackle = null; }
+window.__CHEZNOUS = { VIN, SOUV, storyStep, PLU };
+function chezNousTick(dt) { vinylTick(dt); SOUV.t -= (dt || .016); if (!(SOUV.t > 0)) { SOUV.t = 2; souvenirs(); } }
+// v63 : objets du quotidien (modèles CC0 de Grab3D, envoyés par Toledo le 13 déc., allégés et regroupés en 2 paquets)
+// salle de bain : tapis, serviettes, brosses à dents, dentifrice, savon, parfum, shampoing dans la douche… ; cuisine : bocaux, tarte, brioches.
+// Les meubles de Leïla (Têtard Studio) ne bougent pas ; ces objets sont posés dessus, mesurés en jeu (hauteurs relevées par rayon).
+const PACKS = {};
+function pack(name) {
+  return PACKS[name] ??= (async () => {
+    const res = await fetch('assets/modeles3d/' + name + '.glb.b64.txt'); if (!res.ok) throw new Error(name + ' HTTP ' + res.status);
+    const raw = atob((await res.text()).trim()), b = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const g = await new GLTFLoader().parseAsync(b.buffer, 'assets/modeles3d/'); g.scene.updateMatrixWorld(true); return g.scene;
+  })().catch(e => { console.warn('paquet 3D', name, e); delete PACKS[name]; throw e; });
+}
+// pose l'objet « part » du paquet : bas de l'objet à y, centré en x/z
+function packPart(pk, part, parent, x, y, z, ry = 0, s = 1) {
+  const grp = new THREE.Group(); grp.position.set(x, AY + y, z); grp.rotation.y = ry; grp.scale.setScalar(s); parent.add(grp);
+  pack(pk).then(sc => { const src = sc.getObjectByName(part); if (!src) return; const o = src.clone(true); o.position.set(0, 0, 0);
+    const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); o.position.set(-c.x, -b.min.y, -c.z); grp.add(o);
+    o.traverse(m => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = true; } }); }).catch(() => {});
+  return grp;
+}
+function decoQuotidien(parent) {
+  const S_ = 'sdb-pack', C_ = 'cuisine-pack', W = -Math.PI / 2;
+  // salle de bain : plan de la vasque (h .86, x 7.5-7.95, z 1.1-1.9)
+  packPart(S_, 'toothbrush-holder', parent, 7.83, .86, 1.18, W);
+  packPart(S_, 'toothpaste', parent, 7.62, .86, 1.2, W + .4);
+  packPart(S_, 'razor', parent, 7.87, .86, 1.36, W);
+  packPart(S_, 'soap-bar', parent, 7.86, .86, 1.66, W);
+  packPart(S_, 'soap-dispenser', parent, 7.84, .86, 1.83, W);
+  packPart(S_, 'perfume-bottle', parent, 7.62, .86, 1.84, W - .3);
+  // douche (fond à .09) : shampoing et gel dans le coin
+  packPart(S_, 'shampoo-bottle', parent, 7.74, .09, 4.12, W);
+  packPart(S_, 'pump-bottle', parent, 7.6, .09, 4.14, W + .5);
+  // tapis devant la douche, pèse-personne contre le mur
+  packPart(S_, 'bath-mat', parent, 6.42, .004, 3.8, Math.PI / 2);
+  packPart(S_, 'bathroom-scale', parent, 7.7, 0, .72, W);
+  // réservoir des toilettes (h .79) : pot de crème et brosse ; étagère en bois au-dessus avec les serviettes et le sèche-cheveux
+  packPart(S_, 'cosmetic-jar', parent, 5.48, .79, 4.76, Math.PI);
+  packPart(S_, 'hairbrush', parent, 5.72, .79, 4.75, Math.PI + .4);
+  const wood = std(0xb08a5e, { r: .6 }), shelf = new THREE.Mesh(new THREE.BoxGeometry(.7, .03, .26), wood); shelf.position.set(5.6, AY + 1.45, 4.86); parent.add(shelf);
+  for (const s of [-1, 1]) { const k = new THREE.Mesh(new THREE.BoxGeometry(.025, .12, .2), wood); k.position.set(5.6 + s * .3, AY + 1.375, 4.88); parent.add(k); }
+  packPart(S_, 'bath-towel', parent, 5.5, 1.465, 4.85, Math.PI);
+  packPart(S_, 'hair-dryer', parent, 5.83, 1.465, 4.86, Math.PI + .3, .8);
+  // cuisine : bocaux sur la commode (h .875), muffin près de la machine à café ; tarte et brioche sur la table (h .73)
+  packPart(C_, 'cookie-jar', parent, -6.42, .875, -4.62, .3);
+  packPart(C_, 'candy-jar', parent, -6.12, .875, -4.72, -.2);
+  packPart(C_, 'muffin', parent, -6.6, .875, -4.42, 0);
+  packPart(C_, 'cherry-pie', parent, -5.24, .73, -1.48, .2);
+  packPart(C_, 'cinnamon-roll', parent, -5.25, .73, -1.08, 0);
+  // chambre et salon : réveil et liseuse sur les tables de nuit, robot aspirateur à sa base près du meuble télé
+  packPart('electro-pack', 'digital-alarm-clock', parent, 7.62, .62, -3.28, -Math.PI / 2 - .3);
+  packPart('electro-pack', 'e-reader', parent, 7.64, .62, -.96, -Math.PI / 2 + .2);
+  packPart('electro-pack', 'robot-vacuum', parent, 2.3, 0, -4.72, .2);
+  // courses : sac posé près du frigo, boîte d'œufs sur le plan de l'évier, paquet de papier toilette à côté des WC
+  packPart('courses-pack', 'grocery-bag', parent, -7.25, 0, -3.75, .5);
+  packPart('courses-pack', 'egg-carton', parent, -4.05, .82, -4.62, .1);
+  packPart('courses-pack', 'toilet-paper-pack', parent, 5.12, 0, 4.72, .3);
+}
+// v63 : l'appartement devient un vrai logement à pièces (demande de Toledo, 14 déc.) : entrée fermée, cuisine-séjour,
+// salon, bureau en alcôve, chambre et salle de bain séparées par des cloisons avec encadrements et une vraie porte.
+// Les meubles de Leïla ne bougent pas : les cloisons passent entre eux. Les chemins de Leïla et des chats sont recalculés.
+const CLOISONS = [
+  [3.8, -5, 3.8, -1.3],      // chambre / salon (derrière les commodes)
+  [3.8, .15, 5.6, .15],      // chambre / salle de bain, à gauche de la porte
+  [6.6, .15, 8, .15],        // … et à droite
+  [4.6, .15, 4.6, 5],        // salle de bain / salon
+  [-8, 1.2, -4.6, 1.2],      // entrée / salle à manger
+  [-4.6, 2.6, -4.6, 5],      // entrée / bureau
+  [-.55, 2.4, -.55, 5],      // bureau / salon
+];
+function cloisons(parent) {
+  const T = .12, H = 2.8, wall = std(0xefe6d2, { r: .92 }), plinthe = std(0x3a2a1e, { r: .6 }), gold = std(0xc8a24a, { m: .5, r: .35 }), bois = std(0x5a3a24, { r: .55 });
+  const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, AY + y, z); parent.add(o); return o; };
+  for (const [x1, z1, x2, z2] of CLOISONS) {
+    const along = Math.abs(x2 - x1) > Math.abs(z2 - z1), L = Math.hypot(x2 - x1, z2 - z1), cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+    const [w, d] = along ? [L, T] : [T, L], [wp, dp] = along ? [L, T + .03] : [T + .03, L];
+    box(w, H, d, wall, cx, H / 2, cz); box(wp, .1, dp, plinthe, cx, .05, cz);
+    for (const y of [.1, 2.45]) box(along ? L : T + .02, .03, along ? T + .02 : L, gold, cx, y, cz);
+    SCA.solids.push({ x: cx, z: cz, hw: w / 2 + .1, hd: d / 2 + .1, fixed: true, y0: AY, top: AY + H + 4 });
+  }
+  // linteaux et encadrements des passages (bois foncé), imposte au-dessus de la porte de la salle de bain
+  const cadre = (x1, z1, x2, z2, hD) => { const along = Math.abs(x2 - x1) > .01, L = Math.hypot(x2 - x1, z2 - z1), cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+    box(along ? L : T, H - hD, along ? T : L, wall, cx, hD + (H - hD) / 2, cz);
+    box(along ? L + .16 : T + .05, .08, along ? T + .05 : L + .16, bois, cx, hD + .04, cz);
+    for (const s of [-1, 1]) box(along ? .08 : T + .05, hD, along ? T + .05 : .08, bois, along ? cx + s * (L / 2 + .04) : cx, hD / 2, along ? cz : cz + s * (L / 2 + .04)); };
+  cadre(5.6, .15, 6.6, .15, 2.1);     // porte de la salle de bain
+  cadre(3.8, -1.3, 3.8, .15, 2.25);   // passage vers la chambre
+  cadre(-4.6, 1.2, -4.6, 2.6, 2.25);  // passage de l'entrée
+  // la porte de la salle de bain, ouverte contre le mur (charnière côté est)
+  const porte = box(.04, 2.05, .86, std(0xf4f0e8, { r: .5 }), 6.6 - .03, 1.025, .15 + .06 + .43);
+  box(.03, .03, .14, gold, 6.6 - .07, 1.0, .15 + .06 + .78);
+  SCA.solids.push({ x: 6.55, z: .64, hw: .08, hd: .45, fixed: true, y0: AY, top: AY + 2.1 });
+  // le tapis de l'entrée et une console avec un miroir pour l'entrée fermée
+  box(.9, .78, .32, bois, -5.15, .39, 1.38); const mir = box(.7, .9, .03, std(0xcfe0ea, { m: .9, r: .08 }), -5.15, 1.55, 1.28); box(.78, .98, .02, gold, -5.15, 1.55, 1.265);
+  SCA.solids.push({ x: -5.15, z: 1.38, hw: .55, hd: .3, fixed: true });
+  packPart('electro-pack', 'digital-alarm-clock', parent, -5.35, .78, 1.38, 0, .9);
+  // les chemins de Leïla et des chats tiennent compte des nouvelles cloisons
+  buildGrid(SCA, [R.inesSolid]);
+}

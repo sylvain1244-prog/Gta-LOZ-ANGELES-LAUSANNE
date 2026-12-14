@@ -208,7 +208,7 @@ export function placeCar(c, dt, slope) {
   const spin = (c.speed || 0) * (dt || 0) / .36;
   c.wheels.forEach((w, i) => {
     if (w.userData.atWheel) w.children[0].rotation.x += (c.speed || 0) * (dt || 0) / Math.max(.08,w.position.y);
-    else { w.children[0].rotation.x += spin; w.children[1].rotation.x += spin; }
+    else { w.children[0].rotation.x += spin; if (w.children[1]) w.children[1].rotation.x += spin; }
     if (i < (c.bike ? 1 : 2)) w.rotation.y = clamp(-(c.yawRate || 0) * .6, -.5, .5);
   });
   c.tailM.emissiveIntensity = c.brake ? 2.5 : (c.lights ? .8 : .2);
