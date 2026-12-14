@@ -6,6 +6,7 @@ export const FRONT_SPOTS=[
  {id:'view',x:46,z:-5,t:'◈',name:'Belvédère du Léman',col:'#3c7773',big:true},
  {id:'naval',x:0,z:7,t:'✦',name:'Table du port · Les bateaux',col:'#3c7773',big:true},
 ];
+export const FRONT_BEDS=[]; // massifs à fleurir (lus par ouchy.js)
 export const FRONT_AREAS=[{kind:'park',p:[[103,-40],[131,-40],[131,-22],[103,-22]]}];
 const stampText={
  rose:'Rose des quais · le jardin ralentit la promenade avant le lac.',
@@ -58,6 +59,7 @@ export function ouchyFrontTick(sc,A,S,addMoney){
 }
 
 export function makeOuchyFront(THREE,{g,Y,b,solidList,paint,box,cyl,sph,label,steamer}){
+ FRONT_BEDS.length=0;
  const chalk=0xd7cab3,blue=0x335d68,cream=0xf2e5cf,wood=0x8e6444,dark=0x2f3b40,
   green=0x476546,dust=0xa4947e,gold=0xc2a15f,rose=0xc36982;
  const B=(c,w,h,d,x,y,z)=>b.add(paint(c),box(w,h,d,x,Y+y,z));
@@ -72,7 +74,8 @@ export function makeOuchyFront(THREE,{g,Y,b,solidList,paint,box,cyl,sph,label,st
  }
  function planter(x,z,w,d,h=.42,flowers=true){
   B(chalk,w,h,d,x,h/2,z);B(green,w-.12,.15,d-.12,x,h+.04,z);
-  if(flowers)for(let i=0;i<Math.ceil(w*1.8);i++) L([rose,0xb24056,0xe5b3b3,0xf2d3a0][i%4],.085+(.04*(i%2)),x-w*.45+i*.52,h+.18,z+Math.sin(i*7)*d*.23);
+  // v64 : plus de boules colorées ; ouchy.js y plante de vraies fleurs scannées (Poly Haven CC0)
+  if(flowers)FRONT_BEDS.push({kind:'bande',x,z,y:Y+h+.12,L:w-.16,D:d-.16,pal:FRONT_BEDS.length%2?['peri','gazR']:['gazR','peri'],rim:'periV'});
   solid(x,z,w/2,d/2,h+.22);
  }
  function bench(x,z){B(wood,1.86,.09,.50,x,.48,z);B(wood,1.86,.37,.11,x,.73,z-.25);for(const k of [-.7,.7])B(dark,.12,.49,.44,x+k,.245,z);solid(x,z,.93,.29,.93);}
