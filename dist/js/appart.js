@@ -7,6 +7,7 @@
 // Accès : porte au pied de l'immeuble dans le quartier de la gare (scène 'cff'), ou bouton « Maison » du menu.
 import { THREE, scene, TOUCH } from './core.js';
 import { meuble, remplace } from './meubles.js';
+import { homeGLB } from './grab3d-home.js';
 import { openJeux } from './jeux.js'; // v52 : Mes jeux (Foudre FC, Profesia…) sur la télé et la console
 import { S, save, dialogOpen, addMoney } from './game.js';
 import { makeHuman, animate } from './human.js';
@@ -271,8 +272,15 @@ function build(sc, visit = null) {
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.0), new THREE.MeshBasicMaterial({ map: tvt, toneMapped: false })); scr.position.set(.6, yBase + 1.5, -4.91); g.add(scr);
   room.tv.cv = tvc; room.tv.x = tvx; room.tv.tex = tvt; drawTV(tvx, 512, 288, 0, room); tvt.needsUpdate = true;
   const tvL = new THREE.PointLight(0x8ab8ff, 0, 5, 2); tvL.position.set(.6, yBase + 1.4, -4.2); g.add(tvL); room.tv.light = tvL;
+  const grabConsoleStart=g.children.length;
   box(.36, .06, .26, 0xf4f4f4, -.2, .5, -4.7, { r: .3 }); box(.3, .02, .02, 0x2a8ad8, -.2, .53, -4.56, { e: 0x2a8ad8, ei: 1.2 }); // console de jeux
   box(.14, .04, .09, 0x1a1a1a, .15, .5, -4.6); box(.14, .04, .09, 0x1a1a1a, .38, .5, -4.6);
+  if(!visit){
+    const old=g.children.slice(grabConsoleStart);
+    homeGLB(g,'electronique/game-console.glb',-.2,yBase+.5,-4.70,.36,.16,.26,old.slice(0,2));
+    homeGLB(g,'electronique/game-controller.glb',.15,yBase+.5,-4.60,.14,.09,.10,old.slice(2,3));
+    homeGLB(g,'electronique/game-controller.glb',.38,yBase+.5,-4.60,.14,.09,.10,old.slice(3,4));
+  }
   if(!arrangement){
   Rp(() => { box(2.2, .44, .95, 0x1f5244, .6, 0, -1.05); }, 'hotel_meridienne', .6, 0, -1.05, Math.PI, 1.15);
   solids.push({ x: .6, z: -1.05, hw: 1.3, hd: .65, fixed: true });
@@ -300,8 +308,16 @@ function build(sc, visit = null) {
   M('vasque_emeraude', WX - .29, 0, 1.5, -Math.PI / 2); M('miroir_emeraude', WX - .03, 0, 1.5, -Math.PI / 2); solids.push({ x: WX - .29, z: 1.5, hw: .35, hd: .55, fixed: true });
   M('wc_emeraude', 5.6, 0, DZ - .5, Math.PI); solids.push({ x: 5.6, z: DZ - .5, hw: .3, hd: .4, fixed: true });
   // bureau devant la baie (côté ouest) et plantes à arroser
+  const grabDeskStart=g.children.length;
   box(1.3, .05, .6, 0xe8e0d2, -2.6, .74, 3.9); for (const s of [-1, 1]) box(.05, .74, .55, 0xe8e0d2, -2.6 + s * .6, 0, 3.9); solids.push({ x: -2.6, z: 3.9, hw: .8, hd: .45, fixed: true });
   box(.36, .02, .24, 0x2a2a2a, -2.6, .77, 3.85, { m: .5 }); const lap = box(.36, .24, .01, 0x2a2a2a, -2.6, .78, 3.97, { e: 0x1d3a5a, ei: .6 });
+  if(!visit){
+    // Preserve laptop interaction; leave existing desktop as a working surface.
+    homeGLB(g,'electronique/computer-mouse.glb',-2.25,yBase+.79,3.85,.07,.04,.12);
+    homeGLB(g,'electronique/smartphone.glb',-2.98,yBase+.79,3.85,.08,.025,.16);
+    const old=g.children.slice(grabDeskStart+1,grabDeskStart+3);
+    homeGLB(g,'bureau/captains-desk.glb',-2.6,yBase,3.9,1.3,.735,.6,old);
+  }
   M('hotel_tabouret', -2.6, 0, 3.3);
   for (const [x, z] of [[-5.6, 4.4], [2.2, 4.4]]) { room.plants.push(plante(x, z)); solids.push({ x, z, r: .45, y0: yBase, top: yBase + 1.2 }); }
   for (const p of room.plants) p.userData.s0 = 1;
