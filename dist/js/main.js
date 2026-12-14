@@ -146,7 +146,7 @@ async function boot() {
 
 // ---------------------------------------------------------------- API partagée par les systèmes (quêtes, recherche, armes, téléphone)
 const API = {
-  pl, places: {}, toast, prompt, hint, dialogOpen, snapToWalk, snapToCarRoad, clock: () => clockText(),
+  pl, places: {}, isLeilaRP: () => leilaRP, toast, prompt, hint, dialogOpen, snapToWalk, snapToCarRoad, clock: () => clockText(),
   commitPosition: () => save(pl, pl.car),
   currentCity: () => trCur()?.id || 'lausanne',
   releaseRoomInput: releaseAll,
@@ -177,8 +177,29 @@ const API = {
   snapshot: () => { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', .82); },
 };
 // apparence du joueur : look de l'éditeur + équipement porté + arme en main
+// V57: session-only peaceful RP, switch at the shared apartment.
+let leilaRP = false, kaitoPowerOn = true;
+const LEILA_RP_LOOK = { skin: 1, body: 1, hair: 4, hairCol: 1, build: 0, outfit: 7, shoes: 1, glasses: 0, face: true, beard: 0, hat: 0, watch: false, chain: true };
+function switchLeilaRP() {
+  if (S.state !== 'play' || trCur()?.id !== 'appart' || dialogOpen() || PHONE.open || pl.car || pl.fly || WANTED.level > 0) { toast('Change de personnage à la maison, hors combat et dialogue.', true); return; }
+  releaseAll();
+  if (!leilaRP) { kaitoPowerOn = supState().on; supState().on = false; }
+  leilaRP = !leilaRP;
+  if (!leilaRP) supState().on = kaitoPowerOn;
+  rebuildPlayer(); syncRPButton();
+  API.setObjective(leilaRP ? 'Profite de Lausanne : maison, boutiques, repas et photos' : 'Reprends ton aventure', leilaRP ? 'Leïla · Vie quotidienne' : 'Kaito · Histoire');
+}
+function syncRPButton() {
+  const b = document.getElementById('btn-leila-rp'); if (b) b.textContent = leilaRP ? 'Reprendre Kaito' : 'Jouer Leïla';
+  document.body.classList.toggle('leila-rp', leilaRP);
+}
+function installRPButton() {
+  const top = document.getElementById('topbtns'); if (!top || document.getElementById('btn-leila-rp')) return;
+  const b = document.createElement('button'); b.id = 'btn-leila-rp'; b.className = 'tb'; b.type = 'button'; b.textContent = 'Jouer Leïla'; b.onclick = switchLeilaRP; top.appendChild(b);
+  const css = document.createElement('style'); css.textContent = 'body.leila-rp #pbar,body.leila-rp #t-pow,body.leila-rp #cross,body.leila-rp #dot{display:none!important}'; document.head.appendChild(css);
+}
 function rebuildPlayer() {
-  const old = pl.hm; pl.hm = makeHuman(applyToLook(S.look)); pl.hm.heroPortrait=true; dressHuman(pl.hm); dressAngel(pl.hm); attachWeaponMesh(pl.hm, weapState().cur);
+  const old = pl.hm; pl.hm = makeHuman(leilaRP ? LEILA_RP_LOOK : applyToLook(S.look)); if (!leilaRP) { pl.hm.heroPortrait=true; dressHuman(pl.hm); dressAngel(pl.hm); attachWeaponMesh(pl.hm, weapState().cur); }
   if (old) { pl.hm.g.position.copy(old.g.position); pl.hm.g.rotation.copy(old.g.rotation); scene.remove(old.g); }
   scene.add(pl.hm.g);
 }
@@ -192,7 +213,7 @@ function deliverCar(kind, dealerId) {
   toast(dealerId?.startsWith('toledo_')?'Véhicule livré devant Auto-Toledo':'Véhicule livré à proximité');
   if(trCur()?.map)SCENE_MAP.setPin(q.x,q.z);else setMarker(q.x,q.z,0x5bb8dc);
 }
-function hurt(d) { d *= superHurtMul(); S.hp = Math.max(0, S.hp - d * (1 - API.protection())); shake = .25; $('hurt').classList.add('on'); setTimeout(() => $('hurt').classList.remove('on'), 160); if (S.hp <= 0) busted('ko'); }
+function hurt(d) { if (leilaRP) return; d *= superHurtMul(); S.hp = Math.max(0, S.hp - d * (1 - API.protection())); shake = .25; $('hurt').classList.add('on'); setTimeout(() => $('hurt').classList.remove('on'), 160); if (S.hp <= 0) busted('ko'); }
 // why = 'arrest' (interpellation par une patrouille) ou 'ko' (santé à zéro → hôpital)
 function busted(why) {
   if (S.state !== 'play') return;
@@ -257,7 +278,7 @@ function refreshPreview() {
 }
 function charInfo() { $('ed-char').innerHTML = '<b>Kaito</b> · Héros du Léman<p>Tu gardes le même personnage et la même tenue en voyageant de ville en ville.</p>'; }
 function openEditor() {
-  S.state = 'editor'; S.ch = S.ch || CHARS[0].id; S.look = { ...DEFAULT_LOOK, ...charOf().look };
+  S.state = 'editor'; S.ch = 'kaito'; S.look = { ...DEFAULT_LOOK, ...charOf().look };
   const box = $('ed-rows'); box.innerHTML = '';
   { const row = document.createElement('div'); row.className = 'edrow edchar'; row.innerHTML = '<span class="edl">Alignement</span>';
     const a = document.createElement('button'), span = document.createElement('span'), b = document.createElement('button'), lab = () => supState().align === 'hero' ? 'Super-héros' : 'Super-vilain';
@@ -296,6 +317,7 @@ function snapToCarRoad(x, z) {
   return best;
 }
 async function startGame(cont) {
+  leilaRP = false; S.ch = 'kaito'; syncRPButton();
   if (pl.hm) scene.remove(pl.hm.g); pl.hm = null;
   eqState(); weapState(); phoneState(); rebuildPlayer(); renderWeapon(); clearWanted();
   pl.car=null; pl.fly=false; pl.ground=false; pl.saveAt=null;
@@ -1038,21 +1060,21 @@ function frame(now) {
     if (pl.enterT > 0) pl.enterT -= dt;
     tickToledoParking(pl);
     updatePlayer(dt);
-    missionTick(dt); updateChaser(dt); sideTick(dt, !!S.mission.id);
+    if (!leilaRP) { missionTick(dt); updateChaser(dt); sideTick(dt, !!S.mission.id); }
     weaponTick(dt); aimHold -= dt;
     const W0 = curWeapon(), trig = fireEdge || (firing && W0.auto) || (TB.fire && W0.auto);
-    if (trig && !PHONE.open && !dialogOpen() && !pl.car && W0.melee && weapState().cur === 'poing') superPunchEdge = true;
-    if (trig && !PHONE.open && !dialogOpen() && !pl.car) { if (fire(aiming)) { aimHold = W0.melee ? 0 : .6; if (W0.melee) pl.act = 0; if (!W0.melee && Math.hypot(pl.x - PL.flon.x, pl.z - PL.flon.z) < 130) flag('shotFlon'); } }
+    if (!leilaRP && trig && !PHONE.open && !dialogOpen() && !pl.car && W0.melee && weapState().cur === 'poing') superPunchEdge = true;
+    if (!leilaRP && trig && !PHONE.open && !dialogOpen() && !pl.car) { if (fire(aiming)) { aimHold = W0.melee ? 0 : .6; if (W0.melee) pl.act = 0; if (!W0.melee && Math.hypot(pl.x - PL.flon.x, pl.z - PL.flon.z) < 130) flag('shotFlon'); } }
     fireEdge = false;
     routeTick(dt, pl, marker && marker.userData);
     tickCiteGuide();
     { const g = $('gpsd'), on = !!ROUTE.pts; g.classList.toggle('hidden', !on); if (on) { const d = Math.round(ROUTE.len / 10) * 10, t = 'GPS · ' + (d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : d + ' m'); if (g.textContent !== t) g.textContent = t; } }
-    updateWanted(wdt); updateHostiles(wdt); phoneTick(dt); cityTick(dt); gangTick(dt); careerTick(dt); eventTick(dt); updateTorch(pl, yaw);
+    if (!leilaRP) { updateWanted(wdt); updateHostiles(wdt); cityTick(dt); gangTick(dt); careerTick(dt); eventTick(dt); } phoneTick(dt); updateTorch(pl, yaw);
     $('cross').classList.toggle('hidden', !(aiming && !curWeapon().melee) || PHONE.open || !!pl.car);
     { const d = $('dot'); if (d) { const show = !pl.car && !PHONE.open && !dialogOpen() && $('cross').classList.contains('hidden'); d.classList.toggle('hidden', !show); // v48 : point de visée
       if (show && (++dotN & 3) === 0) { const t = reticleTarget(curWeapon().melee ? 6 : (curWeapon().range || 40)); d.classList.toggle('tgt', !!t && t.kind !== 'civil'); d.classList.toggle('civ', !!t && t.kind === 'civil'); d.classList.toggle('act', !t && !!promptFn); } } }
     { const fists = weapState().cur === 'poing', busy = PHONE.open || dialogOpen();
-      superTick(dt, { fly: edge.fly, wave: edge.wave, dash: edge.dash, toggle: edge.sup, tele: edge.tele, invis: edge.invis, zap: edge.zap, shield: edge.shield, tk: edge.tk, slow: edge.slow, torn: edge.torn, meteor: edge.meteor, grap: edge.grap, net: edge.net, rage: edge.rage, more: edge.more, laser: !busy && (keys.KeyJ || TB.laser || (aiming && fists)), ice: !busy && (keys.KeyK || TB.ice), punch: superPunchEdge, aimFists: aiming && fists && !busy }); superPunchEdge = false; /* V57: storyTick suspended */ activitiesTick(dt); cityLifeTick(dt); glisseTick(dt); lifeTick(dt); profesiaTick(dt); areneTick(dt); arcadeTick(dt); /* V57: paralleleTick suspended */ powers2Tick(dt); /* V57: chroniquesTick suspended */ lieuxTick(dt); metroTick(dt); detailsTick(); mondesTick(dt); }
+      if (!leilaRP) superTick(dt, { fly: edge.fly, wave: edge.wave, dash: edge.dash, toggle: edge.sup, tele: edge.tele, invis: edge.invis, zap: edge.zap, shield: edge.shield, tk: edge.tk, slow: edge.slow, torn: edge.torn, meteor: edge.meteor, grap: edge.grap, net: edge.net, rage: edge.rage, more: edge.more, laser: !busy && (keys.KeyJ || TB.laser || (aiming && fists)), ice: !busy && (keys.KeyK || TB.ice), punch: superPunchEdge, aimFists: aiming && fists && !busy }); superPunchEdge = false; /* V57: storyTick suspended */ activitiesTick(dt); cityLifeTick(dt); glisseTick(dt); lifeTick(dt); profesiaTick(dt); areneTick(dt); arcadeTick(dt); /* V57: paralleleTick suspended */ if (!leilaRP) powers2Tick(dt); /* V57: chroniquesTick suspended */ lieuxTick(dt); metroTick(dt); detailsTick(); mondesTick(dt); }
     { const r = nearRu(pl.x, pl.z), t = '➤ ' + capName(heading()) + ' · ' + districtName() + (r ? ' · ' + r.id + ' ' + r.name + ' (' + ownerName(S.ru?.[r.id]) + ')' : ''); if ($('district').textContent !== t) $('district').textContent = t;
       const tt = turfText() || eventText(), te = $('turf'); te.classList.toggle('hidden', !tt); if (tt && te._t !== tt) { te._t = tt; te.querySelector('span').textContent = tt; te.querySelector('small').textContent = turfText() ? 'Ruelles' : 'Événement'; } }
     W.edgeBounds=activeMapEdge(trCur(),W);
@@ -1061,7 +1083,7 @@ function frame(now) {
       else pl.hm?.g?.position.set(pl.x,pl.y,pl.z);
     }
     onceEdgeView??=makeEdgeView(THREE,scene);onceEdgeView(W.edgeBounds,pl,!!W.inside);
-    vivantTick(dt); trainsTick(dt); garagesTick(dt); bijouxTick(dt); palacesTick(); busTick(dt); communesTick(pl); ruellesTick(); flonTick(dt); souvTick(dt); sagaTick(dt); tutoTick(dt); salonsTick(dt); annexesTick(dt);
+    vivantTick(dt); trainsTick(dt); garagesTick(dt); bijouxTick(dt); palacesTick(); busTick(dt); communesTick(pl); ruellesTick(); flonTick(dt); souvTick(dt); if (!leilaRP) { sagaTick(dt); tutoTick(dt); annexesTick(dt); } salonsTick(dt);
     tickPark(trCur(),API,S,dt,animate,addMoneyLocal,rivBusy());
     updateInteriors(dt);
     tickToledoMarina(trCur());
@@ -1127,6 +1149,7 @@ function doAct(k, down) {
   if (k === 'phone') { if (S.state === 'play') { togglePhone(); if (PHONE.open) pl.act = 'phone'; } }
 }
 function queueFly() {
+  if (leilaRP) return;
   if (S.state !== 'play' || W.inside || PHONE.open || dialogOpen()) return;
   if(['papa','maman'].includes(trCur()?.id)) {toast('Pas de vol dans les appartements',true);return;}
   const now = performance.now();
@@ -1135,6 +1158,7 @@ function queueFly() {
   edge.fly = true; edge.act = false; edge.car = false;
 }
 function doPow(k, down) {
+  if (leilaRP) return;
   if (k === 'laser' || k === 'ice') { TB[k] = down; return; }
   if (!down) return;
   if (k === 'speed') return setRun(!runToggle);
@@ -1234,7 +1258,7 @@ boot().then(() => { try { // v41 : îlots du Flon, en évitant les lieux du jeu 
     window.__FLON = buildFlon(av); } catch (e) { console.warn('flon', e); }
   // v42 : le MAD (porte sur la Rue de Genève) et le MAD Café (Place de l'Europe), avec leur intérieur
   try { addInterior('mad', FLON_DBG.madDoor); const c = addInterior('madcafe', null, { x: -186, z: 157 }, 28); if (c) madCafeTerrace(c); } catch (e) { console.warn('mad', e); }
-  try { initArrivee(API); } catch (e) { console.warn('arrivee', e); } // v51
+  installRPButton(); try { initArrivee(API); } catch (e) { console.warn('arrivee', e); } // v51
   try { initSalons(API); } catch (e) { console.warn('salons', e); } // v49 : QG du Capitaine, lounge du Flon, poste des tunnels, galerie d'Ouchy
   try { initSouvenirs(API); window.__SOUV = SOUV_DBG; } catch (e) { console.warn('souvenirs', e); }
   try { installHaltes43([...INT.list.map(t=>[t.x,t.z,5]),...METRO_DBG.stations.map(t=>[t.x,t.z,7]),
