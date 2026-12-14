@@ -41,7 +41,7 @@ const STREET = /* glsl */`
       diffuseColor.rgb*=mix(.82,1.,smoothstep(0.,.9,e));
       float zoomGrain=1.-smoothstep(.04,.18,max(fwidth(u),fwidth(v)));
       float grain=lzH(floor(vec2(u,v)*19.))-.5;
-      diffuseColor.rgb*=1.+.14*grain*zoomGrain+.13*(lzN(vec2(u,v)*.32)-.5); }
+      diffuseColor.rgb*=1.+.22*grain*zoomGrain+.16*(lzN(vec2(u,v)*.32)-.5); }
   } else if(ty<1.5){ // pavés
     if(e<.55){ vec2 s=vec2(e/.27,v/.42+.5*floor(e/.27)); vec2 c=floor(s); float j=max(step(.88,fract(s.x)),step(.9,fract(s.y)));
       diffuseColor.rgb=mix(vec3(.44,.43,.41),vec3(.57,.55,.52),lzH(c+5.))*(1.-.5*j)*(.8+.2*smoothstep(0.,.55,e)); }
@@ -124,7 +124,7 @@ function grime(m, { dirt = 0.25, wetGloss = 0.0, streaks = false, street = false
         roughnessFactor=mix(roughnessFactor,mix(roughnessFactor*.55,.06,puddle),uWet*${wetGloss.toFixed(2)});
         diffuseColor.rgb*=mix(1.,.72,uWet*${wetGloss.toFixed(2)}*.6);`);
   };
-  m.customProgramCacheKey = () => 'grime-v45' + dirt + wetGloss + streaks + street;
+  m.customProgramCacheKey = () => 'grime-v56hd' + dirt + wetGloss + streaks + street;
   return m;
 }
 
@@ -175,7 +175,7 @@ function talusMat() {
 // bibliothèque de matériaux du jeu
 export const MAT = {};
 export function buildMaterials() {
-  MAT.asphalt = pbr('asphalt', 6, { dirt: .2, wetGloss: 1, offset: true, street: true });
+  MAT.asphalt = pbr('asphalt', 3.5, { dirt: .2, wetGloss: .85, normal: .8, offset: true, street: true });
   MAT.cobble = pbr('cobble', 2.5, { dirt: .25, wetGloss: .8, offset: true, normal: 1.4, street: true });
   MAT.sidewalk = pbr('sidewalk', 3, { dirt: .3, wetGloss: .7 });
   MAT.trottoir = pbr('sidewalk', 1.6, { color: 0xd4d0c8, dirt: .3, wetGloss: .7, offset: true, street: true });
