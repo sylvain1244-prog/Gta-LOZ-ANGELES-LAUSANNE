@@ -282,7 +282,7 @@ function openEditorRows() {
     row.append(a, span, b); box.appendChild(row);
   }
 }
-$('btn-edgo').onclick = () => { $('editor').classList.add('hidden'); if (preview) { scene.remove(preview.g); preview = null; } S.mission = { id: 'c1m1', step: 0, done: [] }; S.money = 1500; S.venues = null; S.rank = 0; for (const k in S.rep) S.rep[k] = 0; for (const k in S.skills) S.skills[k] = 0; S.pos = null; S.waterfront=null; S.carDamage = 0; S.ledger = []; S.side = { active: null, step: null, bonus: 0, done: [] }; S.eq = S.weap = S.phone = null; S.ru = S.gr = S.career = null; { const sp = supState(); Object.assign(sp, { introSeen: false, intro28: false, on: true, energy: 100, heat: 0, karma: 0, kills: 0, saves: 0, wrecks: 0, unlocked: null, tokens: 0, progress: undefined }); } startGame(false); };
+$('btn-edgo').onclick = () => { $('editor').classList.add('hidden'); if (preview) { scene.remove(preview.g); preview = null; } S.mission = { id: null, step: 0, done: [] }; S.money = 1500; S.venues = null; S.rank = 0; for (const k in S.rep) S.rep[k] = 0; for (const k in S.skills) S.skills[k] = 0; S.pos = null; S.waterfront=null; S.carDamage = 0; S.ledger = []; S.side = { active: null, step: null, bonus: 0, done: [] }; S.eq = S.weap = S.phone = null; S.ru = S.gr = S.career = null; { const sp = supState(); Object.assign(sp, { introSeen: true, intro28: true, on: true, energy: 100, heat: 0, karma: 0, kills: 0, saves: 0, wrecks: 0, unlocked: null, tokens: 0, progress: undefined }); } startGame(false); };
 
 // ---------------------------------------------------------------- partie
 function snapToWalk(x, z) {
@@ -323,11 +323,13 @@ async function startGame(cont) {
   }
   prepareArrivalResume(cont);
   startProfile(S,rivieraProgress(),cont);profileLast=null;profileTime=0;
+  // V57: retain old mission progress in the save, but do not launch its competing narrative.
+  if (S.mission.id) { const sp = supState(); sp.legacyMission = { ...S.mission }; S.mission.id = null; }
   setupMission();
   const resumeHint = cont && arrivalResumeHint();
   if (resumeHint) API.setObjective(resumeHint, 'Chapitre 1 · Ouchy');
   if (restored && !restored.legal) toast('Reprise au point sûr de ' + restored.sc.name, true);
-  if (!cont) setTimeout(() => { const v = charOf().sig; const q = snapToCarRoad(pl.x + 8, pl.z - 8); const c = spawnCar(v, q.x, q.z, q.h, { owner: 'player' }); attachHeadlight(c); toast('Ton véhicule signature t’attend : ' + MODELS[v].name); }, 6000);
+  if (!cont && !supState().intro28) setTimeout(() => { const v = charOf().sig; const q = snapToCarRoad(pl.x + 8, pl.z - 8); const c = spawnCar(v, q.x, q.z, q.h, { owner: 'player' }); attachHeadlight(c); toast('Ton véhicule signature t’attend : ' + MODELS[v].name); }, 6000);
   save(pl);
 }
 
@@ -682,7 +684,7 @@ function openPause() { hideParkHUD();
     $('emp-explore').innerHTML = `<div class="sq"><b>${C.found.length} / ${SITES.length} lieux découverts</b><span>+100 CHF par lieu</span></div>` + SITES.map(st => `<div class="sq"><b>${C.found.includes(st.id) ? st.name : '???'}</b><span>${C.found.includes(st.id) ? st.desc : 'Lieu à découvrir'}</span></div>`).join('');
     $('btn-repair').disabled = !car || car.damage < 1 || S.money < rc;
     $('btn-repair').textContent = car ? (car.damage < 1 ? 'Véhicule intact' : 'Réparer · CHF ' + rc) : 'Réparation (en véhicule)'; }
-  $('emp-sup').innerHTML = superPanel() + storyPanel() + activitiesPanel() + cityLifePanel() + glissePanel() + arenePanel() + arcadePanel() + paraPanel() + chroniquesPanel() + lieuxPanel() + metroPanel() + souvPanel(); $('btn-align').textContent = supState().align === 'hero' ? 'Passer Super-vilain' : 'Passer Super-héros';
+  $('emp-sup').innerHTML = superPanel() + activitiesPanel() + cityLifePanel() + glissePanel() + arenePanel() + arcadePanel() + lieuxPanel() + metroPanel() + souvPanel(); $('btn-align').textContent = supState().align === 'hero' ? 'Passer Super-vilain' : 'Passer Super-héros';
   $('emp-mission').textContent = S.mission.id ? MISSIONS[S.mission.id].chapter + ' · ' + MISSIONS[S.mission.id].title : 'Chapitre 1 terminé';
 }
 function closePause() { $('pause').classList.add('hidden'); S.state = 'play'; }
@@ -698,8 +700,8 @@ $('btn-export').onclick = () => { if (!save(pl, pl.car)) return toast('Sauvegard
 $('btn-import').onclick = () => $('file-import').click();
 const titleImport=document.createElement('button'); titleImport.type='button'; titleImport.className='btn'; titleImport.textContent='Importer une sauvegarde'; titleImport.onclick=()=>$('file-import').click(); $('btn-continue').after(titleImport);
 $('file-import').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (!d || d.v !== 1 || !Number.isFinite(d.money) || !d.mission || (d.mission.id!==null && typeof d.mission.id!=='string') || !Number.isInteger(d.mission.step) || d.mission.step<0 || !Array.isArray(d.mission.done) || (d.pos?.scene && d.pos.scene !== 'lausanne' && !LOCAL_SAVE_SCENES.includes(d.pos.scene))) throw 0; localStorage.setItem('loza-save-v1', JSON.stringify(d)); S.state='loading'; location.reload(); } catch (er) { toast('Fichier de sauvegarde invalide', true); } };
-$('emp-sup').addEventListener('click', e => { const b = e.target.closest('[data-unlock]'); if (!b || b.disabled) return; if (unlockPower(b.dataset.unlock, b.dataset.how)) { $('emp-sup').innerHTML = superPanel() + storyPanel() + activitiesPanel() + cityLifePanel() + glissePanel() + arenePanel() + arcadePanel() + paraPanel() + chroniquesPanel() + lieuxPanel() + metroPanel() + souvPanel(); $('emp-money').textContent = 'CHF ' + S.money.toLocaleString('fr-CH'); } });
-$('btn-align').onclick = () => { switchAlign(); $('emp-sup').innerHTML = superPanel() + storyPanel() + activitiesPanel() + cityLifePanel() + glissePanel() + arenePanel() + arcadePanel() + paraPanel() + chroniquesPanel() + lieuxPanel() + metroPanel() + souvPanel(); $('btn-align').textContent = supState().align === 'hero' ? 'Passer Super-vilain' : 'Passer Super-héros'; };
+$('emp-sup').addEventListener('click', e => { const b = e.target.closest('[data-unlock]'); if (!b || b.disabled) return; if (unlockPower(b.dataset.unlock, b.dataset.how)) { $('emp-sup').innerHTML = superPanel() + activitiesPanel() + cityLifePanel() + glissePanel() + arenePanel() + arcadePanel() + lieuxPanel() + metroPanel() + souvPanel(); $('emp-money').textContent = 'CHF ' + S.money.toLocaleString('fr-CH'); } });
+$('btn-align').onclick = () => { switchAlign(); $('emp-sup').innerHTML = superPanel() + activitiesPanel() + cityLifePanel() + glissePanel() + arenePanel() + arcadePanel() + lieuxPanel() + metroPanel() + souvPanel(); $('btn-align').textContent = supState().align === 'hero' ? 'Passer Super-vilain' : 'Passer Super-héros'; };
 $('btn-weather').onclick = () => { const w = ['clair', 'brouillard', 'pluie', 'orage'], i = (w.indexOf(ENV.weather) + 1) % w.length; setWeather(w[i]); $('btn-weather').textContent = 'Météo : ' + ENV.names[w[i]]; };
 $('btn-time').onclick = () => { ENV.hour = (Math.floor(ENV.hour / 3) * 3 + 3) % 24; $('btn-time').textContent = 'Heure : ' + clockText(); };
 function toggleMap() { hideParkHUD();
@@ -1050,7 +1052,7 @@ function frame(now) {
     { const d = $('dot'); if (d) { const show = !pl.car && !PHONE.open && !dialogOpen() && $('cross').classList.contains('hidden'); d.classList.toggle('hidden', !show); // v48 : point de visée
       if (show && (++dotN & 3) === 0) { const t = reticleTarget(curWeapon().melee ? 6 : (curWeapon().range || 40)); d.classList.toggle('tgt', !!t && t.kind !== 'civil'); d.classList.toggle('civ', !!t && t.kind === 'civil'); d.classList.toggle('act', !t && !!promptFn); } } }
     { const fists = weapState().cur === 'poing', busy = PHONE.open || dialogOpen();
-      superTick(dt, { fly: edge.fly, wave: edge.wave, dash: edge.dash, toggle: edge.sup, tele: edge.tele, invis: edge.invis, zap: edge.zap, shield: edge.shield, tk: edge.tk, slow: edge.slow, torn: edge.torn, meteor: edge.meteor, grap: edge.grap, net: edge.net, rage: edge.rage, more: edge.more, laser: !busy && (keys.KeyJ || TB.laser || (aiming && fists)), ice: !busy && (keys.KeyK || TB.ice), punch: superPunchEdge, aimFists: aiming && fists && !busy }); superPunchEdge = false; storyTick(dt); activitiesTick(dt); cityLifeTick(dt); glisseTick(dt); lifeTick(dt); profesiaTick(dt); areneTick(dt); arcadeTick(dt); paralleleTick(dt); powers2Tick(dt); chroniquesTick(dt); lieuxTick(dt); metroTick(dt); detailsTick(); mondesTick(dt); }
+      superTick(dt, { fly: edge.fly, wave: edge.wave, dash: edge.dash, toggle: edge.sup, tele: edge.tele, invis: edge.invis, zap: edge.zap, shield: edge.shield, tk: edge.tk, slow: edge.slow, torn: edge.torn, meteor: edge.meteor, grap: edge.grap, net: edge.net, rage: edge.rage, more: edge.more, laser: !busy && (keys.KeyJ || TB.laser || (aiming && fists)), ice: !busy && (keys.KeyK || TB.ice), punch: superPunchEdge, aimFists: aiming && fists && !busy }); superPunchEdge = false; /* V57: storyTick suspended */ activitiesTick(dt); cityLifeTick(dt); glisseTick(dt); lifeTick(dt); profesiaTick(dt); areneTick(dt); arcadeTick(dt); /* V57: paralleleTick suspended */ powers2Tick(dt); /* V57: chroniquesTick suspended */ lieuxTick(dt); metroTick(dt); detailsTick(); mondesTick(dt); }
     { const r = nearRu(pl.x, pl.z), t = '➤ ' + capName(heading()) + ' · ' + districtName() + (r ? ' · ' + r.id + ' ' + r.name + ' (' + ownerName(S.ru?.[r.id]) + ')' : ''); if ($('district').textContent !== t) $('district').textContent = t;
       const tt = turfText() || eventText(), te = $('turf'); te.classList.toggle('hidden', !tt); if (tt && te._t !== tt) { te._t = tt; te.querySelector('span').textContent = tt; te.querySelector('small').textContent = turfText() ? 'Ruelles' : 'Événement'; } }
     W.edgeBounds=activeMapEdge(trCur(),W);
