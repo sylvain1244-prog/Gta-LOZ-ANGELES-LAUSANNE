@@ -1,4 +1,4 @@
-// v51 « L'Arrivée de Kaito » : l'éclair sur les quais d'Ouchy, la rencontre avec Leïla, et le Carnet d'Leïla,
+// v51 « L'Arrivée de Kaito » : l'éclair sur les quais d'Ouchy, la rencontre avec Leïla, et le Carnet de Leïla,
 // quatre chapitres qui ouvrent le lac pas à pas : Lausanne (le point d'ancrage), Vevey (les coulisses discrètes),
 // Montreux (le prestige et les hauteurs), Villeneuve (le bout du lac).
 // Idée et répliques de départ : Toledo. Module à part : rien de l'existant n'est retiré.
@@ -36,11 +36,11 @@ const keep = () => { try { save(A.pl); } catch (e) {} };
 const met = () => !!(S.sup && S.sup.appart && S.sup.appart.met);
 const rivDone = id => { try { return rivSt().done.includes(id); } catch (e) { return false; } };
 
-// ------------------------------------------------------------------ les chapitres (Carnet d'Leïla)
+// ------------------------------------------------------------------ les chapitres (Carnet de Leïla)
 export const CHAPTERS = [
   { n: 1, city: 'lausanne', ico: '⚡', name: 'Lausanne', title: "L'Éclair d'Ouchy", mood: "Le point d'ancrage",
-    pitch: "C'est là que tout commence : les ruelles animées, les factions qui s'affrontent, et les premiers repères d'Leïla.",
-    goals: [['Tomber du ciel sur les quais d’Ouchy', s => s.seen], ['Repousser les hommes du Velvet Syndicate', s => s.done.includes('velvet')], ['Monter sur la moto d’Leïla, prendre le m2 et passer la nuit chez elle', s => s.done.includes(1)]] },
+    pitch: "C'est là que tout commence : les ruelles animées, les factions qui s'affrontent, et les premiers repères de Leïla.",
+    goals: [['Tomber du ciel sur les quais d’Ouchy', s => s.seen], ['Repousser les hommes du Velvet Syndicate', s => s.done.includes('velvet')], ['Monter sur la moto de Leïla, prendre le m2 et passer la nuit chez elle', s => s.done.includes(1)]] },
   { n: 2, city: 'vevey', ico: '🍇', name: 'Vevey', title: 'Les coulisses discrètes', mood: 'Les rives et les rencontres feutrées',
     pitch: "Une étape plus posée en apparence : on y échange des informations sur les quais, et les affaires se nouent loin du tumulte.",
     goals: [['Prendre le train ou le vapeur pour Vevey', s => s.arrived.includes('vevey')], ['Libérer le marché de la Grand-Place (mission « Le Boucher »)', () => rivDone('ve1')]], quest: 've1' },
@@ -310,9 +310,9 @@ async function takeM2() {
   else {
     try { const ap = await import('./appart.js'); const a = ap.APPART_DBG && ap.APPART_DBG.st && ap.APPART_DBG.st(); if (a) a.met = true; await ap.goHome(true); } catch (e) { console.warn('arrivee', e); }
     fade(false, 400);
-    setTimeout(() => A.say([I('Chez nous. Repose-toi, Kaito. Demain, on ouvre le Carnet : Vevey nous attend.')], () => A.toast('📖 Chapitre 1 terminé · le Carnet d’Leïla est dans le menu Histoire. Prochain chapitre : Vevey')), 900);
+    setTimeout(() => A.say([I('Chez nous. Repose-toi, Kaito. Demain, je te fais découvrir Lausanne.')], () => A.toast('Chapitre 1 · Retour chez Leïla')), 900);
   }
-  setTimeout(() => { if (A.setObjective) A.setObjective('Chapitre 2 · Prends le train ou le vapeur pour Vevey', 'Carnet d’Leïla'); }, 9000);
+  setTimeout(() => { if (A.setObjective) A.setObjective('Chapitre 2 · Découvre Lausanne avec Leïla', 'Carnet de Leïla'); }, 9000);
 }
 function cleanup() {
   if (!run) return; for (const h of run.foes) removeHostile(h); run.foes = [];
@@ -345,7 +345,7 @@ function ouchyHook(dt) {
   return true;
 }
 
-// ------------------------------------------------------------------ le Carnet d'Leïla (carte du lac + chapitres)
+// ------------------------------------------------------------------ le Carnet de Leïla (carte du lac + chapitres)
 let carnet = null;
 export function openCarnet(onClose) {
   closeCarnet(); const s = st(), cur = curChapter();
@@ -366,7 +366,7 @@ export function openCarnet(onClose) {
 export function closeCarnet() { if (!carnet) return; const c = carnet; carnet = null; c.ov.remove(); c.onClose && c.onClose(); }
 export const carnetOpen = () => !!carnet;
 
-// ------------------------------------------------------------------ appels d'Leïla dans les villes du lac
+// ------------------------------------------------------------------ appels de Leïla dans les villes du lac
 const CALLS = {
   vevey: s => [T('Alors, Vevey ? Ça a l’air calme, hein. Les quais, le marché, le château… Ne te fie pas aux apparences.'),
     T('Sur la Grand-Place, le Boucher et son clan rackettent les maraîchers. Margaux, de la Confrérie du Raisin d’Or, m’a tout raconté : c’est elle qui me renseigne, ici.'),
@@ -388,10 +388,10 @@ function cityTick(dt) {
   const cur = curChapter(); if (!s.done.includes(1)) return;
   const free = !dialogOpen() && !A.busyUI() && !A.pl.fly && !A.pl.car && WANTED.level === 0;
   // fin d'un chapitre de ville : appel de félicitations (une fois)
-  for (const c of CHAPTERS.slice(1)) { const key = c.city + '_done'; if (chDone(c, s) && !s.called.includes(key)) { if (!free) return; idle += dt; if (idle < 2.5) return; idle = 0; s.called.push(key); keep(); A.say(CALLS[key](s), () => { const n = curChapter(); A.toast(n ? '📖 Chapitre ' + c.n + ' terminé · prochain : ' + n.name : '📖 Le Carnet d’Leïla est complet !'); if (n && A.setObjective) A.setObjective('Chapitre ' + n.n + ' · Prends le train ou le vapeur pour ' + n.name, 'Carnet d’Leïla'); }); return; } }
+  for (const c of CHAPTERS.slice(1)) { const key = c.city + '_done'; if (chDone(c, s) && !s.called.includes(key)) { if (!free) return; idle += dt; if (idle < 2.5) return; idle = 0; s.called.push(key); keep(); A.say(CALLS[key](s), () => { const n = curChapter(); A.toast(n ? '📖 Chapitre ' + c.n + ' terminé · prochain : ' + n.name : '📖 Le Carnet de Leïla est complet !'); if (n && A.setObjective) A.setObjective('Chapitre ' + n.n + ' · Prends le train ou le vapeur pour ' + n.name, 'Carnet de Leïla'); }); return; } }
   // arrivée dans la ville du chapitre en cours : Leïla appelle
   if (cur && cur.n > 1 && id === cur.city && !s.called.includes(cur.city)) { if (!free) { idle = 0; return; } idle += dt; if (idle < 2.5) return; idle = 0; s.called.push(cur.city); keep();
-    A.say(CALLS[cur.city](s), () => { if (A.setObjective) A.setObjective('Chapitre ' + cur.n + ' · ' + cur.goals[1][0], 'Carnet d’Leïla'); A.toast('📖 ' + cur.goals[1][0] + ' : le donneur de mission a un « ! » au-dessus de la tête'); }); }
+    A.say(CALLS[cur.city](s), () => { if (A.setObjective) A.setObjective('Chapitre ' + cur.n + ' · ' + cur.goals[1][0], 'Carnet de Leïla'); A.toast('📖 ' + cur.goals[1][0] + ' : le donneur de mission a un « ! » au-dessus de la tête'); }); }
 }
 
 // ------------------------------------------------------------------ déclenchement
@@ -472,7 +472,7 @@ function loop(now) {
     A.say([T('Kaito ? C’est Leïla. Tu te souviens de la nuit où tu es tombé du ciel, sur les quais d’Ouchy ?'), T('J’ai tout écrit dans un carnet : Lausanne, Vevey, Montreux, Villeneuve. On le reprend ensemble ?', { choices: [
       { txt: 'Revivre ce souvenir maintenant', fn: () => setTimeout(() => startArrival(true), 300) },
       { txt: 'Plus tard (menu Histoire › Arrivée)', fn: () => A.toast('📖 Le chapitre « L’Éclair d’Ouchy » t’attend dans le menu Histoire') }] })]); } return; }
-  cityTick(dt);
+  // V57: former four-city campaign calls suspended; retain arrival and resume.
 }
 
 // ------------------------------------------------------------------ style
@@ -517,7 +517,7 @@ function playChapter(c) {
 function hubChapter() {
   try { if (!window.__HUB || !window.__HUB.addChapter || hubChapter.done) return; hubChapter.done = true;
     // dans le menu, la station « Arrivée » compte les étapes du chapitre 1 ; Vevey, Montreux et Villeneuve
-    // avancent ensuite avec leurs propres missions (et le Carnet d'Leïla les suit)
+    // avancent ensuite avec leurs propres missions (et le Carnet de Leïla les suit)
     window.__HUB.addChapter({ id: 'arrivee', name: 'Arrivée', ico: '⚡', tag: 'Prologue · L’Éclair d’Ouchy, la rencontre avec Leïla', before: 'lausanne',
       state: () => { const s = st(), g = CHAPTERS[0].goals, done = g.filter(([, f]) => f(s)).length; return { done, n: g.length, next: done < g.length ? { title: g[done][0] } : null }; },
       play() { playCh1(); },
