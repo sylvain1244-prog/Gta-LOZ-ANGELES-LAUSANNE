@@ -84,7 +84,7 @@ import { initSaga, sagaTick } from './saga.js';
 import { initFamille, FAMILLE_DBG } from './famille.js';
 import { initSalons, salonsTick, salonsMini } from './salons.js';
 import { initAnnexes, annexesTick, annexesMini } from './annexes.js'; // v53 : habitants avec un « ? » et quêtes annexes
-import { initArrivee, prepareArrivalResume, arrivalResumeHint } from './arrivee.js'; // v51 : l'arrivée de Kaito à Ouchy, Leila et le Carnet des 4 chapitres
+import { initArrivee, prepareArrivalResume, arrivalResumeHint } from './arrivee.js'; // v51 : l'arrivée de Kaito à Ouchy, Leïla et le Carnet des 4 chapitres
 import { initPowers2, powers2Tick, firePower2, P2 } from './powers2.js';
 import { initChroniques, chroniquesTick, chroniquesMini, chroniquesPanel } from './chroniques.js';
 import { initIntro, prologueCam, prologueAbort } from './intro.js';
