@@ -441,11 +441,12 @@ function tick(dt) {
   coffeeT = Math.max(0, coffeeT - dt); R.steam.forEach((s, i) => { const k = ((t.t * .6 + i / 6) % 1); s.position.y = Y + 1.1 + k * .5; s.position.x = -6.85 + Math.sin(k * 6 + i) * .03; s.material.opacity = coffeeT > 0 ? (1 - k) * .5 : 0; });
   showerT = Math.max(0, showerT - dt); R.drops.forEach((s, i) => { const k = ((t.t * 2 + i / 14) % 1); s.position.set(7.6 + Math.sin(i * 7) * .25, Y + 2 - k * 1.9, 3.6 + Math.cos(i * 5) * .25); s.material.opacity = showerT > 0 ? .7 : 0; });
   if (consoleWatch && MONDES_DBG && !MONDES_DBG.game) { consoleWatch = 0; const m = document.getElementById('mondes'); if (m) m.classList.add('hidden'); }
-  // Leïla
+  // Leïla is not duplicated as an NPC while being played.
+  const playingLeila = !!A.isLeilaRP?.(); I.hm.g.visible = !playingLeila;
   if (I.spot !== 'canape' && d < 5) I.hm.g.rotation.y += (Math.atan2(p.x - I.x, p.z - I.z) - I.hm.g.rotation.y) * .1;
   animate(I.hm, I.spot === 'canape' ? 'sit' : d < 3 && dialogOpen() ? 'talk' : 'idle', dt);
   if (A.busyUI() || document.getElementById('appart-console')) return true;
-  if (d < 1.8) { const s = st();
+  if (!playingLeila && d < 1.8) { const s = st();
     if (!s.married && (s.talks || 0) >= 3 && S.money >= 2000) { A.prompt('<b>E</b> 💍 demander Leïla en mariage (bague 2 000 CHF)', propose); return true; }
     A.prompt('<b>E</b> parler à Leïla' + (!s.married && (s.talks || 0) >= 3 ? ' · 💍 bague : 2 000 CHF' : ''), inesTalk); return true; }
   let best = null, bd = 1e9; for (const it of R.items) { const dd = Math.hypot(p.x - it.x, p.z - it.z); if (dd < it.r && dd < bd) { bd = dd; best = it; } }
