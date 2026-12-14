@@ -1,0 +1,227 @@
+{
+  "title": "LOZ’ANGELES SUPER — LES DEUX SERMENTS",
+  "subtitle": "L’Empire du Léman",
+  "status": "narrative specification; not wired to game",
+  "base": "atlas-v56",
+  "player": "Kaito",
+  "companion": {
+    "displayName": "Leila",
+    "legacyName": "Inès",
+    "preserveLegacyIdentifiers": true
+  },
+  "acts": [
+    "Le Dernier Quai",
+    "Deux versions",
+    "Le Rival du Léman",
+    "Les Feux de la Riviera",
+    "Les Deux Serments"
+  ],
+  "chapters": [
+    {
+      "id": "mafia-01",
+      "act": 1,
+      "title": "L'homme tombé du ciel",
+      "location": "Ouchy",
+      "objectives": "Réutiliser arrivee.js : chute, rencontre avec Leila, combat existant, moto, M2, réveil chez elle.",
+      "completionAndCheckpoint": "Réveil validé; ne jamais rejouer à Continuer.",
+      "reward": "Appartement et téléphone"
+    },
+    {
+      "id": "mafia-02",
+      "act": 1,
+      "title": "Une ville inconnue",
+      "location": "Lausanne / Pizza Bourg",
+      "objectives": "Découvrir les commerces, aider un commerçant, apprendre la foudre.",
+      "completionAndCheckpoint": "Aider ou passer; réputation locale.",
+      "reward": "Contact commerçant"
+    },
+    {
+      "id": "mafia-03",
+      "act": 1,
+      "title": "Une nuit au Flon",
+      "location": "Flon",
+      "objectives": "Danser, prendre une photo avec Leila, parler au VIP, affronter les provocateurs.",
+      "completionAndCheckpoint": "Photo et rencontre validées.",
+      "reward": "Accès boîte"
+    },
+    {
+      "id": "mafia-04",
+      "act": 1,
+      "title": "Plus que mille",
+      "location": "Ouchy",
+      "objectives": "Examiner la photo de la chute, répondre au message, aider le témoin ou suivre la piste.",
+      "completionAndCheckpoint": "Révélation originale à retrouver avant écriture; choix témoin/piste.",
+      "reward": "Dossier LEMAN-OS"
+    },
+    {
+      "id": "mafia-05",
+      "act": 2,
+      "title": "Velvet Vice",
+      "location": "Lausanne",
+      "objectives": "Entrer par la vraie porte, discuter avec informatrice et représentant, choisir un récit, ressortir.",
+      "completionAndCheckpoint": "Choix change interlocuteur suivant; sortie testée.",
+      "reward": "Contact faction"
+    },
+    {
+      "id": "mafia-06",
+      "act": 2,
+      "title": "L'argent sale",
+      "location": "Lausanne",
+      "objectives": "Réunion mafieuse fictive, accompagner un contact, confrontation liée au trafic fictif, choix soutenir ou dénoncer.",
+      "completionAndCheckpoint": "Relations persistantes.",
+      "reward": "Réputation"
+    },
+    {
+      "id": "mafia-07",
+      "act": 2,
+      "title": "Le royaume de la nuit",
+      "location": "Flon",
+      "objectives": "Reprendre la boîte, rencontrer personnel, organiser soirée, défendre clients.",
+      "completionAndCheckpoint": "Propriété commerciale sans achat obligatoire.",
+      "reward": "Gestion boîte"
+    },
+    {
+      "id": "mafia-08",
+      "act": 2,
+      "title": "Les photographies interdites",
+      "location": "Lausanne",
+      "objectives": "Comparer photos, visiter casino, retrouver photographe, récupérer preuve.",
+      "completionAndCheckpoint": "Piste Vevey débloquée.",
+      "reward": "Galerie enquête"
+    },
+    {
+      "id": "mafia-09",
+      "act": 3,
+      "title": "Bienvenue à Vevey",
+      "location": "Vevey",
+      "objectives": "Gare, rivage, habitants, enquête sur substance fictive N-EX (nom provisoire).",
+      "completionAndCheckpoint": "Rencontre avec contact local.",
+      "reward": "Accès missions Vevey"
+    },
+    {
+      "id": "mafia-10",
+      "act": 3,
+      "title": "Le prix du silence",
+      "location": "Vevey",
+      "objectives": "Protéger informateur ou tenir promesse au Pacte; poursuite et combat.",
+      "completionAndCheckpoint": "Promesse enregistrée.",
+      "reward": "Allié selon choix"
+    },
+    {
+      "id": "mafia-11",
+      "act": 3,
+      "title": "Le rival",
+      "location": "Vevey",
+      "objectives": "Combat deux phases, esquives, glace, souffle, vol.",
+      "completionAndCheckpoint": "Checkpoint avant boss; vaincre ou repousser.",
+      "reward": "Progression pouvoirs"
+    },
+    {
+      "id": "mafia-12",
+      "act": 3,
+      "title": "Entre deux familles",
+      "location": "Vevey",
+      "objectives": "Aider Veilleurs ou Pacte ou agir seul; protéger habitants.",
+      "completionAndCheckpoint": "Alliés disponibles en finale; aucune faction obligatoire.",
+      "reward": "Soutien ou accès indépendant"
+    },
+    {
+      "id": "mafia-13",
+      "act": 4,
+      "title": "Champagne et diamants",
+      "location": "Montreux",
+      "objectives": "Gala avec Leila, photo du couple, conversations, indice sur parrain.",
+      "completionAndCheckpoint": "Indice obtenu sans achat de tenue coûteuse.",
+      "reward": "Accès VIP"
+    },
+    {
+      "id": "mafia-14",
+      "act": 4,
+      "title": "Les secrets du casino",
+      "location": "Montreux",
+      "objectives": "Interroger propriétaire, découvrir financement fictif; blackjack facultatif.",
+      "completionAndCheckpoint": "Aucune mise réelle; mini-jeu non obligatoire.",
+      "reward": "Contacts"
+    },
+    {
+      "id": "mafia-15",
+      "act": 4,
+      "title": "La guerre du lac",
+      "location": "Montreux",
+      "objectives": "Mission bateau prêté ou alternative terrestre, sauvetage et retour à pied.",
+      "completionAndCheckpoint": "Véhicule pilotable à vérifier; aucun achat requis.",
+      "reward": "Activités lac"
+    },
+    {
+      "id": "mafia-16",
+      "act": 4,
+      "title": "La dernière danse",
+      "location": "Flon",
+      "objectives": "Soirée avec Leila, photo, attaque de la boîte, sauver clients, confrontation rival.",
+      "completionAndCheckpoint": "Sauvegarder avant attaque; mode Rage seulement si compatible.",
+      "reward": "État boîte endommagée"
+    },
+    {
+      "id": "mafia-17",
+      "act": 5,
+      "title": "Les cendres de notre empire",
+      "location": "Lausanne",
+      "objectives": "Retrouver employés, reconstruire, comparer photos, identifier traître.",
+      "completionAndCheckpoint": "Progression reconstruction persistante.",
+      "reward": "Réouverture progressive"
+    },
+    {
+      "id": "mafia-18",
+      "act": 5,
+      "title": "Le dernier parrain",
+      "location": "Villeneuve",
+      "objectives": "Retrouver alliés, archives, confrontation mafieuse fictive.",
+      "completionAndCheckpoint": "Révélation à aligner sur canon existant.",
+      "reward": "Accès finale"
+    },
+    {
+      "id": "mafia-19",
+      "act": 5,
+      "title": "La tempête du Léman",
+      "location": "Villeneuve",
+      "objectives": "Boss terrestre puis aérien, protéger habitants, maîtriser pouvoirs.",
+      "completionAndCheckpoint": "Checkpoint par phase; solo possible.",
+      "reward": "Fin de conflit"
+    },
+    {
+      "id": "mafia-20",
+      "act": 5,
+      "title": "Plus que mille raisons",
+      "location": "Ouchy",
+      "objectives": "Retrouver Leila, revoir photos, choisir Veilleurs/Pacte/indépendant, générique.",
+      "completionAndCheckpoint": "Épilogue jouable, ville réactive, aucun redémarrage.",
+      "reward": "Monde ouvert permanent"
+    }
+  ],
+  "endings": [
+    "Veilleurs du Léman",
+    "Pacte des Ombres",
+    "Indépendant"
+  ],
+  "photos": [
+    1,
+    2,
+    3,
+    4,
+    7,
+    9,
+    13,
+    15,
+    16,
+    17,
+    20
+  ],
+  "constraints": [
+    "Preserve V56 and saves; no main/public changes",
+    "Keep original Têtard Studio assets and rights",
+    "Original Plus que mille reveal unresolved; do not overwrite canon",
+    "All cinematics skippable and replayable separately; never replay intro on Continue",
+    "No paid requirements; mini-games optional; fictional currency only",
+    "Test doors, touch controls, checkpoints, vehicles and rewards exactly once"
+  ]
+}
