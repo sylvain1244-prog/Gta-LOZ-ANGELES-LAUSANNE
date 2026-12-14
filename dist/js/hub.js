@@ -333,17 +333,17 @@ function render() {
     return `<div class="hb-sec"><div class="hb-st"><h3>${t}</h3><span>${sub}</span></div><div class="hb-cards">${cards}</div></div>`;
   }).join('');
   ov.querySelector('.hb-scroll').innerHTML = `
-  <div class="hb-story"><div class="k">MODE HISTOIRE · ${tot}/${all} MISSIONS</div><h2>La Ligne du Léman</h2>
-  <p>Une seule histoire, de Lausanne à Villeneuve. Tu reprends le Flon, puis tu prends le train vers Vevey, Montreux et Villeneuve pour faire tomber les gangs de la Riviera, jusqu’à la grande bataille sur le lac.</p>
+  <div class="hb-story"><div class="k">MODE HISTOIRE · ${tot}/${all} MISSIONS</div><h2>LES DEUX SERMENTS</h2>
+  <p>Kaito tombe du ciel à Ouchy. Leïla le recueille. Leur aventure commence à Lausanne, entre vie nocturne, mafia et pouvoirs. Le mode RP de Leïla se débloque depuis leur appartement.</p>
   <div class="hb-line">${stations}</div>
   <div class="hb-row"><button type="button" class="hb-go hb-cont">▶ ${save || inGame ? 'Continuer l’histoire' : 'Commencer l’histoire'}<small>${nx.tag}${nextQ && !nx.tag.includes(nextQ.title) ? ' · ' + esc(nextQ.title) : ''}</small></button>
   ${!inGame ? '<button type="button" class="hb-go alt hb-newg">Nouvelle partie</button>' : ''}<button type="button" class="hb-go alt hb-intro">Revoir l’intro</button></div></div>
-  <div class="hb-sec hb-chap"><div class="hb-st"><h3>📖 Chapitres</h3><span>Choisis ton personnage et rejoue un chapitre</span></div><div class="hb-cards">${chapCards}</div></div>
+  <div class="hb-sec hb-chap"><div class="hb-st"><h3>📖 Chapitres</h3><span>Kaito · campagne principale</span></div><div class="hb-cards">${chapCards}</div></div>
   ${secs}
   <div class="hb-foot">Mafia Hero Lausanne · fais défiler pour voir tous les modes</div>`;
   const sc = ov.querySelector('.hb-scroll');
   sc.querySelector('.hb-cont').onclick = () => {
-    if (!save && !inGame) return playChapter(nx.id);
+    if (!save && !inGame) { close(); $('btn-new').click(); return; }
     close();
     if (!inGame) $('btn-continue').click();
   };
