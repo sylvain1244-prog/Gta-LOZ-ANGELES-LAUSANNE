@@ -1,4 +1,4 @@
-// v63 (13 déc., demande de Toledo) : plus aucun véhicule « fait en code » générique dans la ville.
+// v63-v64 (13 déc., demande de Toledo) : plus aucun véhicule « fait en code » générique dans la ville.
 // Les anciens modèles de vehicle.js (berline, taxi, citadine, scooter, roadster…, faits de boîtes extrudées)
 // deviennent des alias vers les modèles détaillés de nos garages : hypercars et Mustang de supercars.js,
 // collection Auto-Toledo (toledo-vehicles.js). Leurs identifiants restent valables (sauvegardes, missions,
@@ -7,17 +7,18 @@
 import { MODELS } from './vehicle.js';
 import './supercars.js';
 import './toledo-vehicles.js';
+import './grab3d-vehicules.js'; // v64 : fourgon, camion, taxi et police Grab3D (CC0)
 
 // ancien id -> modèle détaillé (choisi pour garder l'esprit : utilitaire -> 4x4, citadine -> petite sportive…)
 export const GARAGE_ALIAS = {
   // voitures de base et signature des 4 personnages
-  valmont: 'at_lexus_lc500', taxi: 'at_mercedes_classe_g', citadine: 'at_alpine_a110',
+  valmont: 'at_lexus_lc500', taxi: 'g3_taxi', citadine: 'at_alpine_a110',
   p_alanovic: 'at_mercedes_classe_g', p_giuseppe: 'pg_zonda', p_nicolas: 'kg_agera', p_pedro: 'at_defender_90',
   // catalogue de concession
-  fourgon: 'at_defender_90', break: 'at_mercedes_classe_g', pickup: 'at_defender_90', berline: 'at_porsche_911_992',
+  fourgon: 'g3_van', break: 'at_mercedes_classe_g', pickup: 'at_defender_90', berline: 'at_porsche_911_992',
   suv: 'at_mercedes_classe_g', coupe: 'at_porsche_911_992', sport: 'hn_venom', limo: 'at_lexus_lc500',
-  volta: 'at_alpine_a110', ruelle: 'at_suzuki_jimny', ouchy: 'at_mazda_mx5_nd', minibus: 'at_mercedes_classe_g',
-  camion: 'at_defender_90', bulle: 'at_suzuki_jimny', familia: 'at_lexus_lc500', alpin: 'at_defender_90',
+  volta: 'at_alpine_a110', ruelle: 'at_suzuki_jimny', ouchy: 'at_mazda_mx5_nd', minibus: 'g3_van',
+  camion: 'g3_truck', bulle: 'at_suzuki_jimny', familia: 'at_lexus_lc500', alpin: 'at_defender_90',
   classique: 'at_morgan_super_3', voltpick: 'at_countach_lpi', eclair: 'kg_jesko',
   // deux-roues
   scooter: 'at_vespa', roadster: 'yam_r7', trail: 'at_kalk_ink', sportbike: 'yam_r1', chopper: 'at_atelier_chopper',

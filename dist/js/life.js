@@ -44,8 +44,24 @@ function flush() {
     const I = inst[k]; if (!I.list.length) continue;
     const m = new THREE.InstancedMesh(I.geo, I.mat, I.list.length);
     I.list.forEach((p, i) => { o.position.set(p.x, p.y, p.z); o.rotation.set(0, p.ry, 0); o.scale.setScalar(p.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (p.col !== undefined) m.setColorAt(i, c.setHex(p.col)); });
-    m.castShadow = true; m.receiveShadow = true; scene.add(m);
+    m.castShadow = true; m.receiveShadow = true; scene.add(m); I.mesh = m;
   }
+}
+// v64 : vélos Grab3D (CC0) à la place des vélos en anneaux et barres ; les anciens restent si le modèle ne charge pas
+const BIKE_SPOTS = [];
+function grabBikes() {
+  if (!BIKE_SPOTS.length) return;
+  import('./grab3d-vehicules.js').then(m => m.grab3d('bicycle')).then(src => {
+    const o = new THREE.Object3D(), parts = [];
+    src.updateMatrixWorld(true);
+    src.traverse(n => { if (n.isMesh) parts.push(n); });
+    for (const n of parts) {
+      const m = new THREE.InstancedMesh(n.geometry, n.material, BIKE_SPOTS.length);
+      BIKE_SPOTS.forEach((p, i) => { o.position.set(p.x, p.y, p.z); o.rotation.set(0, p.ry, 0); o.scale.setScalar(1); o.updateMatrix(); o.matrix.multiply(n.matrixWorld); m.setMatrixAt(i, o.matrix); });
+      m.castShadow = true; m.receiveShadow = false; scene.add(m);
+    }
+    for (const k of ['bkW', 'bkB']) if (inst[k] && inst[k].mesh) { scene.remove(inst[k].mesh); inst[k].mesh.dispose?.(); }
+  }).catch(e => console.warn('vélos grab3d', e));
 }
 const LOOKS = () => ({ skin: rand(0, 6) | 0, hair: rand(0, 4) | 0, hairCol: rand(0, 5) | 0, beard: Math.random() < .3 ? 1 : 0, build: rand(0, 3) | 0, outfit: rand(0, 8) | 0, shoes: rand(0, 3) | 0, watch: Math.random() < .3, chain: false, body: Math.random() < .45 ? 1 : 0 });
 function person(x, y, z, ry, anim, extra = {}) {
@@ -151,6 +167,7 @@ function bikes(at, n) {
     const x = sp.x + rx * (i - n / 2) * .55, z = sp.z + rz * (i - n / 2) * .55, y = groundAt(x, z, sp.y + 1);
     for (const s of [-1, 1]) { const o = new THREE.Object3D(); void o; inst[wheel].list.push({ x: x + fx * .45 * s, y: y + .33, z: z + fz * .45 * s, ry: ry + Math.PI / 2, s: 1 }); }
     put(bar, x, y, z, ry, 1, cols[i % cols.length]);
+    BIKE_SPOTS.push({ x, y, z, ry });
   }
 }
 // ------------------------------------------------------------------ pigeons
@@ -197,7 +214,7 @@ export function initLife(api) {
     busStop(PL.riponne, 20, -18); busStop(PL.stf, -18, 14); busStop(PL.flon, 22, 20);
     kiosk(PL.stf);
     for (const k of ['flon', 'riponne', 'stf', 'cath']) { planters(PL[k], 10); bikes(PL[k], 5); pigeons(PL[k], 9); }
-    flush(); buildBirds();
+    flush(); buildBirds(); setTimeout(grabBikes, 4000);
   } catch (e) { console.warn('décors', e); }
   ready = true;
 }
