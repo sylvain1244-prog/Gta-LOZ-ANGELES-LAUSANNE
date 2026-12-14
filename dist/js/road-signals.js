@@ -104,7 +104,7 @@ export function planRoadSignals(roads,{anchors=[],floor,clear,lights=3,plain=4})
 }
 
 function signAtlas(THREE) {
-  const c=document.createElement('canvas');c.width=512;c.height=128;const d=c.getContext('2d');
+  const c=document.createElement('canvas');c.width=1024;c.height=256;const d=c.getContext('2d');d.scale(2,2);
   const poly=(x,p,col)=>{d.fillStyle=col;d.beginPath();p.forEach(([a,b],i)=>i?d.lineTo(x+a,b):d.moveTo(x+a,b));d.closePath();d.fill();};
   const square=(x,col)=>{d.fillStyle='#f8f6e8';d.fillRect(x+6,6,116,116);d.fillStyle=col;d.fillRect(x+11,11,106,106);};
   square(0,'#174ca5');poly(0,[[16,105],[64,19],[112,105]],'#ffffff');
@@ -117,13 +117,13 @@ function signAtlas(THREE) {
   d.fillStyle='#fdfcf3';d.beginPath();d.arc(320,64,42,0,Math.PI*2);d.fill();d.fillStyle='#171b20';d.font='900 52px sans-serif';d.fillText('30',320,65);
   poly(384,[[64,5],[123,114],[5,114]],'#f9f6e8');poly(384,[[64,12],[115,110],[13,110]],'#b52e37');poly(384,[[64,32],[98,97],[30,97]],'#fffaf1');
   d.fillStyle='#20262a';d.font='900 55px sans-serif';d.fillText('!',448,77);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
 }
 
 export function renderRoadSignals(THREE,parent,plan,{floor,clear,mark=false,merge}){
   const g=new THREE.Group();g.name='Signalisation routière';parent.add(g);
   const body=new THREE.MeshStandardMaterial({color:0x222e35,roughness:.78});
-  const metal=new THREE.MeshStandardMaterial({color:0x5e6870,roughness:.61});
+  const metal=new THREE.MeshStandardMaterial({color:0x77818a,roughness:.64,metalness:.35});
   const marks=new THREE.MeshStandardMaterial({color:0xecc84c,roughness:.82,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
   const signs=new THREE.MeshBasicMaterial({map:signAtlas(THREE),transparent:true,alphaTest:.65,side:THREE.DoubleSide});
   const a=[],b=[],c=[],bars=[],heads=[],lines=[],poles=[];
@@ -133,10 +133,10 @@ export function renderRoadSignals(THREE,parent,plan,{floor,clear,mark=false,merg
     for(let i=0;i<uv.count;i++)uv.setX(i,(uv.getX(i)*.99+.005+idx)/4);
     return geo.rotateY(angle).translate(x,y,z);
   };
-  const lampGeo=new THREE.CircleGeometry(.128,12);
+  const lampGeo=new THREE.CircleGeometry(.128,24);
   const off=[0x451317,0x463418,0x103223], on=[0xff3c42,0xffbe36,0x39f49b];
   const lamps=[...off,...on].map(color=>new THREE.MeshBasicMaterial({color}));
-  const pole=(p,h)=>{poles.push(p);a.push(new THREE.CylinderGeometry(.058,.076,h,7).translate(p.x,p.y+h/2,p.z));};
+  const pole=(p,h)=>{poles.push(p);a.push(new THREE.CylinderGeometry(.058,.076,h,10).translate(p.x,p.y+h/2,p.z));a.push(new THREE.CylinderGeometry(.105,.13,.15,10).translate(p.x,p.y+.075,p.z));};
   const face=(p,ang,idx,h=2.25,size=.67)=>c.push(makeFace(p.x,p.y+h,p.z,ang,idx,size));
   for(const j of plan){
     for(const [i,l] of j.legs.entries()){
