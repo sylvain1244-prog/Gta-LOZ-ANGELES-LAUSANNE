@@ -183,9 +183,9 @@ const LEILA_RP_LOOK = { skin: 1, body: 1, hair: 4, hairCol: 1, build: 0, outfit:
 function switchLeilaRP() {
   if (S.state !== 'play' || trCur()?.id !== 'appart' || dialogOpen() || PHONE.open || pl.car || pl.fly || WANTED.level > 0) { toast('Change de personnage à la maison, hors combat et dialogue.', true); return; }
   releaseAll();
-  if (!leilaRP) { kaitoPowerOn = supState().on; supState().on = false; }
+  if (!leilaRP) { kaitoPowerOn = supState().on; supState().rpKaitoPower = kaitoPowerOn; supState().on = false; }
   leilaRP = !leilaRP;
-  if (!leilaRP) supState().on = kaitoPowerOn;
+  if (!leilaRP) { supState().on = kaitoPowerOn; delete supState().rpKaitoPower; }
   rebuildPlayer(); syncRPButton();
   API.setObjective(leilaRP ? 'Profite de Lausanne : maison, boutiques, repas et photos' : 'Reprends ton aventure', leilaRP ? 'Leïla · Vie quotidienne' : 'Kaito · Histoire');
 }
@@ -317,7 +317,7 @@ function snapToCarRoad(x, z) {
   return best;
 }
 async function startGame(cont) {
-  leilaRP = false; S.ch = 'kaito'; syncRPButton();
+  leilaRP = false; S.ch = 'kaito'; if (typeof supState().rpKaitoPower === 'boolean') { supState().on = supState().rpKaitoPower; delete supState().rpKaitoPower; } syncRPButton();
   if (pl.hm) scene.remove(pl.hm.g); pl.hm = null;
   eqState(); weapState(); phoneState(); rebuildPlayer(); renderWeapon(); clearWanted();
   pl.car=null; pl.fly=false; pl.ground=false; pl.saveAt=null;
@@ -1074,7 +1074,7 @@ function frame(now) {
     { const d = $('dot'); if (d) { const show = !pl.car && !PHONE.open && !dialogOpen() && $('cross').classList.contains('hidden'); d.classList.toggle('hidden', !show); // v48 : point de visée
       if (show && (++dotN & 3) === 0) { const t = reticleTarget(curWeapon().melee ? 6 : (curWeapon().range || 40)); d.classList.toggle('tgt', !!t && t.kind !== 'civil'); d.classList.toggle('civ', !!t && t.kind === 'civil'); d.classList.toggle('act', !t && !!promptFn); } } }
     { const fists = weapState().cur === 'poing', busy = PHONE.open || dialogOpen();
-      if (!leilaRP) superTick(dt, { fly: edge.fly, wave: edge.wave, dash: edge.dash, toggle: edge.sup, tele: edge.tele, invis: edge.invis, zap: edge.zap, shield: edge.shield, tk: edge.tk, slow: edge.slow, torn: edge.torn, meteor: edge.meteor, grap: edge.grap, net: edge.net, rage: edge.rage, more: edge.more, laser: !busy && (keys.KeyJ || TB.laser || (aiming && fists)), ice: !busy && (keys.KeyK || TB.ice), punch: superPunchEdge, aimFists: aiming && fists && !busy }); superPunchEdge = false; /* V57: storyTick suspended */ activitiesTick(dt); cityLifeTick(dt); glisseTick(dt); lifeTick(dt); profesiaTick(dt); areneTick(dt); arcadeTick(dt); /* V57: paralleleTick suspended */ if (!leilaRP) powers2Tick(dt); /* V57: chroniquesTick suspended */ lieuxTick(dt); metroTick(dt); detailsTick(); mondesTick(dt); }
+      if (!leilaRP) superTick(dt, { fly: edge.fly, wave: edge.wave, dash: edge.dash, toggle: edge.sup, tele: edge.tele, invis: edge.invis, zap: edge.zap, shield: edge.shield, tk: edge.tk, slow: edge.slow, torn: edge.torn, meteor: edge.meteor, grap: edge.grap, net: edge.net, rage: edge.rage, more: edge.more, laser: !busy && (keys.KeyJ || TB.laser || (aiming && fists)), ice: !busy && (keys.KeyK || TB.ice), punch: superPunchEdge, aimFists: aiming && fists && !busy }); superPunchEdge = false; /* V57: storyTick suspended */ activitiesTick(dt); cityLifeTick(dt); glisseTick(dt); lifeTick(dt); if (!leilaRP) { profesiaTick(dt); areneTick(dt); } arcadeTick(dt); /* V57: paralleleTick suspended */ if (!leilaRP) powers2Tick(dt); /* V57: chroniquesTick suspended */ lieuxTick(dt); metroTick(dt); detailsTick(); mondesTick(dt); }
     { const r = nearRu(pl.x, pl.z), t = '➤ ' + capName(heading()) + ' · ' + districtName() + (r ? ' · ' + r.id + ' ' + r.name + ' (' + ownerName(S.ru?.[r.id]) + ')' : ''); if ($('district').textContent !== t) $('district').textContent = t;
       const tt = turfText() || eventText(), te = $('turf'); te.classList.toggle('hidden', !tt); if (tt && te._t !== tt) { te._t = tt; te.querySelector('span').textContent = tt; te.querySelector('small').textContent = turfText() ? 'Ruelles' : 'Événement'; } }
     W.edgeBounds=activeMapEdge(trCur(),W);
@@ -1143,8 +1143,8 @@ function doAct(k, down) {
   if (k === 'run') return setRun(!runToggle);
   if (k === 'crouch') { pl.crouch = !pl.crouch; return; }
   if (k === 'lights') { if (pl.car) pl.car.lights = !pl.car.lights; else toast('Phares : seulement en voiture'); return; }
-  if (k === 'weap') return cycleWeapon(1);
-  if (k === 'reload') return reload();
+  if (k === 'weap') return leilaRP ? undefined : cycleWeapon(1);
+  if (k === 'reload') return leilaRP ? undefined : reload();
   if (k === 'cam') return toggleCam();
   if (k === 'phone') { if (S.state === 'play') { togglePhone(); if (PHONE.open) pl.act = 'phone'; } }
 }
