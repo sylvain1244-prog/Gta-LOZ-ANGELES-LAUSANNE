@@ -2,7 +2,7 @@ import {THREE} from './core.js';
 import {addInteriorDef,addInterior,INT,IH} from './interiors.js';
 import {shopDoor} from './shops-riviera.js';
 import {makeCar,MODELS} from './vehicle.js';
-import {dressAutoToledo} from './atelier-glb.js';
+import {dressAutoToledo,liftUnder} from './atelier-glb.js';
 
 const ROOMS=new Map(),ENTRIES=new Map();
 const DB={
@@ -61,11 +61,9 @@ function dress(R,d,mode,A){
  art(R,mode==='buy'?'ESPACE LIVRAISON':'RÉVISION · PEINTURE',3.4,2.6,-R.hd+.07,4.3,.62);
  IH.npc(R,IH.LK({skin:d.seller==='Lina'?3:2,body:d.seller==='Lina'?1:0,beard:d.seller==='Lina'?0:1,hair:2,outfit:3}),-2.42,-2.95,0,'idle');
  if(mode==='tune'){
-  for(const s of [-1,1]){
-   b(R,x1+s*1.69,0,z1,.30,2.9,.42,d.tone,true);b(R,x1+s*1.69,0,z1,.46,.07,2.57,metal);
-   b(R,x1+s*.81,.76,z1,.48,.12,4.65,0x565f65);
-   for(const dz of [-2.1,2.1])b(R,x1+s*.88,.50,z1+dz,.37,.41,.30,0x2e323c);
-  }
+  // v64 : pont élévateur deux colonnes en 3D (Grab3D, CC0) à la place des colonnes en blocs ; mêmes collisions
+  for(const s of [-1,1])R.solids.push([x1+s*1.69-.4,x1+s*1.69+.4,z1-.46,z1+.46]);
+  liftUnder(R,x1,z1);
   art(R,'POSTE 01',5.94,1.9,-2.70,1.72,.39).rotation.y=-Math.PI/2;
   const rack=b(R,6.17,0,-2.8,.61,1.7,2.3,0x39454b,true);
   for(let j=0;j<3;j++)b(R,5.82,.39+j*.47,-2.8,.075,.14,2.30,j%2?d.tone:0x814d38);

@@ -46,6 +46,7 @@ import { initGangs, gangTick, RUELLES, GANGS, GIDS, myGang, gangCol, ownerName, 
 import { sideActive } from './sidequest.js';
 import { MODELS } from './vehicle.js';
 import { initShowroom, openShowroom, SHOWROOM } from './showroom.js'; // v55 : hypercars, motos et salle d'exposition 3D
+import './vehicules-garage.js'; // v63 : les anciens véhicules génériques prennent les modèles détaillés du garage
 import { initGarages, garagesTick, garagesMap, toledoOldTuningIcons, openToledoTuning, applyGarageTuning, blip } from './garages.js';
 import { createJewelMinute } from './jewel-minute.js';
 import { initBijoux, bijouxTick, ensureJeweler, jewelDoor } from './bijoux.js';

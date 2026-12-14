@@ -1,7 +1,7 @@
 // v64 : STATIONS-SERVICE « LÉMAN ÉNERGIE » (enseigne inventée) avec pompes à essence GLB (pack Grab3D CC0).
 // Où : à Lausanne, au plus près de vraies stations du centre (adresses officielles géocodées avec swisstopo) mais dans la
 // zone jouable, au bord des tracés officiels : Tunnel (Tamoil, place du Tunnel 21), rue de Genève (Tamoil, rue de Genève 24),
-// Montbenon (Shell, chemin de Mornex 36) et Mon-Repos (Shell, av. Mon-Repos). À Vevey, Montreux et Villeneuve : une station
+// Montbenon (Shell, chemin de Mornex 36). (Mon-Repos, à l'est, tombe hors de la ville jouable : pas de place libre.) À Vevey, Montreux et Villeneuve : une station
 // sur une grande route, loin du lac. Chaque station est posée sur un terrain libre (aucun bâtiment, aucune chaussée sous la dalle),
 // la dalle épouse le sol (pas de bosse ni de trou), la façade donne sur la route.
 // Ce qu'on y fait : arrêter sa voiture sous l'auvent ou devant l'atelier express, puis E : réparer, faire le plein (Super 98 :
@@ -21,7 +21,6 @@ const LAUSANNE = [
   { id: 'st_tunnel', name: 'Station du Tunnel', real: [106, -441] },
   { id: 'st_geneve', name: 'Station Rue de Genève', real: [-496, -112] },
   { id: 'st_montbenon', name: 'Station Montbenon', real: [-526, 270], r: 400 },
-  { id: 'st_monrepos', name: 'Station Mon-Repos', real: [464, 248], r: 400 },
 ];
 const TOWNS = { vevey: 'Station de la Veveyse', montreux: 'Station des Planches', villeneuve: 'Station du Chablais' };
 const PW = 9, PD = 6.5; // demi-dalle : 18 × 13 m

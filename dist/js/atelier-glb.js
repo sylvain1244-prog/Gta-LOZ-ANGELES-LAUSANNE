@@ -67,6 +67,9 @@ function liftWithCar(parent, x, y, z, ry, kind, col, up = 1.45) {
   } });
 }
 
+// pont de l'atelier Tuning : la voiture de démonstration de toledo-hall.js est posée à 0,88 m ; on monte le chariot dessous
+export function liftUnder(R, x, z) { return prop(R.g, 'car-lift', x, 0, z, { then: m => { const c = node(m, /carriage/); if (c) c.position.y += .62; } }); }
+
 // --------------------------------------------------------------- notre garage du Petit-Chêne (maison.js, scène 'garage')
 // Le plan de maison.js : allée centrale |z| < 3.7 (piliers à ±3.9), places de voitures au-delà, portail en z = +DZ,
 // escalier et tableau des clés à l'ouest (x = -WX), établi et panneau d'outils à l'est (x = WX - 1.6). Le coin atelier
