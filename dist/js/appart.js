@@ -215,10 +215,10 @@ function build(sc, visit = null) {
     const sign=label('Sortie', '#fff0d7', 'rgba(20,25,33,.86)', 1.15);
     sign.position.set(0,2.45,DZ-.35);g.add(sign);
   }else{
-  box(WX * 2, .55, .22, 0xeeeae2, 0, 0, DZ); box(WX * 2, .18, .22, 0xeeeae2, 0, HH - .18, DZ); for (let x = -WX; x <= WX + .01; x += 2.66) box(.1, HH - .7, .16, 0x3a3d42, x, .55, DZ);
-  const gl = new THREE.Mesh(new THREE.PlaneGeometry(WX * 2, HH - .73), std(0xcfe8ff, { t: .1, r: .05 })); gl.position.set(0, yBase + .55 + (HH - .73) / 2, DZ - .02); gl.rotation.y = Math.PI; g.add(gl);
+  for(const [w,x] of [[8.0,-4],[6.0,5]]) box(w,.55,.22,0xeeeae2,x,0,DZ); box(WX * 2, .18, .22, 0xeeeae2, 0, HH - .18, DZ); for (let x = -WX; x <= WX + .01; x += 2.66) if(x<=0||x>=2) box(.1, HH - .7, .16, 0x3a3d42, x, .55, DZ);
+  const gl = new THREE.Mesh(new THREE.PlaneGeometry(8, HH - .73), std(0xcfe8ff, { t: .1, r: .05 })); gl.position.set(-4, yBase + .55 + (HH - .73) / 2, DZ - .02); gl.rotation.y = Math.PI; g.add(gl); const eastGlass=gl.clone();eastGlass.geometry=new THREE.PlaneGeometry(6,HH-.73);eastGlass.position.x=5;g.add(eastGlass);
   for (const s of [-1, 1]) box(.9, HH - .7, .1, 0xd8c8a8, s * (WX - .5), .6, DZ - .2); // rideaux
-  solids.push({ x: 0, z: -DZ - .2, hw: WX, hd: .35, fixed: true }, { x: 0, z: DZ + .2, hw: WX, hd: .35, fixed: true }, { x: -WX - .2, z: 0, hw: .35, hd: DZ, fixed: true }, { x: WX + .2, z: 0, hw: .35, hd: DZ, fixed: true });
+  solids.push({ x: 0, z: -DZ - .2, hw: WX, hd: .35, fixed: true }, { x: -4, z: DZ + .2, hw: 4, hd: .35, fixed: true }, { x: 5, z: DZ + .2, hw: 3, hd: .35, fixed: true }, { x: -WX - .2, z: 0, hw: .35, hd: DZ, fixed: true }, { x: WX + .2, z: 0, hw: .35, hd: DZ, fixed: true });
   }
   for (const y of [.1, 2.45]) box(WX * 2, .03, .02, 0xc8a24a, 0, y, -DZ + .012, { m: .5, r: .35 });
   const finish=palette?(m,id)=>tintHomeFurniture(m,palette,id):null;
@@ -332,12 +332,27 @@ function build(sc, visit = null) {
   const sun = new THREE.DirectionalLight(0xfff2dc, 1.1); sun.position.set(3, yBase + 8, 14); sun.target.position.set(0, yBase, 0); g.add(sun); g.add(sun.target); room.sun = sun;
   room.hemi = new THREE.HemisphereLight(0xfff6e8, 0x6a5a48, .85); g.add(room.hemi);
   if(!visit){
+    // Terrasse privative : accès central, sol continu, garde-corps et mobilier hors passage.
+    box(8,.18,4,0xb7b2a5,0,-.18,7,{r:.92});
+    for(let x=-3.5;x<=3.5;x+=1)box(.018,.008,3.96,0x77736a,x,.001,7);
+    for(let z=5.5;z<9;z+=.5)box(7.98,.008,.018,0x77736a,0,.001,z);
+    box(8,.12,.12,0x41474b,0,1.03,8.94);box(8,.10,.10,0x41474b,0,.08,8.94);
+    for(const x of [-3.94,3.94]){box(.12,.12,4,0x41474b,x,1.03,7);for(let z=5.2;z<9;z+=.36)box(.045,1.03,.045,0x51575a,x,0,z);}
+    for(let x=-3.8;x<4;x+=.32)box(.045,1.03,.045,0x51575a,x,0,8.94);
+    const patioOld=g.children.length;
+    box(1.6,.08,.85,0x8e7154,-2.35,.72,7.2);for(const x of [-2.98,-1.72])for(const z of [6.9,7.5])box(.06,.72,.06,0x55595a,x,0,z);
+    solids.push({x:-2.35,z:7.2,hw:1.1,hd:.85,fixed:true});
+    homeGLB(g,'exterieur/patio-set.glb',-2.35,yBase,7.2,2.1,1.2,1.6,g.children.slice(patioOld));
+    const grillOld=g.children.length;box(1.2,.9,.65,0x3b4245,2.75,0,8.1);box(1.24,.18,.69,0x757b7c,2.75,.9,8.1);
+    solids.push({x:2.75,z:8.1,hw:.75,hd:.5,fixed:true});
+    homeGLB(g,'exterieur/gas-grill.glb',2.75,yBase,8.1,1.25,1.25,.72,g.children.slice(grillOld));
     // Détails fixes, hors cheminement et sans modification des interactions.
     for(const side of [-1,1]){
       box(.035,.12,8.5,0xe2d6c3,side*(WX-.025),0,-.35);
     }
     box(15.8,.12,.035,0xd8c7ac,0,0,-DZ+.025);
     for(let xx=-6.65;xx<7.5;xx+=2.66){
+      if(xx>-1.3&&xx<3.3)continue;
       box(2.48,.045,.26,0xd7cfc0,xx,.54,DZ-.10,{r:.68});
       box(.045,HH-.74,.12,0x686a6a,xx,.56,DZ-.09,{m:.25,r:.45});
     }
@@ -351,7 +366,7 @@ function build(sc, visit = null) {
   // Leïla
   const hm = makeHuman({ ...INES.look }); g.add(hm.g); room.ines = { hm, x: -4.2, z: -3.4, spot: 'cuisine' }; hm.g.position.set(-4.2, yBase, -3.4);
   room.inesSolid = { x: -4.2, z: -3.4, r: .45, y0: yBase, top: yBase + 2 }; solids.push(room.inesSolid);
-  const inRoom = (x, z) => Math.abs(x) < WX - .25 && Math.abs(z) < DZ - .25;
+  const inRoom = (x,z) => (Math.abs(x)<WX-.25 && z>-DZ+.25 && z<DZ-.25) || (x>.30 && x<1.70 && z>=DZ-.25 && z<=DZ+.5) || (x>-3.7 && x<3.7 && z>DZ+.15 && z<8.65);
   g.visible = false;
   // interactions (position, rayon, texte, action)
   room.items = [
