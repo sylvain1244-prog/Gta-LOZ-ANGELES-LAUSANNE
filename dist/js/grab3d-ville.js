@@ -374,8 +374,13 @@ function special(g, solids, o) {
     if (!pts.every(([a, b]) => !o.onRoad(a, b) && o.clear(a, b, .2))) continue;
     // pas par-dessus un autre modèle déjà posé (scène de concert, concession…)
     if (Array.isArray(solids) && pts.some(([a, b]) => solids.some(q => q.poly && q.g3 && a > q.bb[0] - .5 && a < q.bb[1] + .5 && b > q.bb[2] - .5 && b < q.bb[3] + .5))) continue;
-    const y = Math.min(...ys) - .03 - (o.sink || 0) * o.s, place = { file: o.file, x, z, y, ry, sx: o.s, sy: o.s, sz: o.s };
+    const lo = Math.min(...ys), hi = Math.max(...ys);
+    // v67b : la concession se pose sur le point le plus haut de son emprise (sinon ses voitures d'exposition s'enfoncent dans le sol) ;
+    // un socle en béton ferme le dessous du côté bas
+    const y = (o.top ? hi : lo) - .03 - (o.sink || 0) * o.s, place = { file: o.file, x, z, y, ry, sx: o.s, sy: o.s, sz: o.s };
     if (o.file) loadG3(o.file).then(root => { const m = placeModel(root, place); g.add(m); place.mesh = m; }).catch(() => {});
+    if (o.top && hi - lo > .08) { const sk = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 - 1.1, hi - lo + .5, hd * 2 - 1.1), new THREE.MeshStandardMaterial({ color: 0xa9a59c, roughness: .9 }));
+      sk.position.set(x, (hi + lo) / 2 - .27, z); sk.rotation.y = ry; g.add(sk); }
     const toW = (u, v) => [x + u * cs + v * sn, z - u * sn + v * cs];
     // boîtes de collision : toute l'emprise par défaut, ou seulement les parties bâties (o.boxes, coordonnées du modèle, non mises à l'échelle)
     const boxes = o.boxes || [[-o.w / 2, o.w / 2, -o.d / 2, o.d / 2, o.h]];
@@ -392,11 +397,15 @@ const CTX = new Map(), INTER = [];
 const DEALER = { file: 'car-dealership', s: .72, w: 24, d: 24, h: 8.2, boxes: [[-12, 12, -12, 4.2, 8.2]] }, DEALER_DOOR = [-4, 5.4];
 function dealer(R, c) {
   if (!R) return null;
-  const at = special(c.g, c.solids, { ...DEALER, near: [R.x, R.z], faceTo: [R.x, R.z], rmin: 18, rmax: 360, flat: 1.6, floor: c.floor, clear: c.clear, onRoad: c.onRoad, addSolid: c.addSolid, avoid: c.avoid });
+  const opt = { ...DEALER, near: [R.x, R.z], faceTo: [R.x, R.z], rmin: 18, rmax: 360, top: true, floor: c.floor, clear: c.clear, onRoad: c.onRoad, addSolid: c.addSolid, avoid: c.avoid };
+  const at = special(c.g, c.solids, { ...opt, flat: .5 }) || special(c.g, c.solids, { ...opt, flat: 1.6 });
   if (!at) return null;
   const [dx, dz] = at.t.toW(DEALER_DOOR[0] * DEALER.s, DEALER_DOOR[1] * DEALER.s);
   R.altEntry = { x: dx, z: dz, y: at.t.y + .2, name: 'Concession Auto-Toledo · salle d’achat' };
-  return { x: at.x, z: at.z, door: [Math.round(dx), Math.round(dz)], room: R.id };
+  // v67b : on entre aussi dans l'atelier de la concession, à pied ou en voiture (réparation, tuning, livraison d'un de nos véhicules)
+  const [ax, az] = at.t.toW(5 * DEALER.s, 9.5 * DEALER.s);
+  const atelier = { x: ax, z: az, y: at.t.y + .1, h: at.t.ry, name: 'Atelier de la concession Auto-Toledo' };
+  return { x: at.x, z: at.z, door: [Math.round(dx), Math.round(dz)], room: R.id, atelier };
 }
 // interactions simples (bouton Action), vérifiées dans g3Tick
 function inter(o) { INTER.push(o); return o; }

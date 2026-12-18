@@ -44,7 +44,7 @@ function renderStyle() {
   if (key === styleKey) return; styleKey = key;
   styleEl.classList.toggle('hidden', !on); if (!on) return;
   styleEl.querySelector('b').textContent = r[0]; styleEl.querySelector('b').style.color = r[2];
-  styleEl.querySelector('span').textContent = combo.pts + ' pts · x' + (1 + Math.min(combo.n, 20) * .1).toFixed(1);
+  styleEl.querySelector('span').textContent = combo.pts + ' ×' + (1 + Math.min(combo.n, 20) * .1).toFixed(1);
   styleEl.querySelector('small').textContent = combo.last;
   styleEl.querySelector('i').style.width = clamp(combo.t / 4.5 * 100, 0, 100) + '%';
 }

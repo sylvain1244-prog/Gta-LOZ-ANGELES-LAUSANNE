@@ -601,7 +601,31 @@ export function addInterior(id, door, ref, r = 30) {
   if (!door && ref) door = findDoor(ref, r); if (!door) return null;
   return placeInterior(D, door);
 }
+// v67b : la porte va jusqu'au vrai mur. Les empreintes (W.foot, polygones de la Riviera) sont parfois un peu en avant
+// de la façade dessinée (retrait, arcades) : la porte restait seule sur le trottoir. On cherche le mur avec un rayon.
+const _rc = new THREE.Raycaster(), _o = new THREE.Vector3(), _d = new THREE.Vector3(), _sp = new THREE.Sphere();
+function snapWall(door) {
+  if (!door || door.nx == null) return door;
+  const ox = door.wx + door.nx * 1.5, oz = door.wz + door.nz * 1.5, ms = [];
+  scene.traverse(o => {
+    if (!o.isMesh || !o.visible || o.isSprite || o.material?.transparent || o.isInstancedMesh) return;
+    const g = o.geometry; if (!g) return; if (!g.boundingSphere) g.computeBoundingSphere();
+    _sp.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (_sp.distanceToPoint(_o.set(ox, door.y + 1.5, oz)) < 6) ms.push(o);
+  });
+  let best = null;
+  for (const dy of [1.1, 1.7, 2.3]) {
+    _rc.set(_o.set(ox, door.y + dy, oz), _d.set(-door.nx, 0, -door.nz)); _rc.far = 5;
+    const h = _rc.intersectObjects(ms, false).find(h => h.distance > .3 && Math.abs(h.face?.normal ? _d.copy(h.face.normal).transformDirection(h.object.matrixWorld).y : 0) < .5);
+    if (h && (best == null || h.distance > best)) best = h.distance; // le mur le plus en retrait (une enseigne ou un store ne compte pas)
+  }
+  if (best == null) return door;
+  const k = best - 1.5 - .02; if (k < .12 || k > 3) return door; // déjà collée, ou rien de crédible
+  const x = door.x - door.nx * k, z = door.z - door.nz * k;
+  const y = door.y > 300 ? door.y : Math.max(terrainH(x, z), groundAt(x, z, door.y + 1));
+  return { ...door, wx: door.wx - door.nx * k, wz: door.wz - door.nz * k, x, z, y: Math.abs(y - door.y) < 1.2 ? y : door.y };
+}
 function placeInterior(D, door) {
+  door = snapWall(door);
   {
     const R = { ...D, ...door, zone:D.zone || 'lausanne', recall:D.recall ?? !D.late, H: D.H || 3.2, g: new THREE.Group(), solids: [], npcs: [], fy: door.y - DEPTH };
     if(!D.customRoom){

@@ -855,16 +855,34 @@ export function buildWorld(progress) {
       frozen:(i,j)=>{const x=-W.ring+i*W.grid,z=-W.ring+j*W.grid;return solidAt(x,z,W.H[j*W.n+i]+1.2);},
       skip:(x,z)=>{const d=deck(x,z);return d!=null&&terrainH(x,z)>d-4||Math.abs(x)>W.ring-4||Math.abs(z)>W.ring-4;},coreExtra:1.2}); // sous un pont haut, les rues du fond sont aplanies aussi
     if(W.flatRoads)W.flatRoads.audit={before,after:bumpAudit(plain,open)};
-    // Flon : les buttes de sable (« dunes ») qui montaient du fond du Flon sont ramenées au niveau de la place ;
-    // le talus restant devient un mur de molasse raide ; jamais sous une rue, un escalier, un pont ou une façade
-    if(W.flatRoads){const n=W.n,g=W.grid,H=W.H,src=H.slice();let terr=0;
-      const steps=W.roads.filter(r=>/^Escaliers|steps/.test((r.n||'')+' '+(r.k||''))||!r.car&&r.w<3).flatMap(r=>r.p.slice(1).map((b,i)=>[r.p[i],b]));
-      const nearStep=(x,z)=>steps.some(([a,b])=>{const ux=b[0]-a[0],uz=b[1]-a[1],l=ux*ux+uz*uz||1,t=Math.max(0,Math.min(1,((x-a[0])*ux+(z-a[1])*uz)/l));return Math.hypot(x-a[0]-ux*t,z-a[1]-uz*t)<4;});
-      for(let z=24;z<=200;z+=g)for(let x=-200;x<=-40;x+=g){const i=Math.round((x+W.ring)/g),j=Math.round((z+W.ring)/g),k=j*n+i;
-        let lo=1e9,hi=-1e9;for(let b=-3;b<=3;b++)for(let a=-3;a<=3;a++){const v=src[k+b*n+a];if(v<lo)lo=v;if(v>hi)hi=v;}
-        if(hi-lo<2.5)continue;const q=W.flatRoads.nearest(x,z);if(q&&q.e<q.r.side+3)continue;
-        if(deck(x,z)!=null||solidAt(x,z,src[k]+1.2)||nearStep(x,z))continue;
-        if(lo>34||src[k]>lo+6)continue; H[k]=lo;terr++;}
+    // v67b Flon : entre deux rues, le sol devient une pente droite (interpolation linéaire entre les deux rues les plus proches) ;
+    // deux rues au même niveau donnent un plateau. Plus de buttes ni de vagues. Jamais sous un pont, un escalier ou un bâtiment.
+    if(W.flatRoads){const n=W.n,g=W.grid,H=W.H,src=H.slice();let terr=0;const B=[-270,-25,15,225],M=20;
+      const segs=W.flatRoads.segs.filter(({a,b})=>Math.max(a.x,b.x)>B[0]-60&&Math.min(a.x,b.x)<B[1]+60&&Math.max(a.z,b.z)>B[2]-60&&Math.min(a.z,b.z)<B[3]+60);
+      const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+      const inP=(p,x,z)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[xi,zi]=p[i],[xj,zj]=p[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c;}return c;};
+      const feet=W.foot.filter(f=>f.p&&f.bb&&f.bb[1]>B[0]&&f.bb[0]<B[1]&&f.bb[3]>B[2]&&f.bb[2]<B[3]);
+      const footAt=(x,z)=>feet.find(f=>x>=f.bb[0]&&x<=f.bb[1]&&z>=f.bb[2]&&z<=f.bb[3]&&inP(f.p,x,z));
+      let BP=null;const plinths=new Map();
+      const plinth=f=>{if(plinths.has(f))return plinths.get(f);let y=null;
+        if(f.b>=9000)y=f.y+.3; else { if(!BP){const dv=new DataView(W.bld),nn=dv.getInt32(0,true);BP=new Int16Array(W.bld,4,nn*3);}
+          const ys=[];for(let i=0;i<BP.length;i+=3){const vx=BP[i]/20,vz=BP[i+2]/20;if(vx>f.bb[0]&&vx<f.bb[1]&&vz>f.bb[2]&&vz<f.bb[3]&&inP(f.p,vx,vz))ys.push(BP[i+1]/20);}
+          if(ys.length>8){ys.sort((p,q)=>p-q);y=ys[ys.length*.1|0]+.2;} }
+        plinths.set(f,y);return y;};
+      for(let z=B[2];z<=B[3];z+=g)for(let x=B[0];x<=B[1];x+=g){const i=Math.round((x+W.ring)/g),j=Math.round((z+W.ring)/g),k=j*n+i;
+        if(deck(x,z)!=null)continue;
+        const fp=footAt(x,z);
+        if(fp){ // sous un bâtiment : un socle plat au pied de ses murs (plus de butte qui avale l'immeuble ni de pics qui percent le toit)
+          const y=plinth(fp);if(y!=null&&Math.abs(y-src[k])<12){H[k]=y;terr++;}continue;}
+        // les escaliers (posés ensuite sur le relief) suivent la pente droite
+        const best=new Map();
+        for(const {a,b,r} of segs){const ux=b.x-a.x,uz=b.z-a.z,l2=ux*ux+uz*uz||1,t=Math.max(0,Math.min(1,((x-a.x)*ux+(z-a.z)*uz)/l2));
+          const d=Math.max(0,Math.hypot(x-a.x-ux*t,z-a.z-uz*t)-r.hw-r.side),o=best.get(r);if(!o||d<o[0])best.set(r,[d,a.y+(b.y-a.y)*t]);}
+        const L=[...best.values()].sort((p,q)=>p[0]-q[0]);if(!L.length||L[0][0]>45)continue;
+        let y=L[0][1];if(L[1]&&L[1][0]<70){const[d1,y1]=L[0],[d2,y2]=L[1];y=d1+d2>0?(y1*d2+y2*d1)/(d1+d2):y1;}
+        y-=.02;if(Math.abs(y-src[k])>9)continue;
+        const w=sm(Math.min(x-B[0],B[1]-x,z-B[2],B[3]-z)/M);if(w<=0)continue;
+        H[k]=src[k]+(y-src[k])*w;terr++;}
       W.flatRoads.flonTerraces=terr;}
   }catch(e){console.warn('routes planes Lausanne',e);}
   W.roadSurface=makeRoadSystem({terrain:terrainH,roads:W.roads,

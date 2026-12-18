@@ -22,6 +22,14 @@ const URBAN_RE = /primary|secondary|tertiary|residential|living|unclassified/;
  * opt.height(x,z) : hauteur actuelle du sol (interpolée) ; opt.frozen(i,j) : nœud à ne pas toucher (bâtiment) ;
  * opt.skip(x,z) : zone à laisser telle quelle (sous un pont, quai…)
  */
+// distance de chanfrein (2 passes), en mètres, sur place
+function chamfer(D, nx, nz, step) {
+  const d1 = step, d2 = step * Math.SQRT2;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; let v = D[k];
+    if (i > 0) v = Math.min(v, D[k - 1] + d1); if (j > 0) { v = Math.min(v, D[k - nx] + d1); if (i > 0) v = Math.min(v, D[k - nx - 1] + d2); if (i < nx - 1) v = Math.min(v, D[k - nx + 1] + d2); } D[k] = v; }
+  for (let j = nz - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { const k = j * nx + i; let v = D[k];
+    if (i < nx - 1) v = Math.min(v, D[k + 1] + d1); if (j < nz - 1) { v = Math.min(v, D[k + nx] + d1); if (i < nx - 1) v = Math.min(v, D[k + nx + 1] + d2); if (i > 0) v = Math.min(v, D[k + nx - 1] + d2); } D[k] = v; }
+}
 export function gradeRoads(G, roads, opt = {}) {
   const { x0, z0, nx, nz, step, h } = G;
   const height = opt.height, spacing = opt.spacing || 2, lambda = opt.lambda ?? .01, maxDev = opt.maxDev ?? 4.5;
@@ -99,18 +107,36 @@ export function gradeRoads(G, roads, opt = {}) {
     return best;
   };
   // --- aplanissement du relief sous les emprises
+  // v67b : devant les façades, le trottoir reste plat jusqu'au mur (plus de « caillou » de béton qui remonte contre les bâtiments) :
+  // le fondu vers le relief d'origine ne se fait plus qu'à l'écart des bâtiments.
   let flat = 0, blended = 0;
-  const old = h.slice();
+  const old = h.slice(), N = nx * nz, E = new Float32Array(N).fill(1e9), T = new Float32Array(N), CR = new Float32Array(N), F = new Uint8Array(N);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = x0 + i * step, z = z0 + j * step;
     const q = nearest(x, z); if (!q) continue;
     const core = q.r.side + coreExtra, e = q.e - core;
-    if (e > blend) continue;
-    // la chaussée elle-même est toujours aplanie ; près des façades (nœuds gelés) on ne touche que l'emprise prévue
-    if (opt.skip?.(x, z) || (e > (opt.frozenCore ?? -core) && opt.frozen?.(i, j))) continue;
-    const k = j * nx + i, target = q.y - drop;
-    if (e <= 0) { h[k] = target; flat++; }
-    else { const f = fade(e / blend); h[k] = mix(target, old[k], f); blended++; }
+    if (e > blend + 6) continue;
+    const k = j * nx + i; E[k] = e; T[k] = q.y - drop; CR[k] = core;
+    if (opt.skip?.(x, z)) { F[k] = 2; continue; }
+    if (opt.frozen?.(i, j)) F[k] = 1;
+  }
+  // distance (m) au bâtiment le plus proche, limitée à facade + 4 m (chanfrein 2 passes)
+  const fac = opt.facade ?? 4.5, lim = fac + 4, D = new Float32Array(N).fill(lim);
+  // les murs dessinés sont souvent en retrait de l'empreinte (jusqu'à ~2 m) : la bordure de l'empreinte est traitée comme le trottoir
+  const inset = opt.inset ?? 2.4, DI = new Float32Array(N).fill(inset + 1);
+  for (let k = 0; k < N; k++) if (F[k] !== 1) DI[k] = 0;
+  chamfer(DI, nx, nz, step);
+  for (let k = 0; k < N; k++) if (F[k] === 1 && DI[k] <= inset && E[k] < blend + 6) F[k] = 3; // bord d'empreinte : aplani comme devant la façade
+  for (let k = 0; k < N; k++) if (F[k] === 1) D[k] = 0;
+  chamfer(D, nx, nz, step);
+  for (let k = 0; k < N; k++) {
+    const e = E[k]; if (e > blend + 6 || F[k] === 2) continue;
+    if (F[k] === 1 && e > (opt.frozenCore ?? -CR[k])) continue; // la chaussée elle-même est toujours aplanie ; sous un bâtiment, rien ne bouge
+    let f = e <= 0 ? 0 : e >= blend ? 1 : fade(e / blend);
+    if (D[k] < lim) { const w = 1 - fade(clamp((e - blend) / 6, 0, 1)); f = mix(f, Math.min(f, fade(Math.max(0, D[k] - fac) / 4)), w); } // près d'une façade : plat jusqu'au mur
+    if (f >= 1) continue;
+    h[k] = f <= 0 ? T[k] : mix(T[k], old[k], f);
+    if (f <= 0) flat++; else blended++;
   }
   return {
     samples: S.length, links, flat, blended, roads: R, segs,

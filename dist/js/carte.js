@@ -210,8 +210,8 @@ function css() {
 #cl-leg .cl-p{color:#9aa7b0;font:500 13px system-ui,sans-serif;margin:8px 2px 0;line-height:1.3}
 @media (max-height:500px) and (orientation:landscape){#cl-leg .cl-g{grid-template-columns:repeat(3,minmax(0,1fr))}#cl-leg .cl-r{min-height:34px;font-size:13px}#cl-leg .cl-r canvas{width:26px;height:26px}#cl-leg .cl-h b{font-size:15px}#cl-leg .cl-p{font-size:11px;margin-top:5px}}
 @media (max-width:420px){#cl-leg .cl-g{grid-template-columns:1fr}}
-@media (orientation:landscape){html body.touch #style{top:calc(52px + var(--st))!important;right:auto!important;left:50%!important;transform:translateX(-50%)}}
-@media (orientation:portrait){html body.touch #style{top:calc(320px + var(--st))!important;right:auto!important;left:50%!important;transform:translateX(-50%)}}`; // en portrait, le compteur de style ne recouvre plus l'argent
+@media (orientation:landscape){html body.touch #style{top:calc(6px + var(--st))!important;right:auto!important;left:50%!important;transform:translateX(-50%)}}
+@media (orientation:portrait){html body.touch #style{top:calc(14px + var(--st))!important;right:auto!important;left:calc(50% - 5px)!important;transform:translateX(-50%);max-width:calc(100% - 308px);padding:2px 6px!important;gap:5px!important}html body.touch #style>b{font-size:20px!important;min-width:0}html body.touch #style div{min-width:0!important}html body.touch #style span{font-size:11px!important;white-space:nowrap}html body.touch #style small{display:none}}`; // v67b : tout en haut, entre l'argent et le menu (Toledo : il ne doit plus gâcher la vue)
   document.head.appendChild(s);
 }
 function addLegendButton() {

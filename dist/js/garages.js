@@ -180,14 +180,19 @@ export function garagesTick(dt) {
     if (!ov && Math.hypot(p.x - q.x, p.z - q.z) < (p.car ? 4.5 : 3.2) && Math.abs(p.y - q.y) < 5 && (!p.car || Math.abs(p.car.speed) < 4))
       A.prompt('<b>E</b> 🔧 ' + q.name + (p.car ? ' · modifier ' + MODELS[p.car.kind].name : ' · sortir un véhicule'), () => menu(q));
   }
+  // v67b : atelier de la concession Auto-Toledo (Riviera) : on y entre en voiture pour réparer, ou à pied pour se faire livrer un véhicule
+  const q = dealerAtelier(id);
+  if (q && !ov && Math.hypot(p.x - q.x, p.z - q.z) < (p.car ? 7 : 4.5) && Math.abs(p.y - q.y) < 5 && (!p.car || Math.abs(p.car.speed) < 4))
+    A.prompt('<b>E</b> 🔧 ' + q.name + (p.car ? ' · réparer, améliorer' : ' · se faire livrer un véhicule'), () => menu(q));
 }
+const dealerAtelier = id => window.__G3V?.cities?.[id]?.concession?.atelier || null;
 export const nearGarage = p => !W.inside && (LISTS[cityId()] || []).some(q => Math.hypot(p.x - q.x, p.z - q.z) < 5 && Math.abs(p.y - q.y) < 5);
 // P : fonction (x, z) -> position sur le canevas ; r : rayon des icônes ; clamp : rayon du bord de la mini-carte
 export function garagesMap(c, P, r, edge) {
   const id = cityId(), L = LISTS[id] || [];
   if (id === 'lausanne') for (const d of DEALERS) if (d.x !== undefined) blip(c, ...P(d.x, d.z), r, 'car');
   try { stationsMap(c, P, r, edge); } catch (e) {}
-  for (const q of L) { let [x, y] = P(q.x, q.z); if (edge) { const l = Math.hypot(x, y); if (l > edge) { x *= edge / l; y *= edge / l; } } blip(c, x, y, r, 'garage'); }
+  for (const q of [...L, dealerAtelier(id)].filter(Boolean)) { let [x, y] = P(q.x, q.z); if (edge) { const l = Math.hypot(x, y); if (l > edge) { x *= edge / l; y *= edge / l; } } blip(c, x, y, r, 'garage'); }
 }
 
 export function openToledoTuning(R){
