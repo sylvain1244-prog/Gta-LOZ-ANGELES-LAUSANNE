@@ -111,6 +111,17 @@ button{font-family:var(--body);cursor:pointer}
 .btn.primary{background:linear-gradient(180deg,#e3c27e,#b8924c);color:#120d06;border:0}
 .btn.small{padding:8px 12px;font-size:15px;letter-spacing:.14em}
 #q-note{color:var(--muted);font-size:13px;min-height:16px}
+/* 14 déc. : écran titre en 4 boutons + panneau Menu · Réglages */
+#title .menu .btn small{display:block;font-size:11px;letter-spacing:.18em;font-weight:600;opacity:.75;margin-top:3px}
+#title .t-off{display:none!important}
+#title.reg-open .menu,#title.reg-open .tag,#title.reg-open .omb{display:none}
+#t-reg{display:flex;flex-direction:column;gap:12px;margin-top:20px;width:min(420px,90vw);max-height:calc(100% - 140px);overflow-y:auto;background:rgba(5,7,10,.82);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left}
+#t-reg.hidden{display:none}
+#t-reg .tr-h{display:flex;align-items:center;justify-content:space-between;gap:10px}#t-reg .tr-h b{color:var(--gold);letter-spacing:.14em;text-transform:uppercase;font-size:16px}
+#t-reg .tr-l{color:var(--gold2);font-size:12px;letter-spacing:.24em;text-transform:uppercase;margin-bottom:6px}
+#t-reg .tr-b{display:flex;flex-direction:column;gap:6px}#t-reg .tr-b:empty{display:none}#t-reg .tr-g:has(.tr-b:empty){display:none}
+#t-reg .btn{width:100%}#t-reg .tr-h .btn{width:auto;flex:none}#t-reg .btn small{display:block;font-size:11px;letter-spacing:.12em;opacity:.7;margin-top:2px;text-transform:none}
+@media (max-height:500px){#t-reg{margin-top:8px;max-height:none}}
 /* v23 : mondes et mini-jeux */
 .btn.mondes{background:linear-gradient(90deg,#3a0a6a,#7a2ac8 50%,#1a6aa8);border:0;color:#fff;box-shadow:0 0 18px #9a4aff55}
 #mondes .mw{width:min(900px,96vw);max-height:100%;display:flex;flex-direction:column;gap:10px}
@@ -592,7 +603,7 @@ html body.touch.pow-open #prompt,html body.touch.pow-open #cov-hud{visibility:hi
   <div class="ce">LAUSANNE</div>
   <div class="rule"></div>
   <div class="omb">ÉDITION · LES PARCS EN FÊTE</div>
-  <div class="tag">Alanovic, Giuseppe, Nicolas ou Pedro : choisis ton homme. Six familles tiennent la ville. À toi de la prendre.</div>
+  <div class="tag">Kaito, le héros du Léman, protège Lausanne et la Riviera.</div>
   <div class="menu">
     <button class="btn hidden" id="btn-continue" type="button">Continuer</button>
     <button class="btn primary" id="btn-new" type="button">Nouvelle partie</button>
@@ -601,12 +612,59 @@ html body.touch.pow-open #prompt,html body.touch.pow-open #cov-hud{visibility:hi
     <div id="q-note"></div>
     <button class="btn small" id="btn-credits" type="button">Crédits et licences</button>
   </div>
+  <div id="t-reg" class="hidden" role="dialog" aria-label="Menu et réglages">
+    <div class="tr-h"><b>Menu · Réglages</b><button class="btn small" id="t-reg-x" type="button">‹ Retour</button></div>
+    <div class="tr-g"><div class="tr-l">Jouer</div><div class="tr-b" data-g="jouer"></div></div>
+    <div class="tr-g"><div class="tr-l">Affichage</div><div class="tr-b" data-g="affichage"></div></div>
+    <div class="tr-g"><div class="tr-l">À propos</div><div class="tr-b" data-g="apropos"></div></div>
+  </div>
 </div>
+<script>
+/* 14 déc. : écran titre simplifié (demande de Toledo) : 4 boutons (Continuer l'histoire, Nouvelle partie, Menu · Réglages, Mini-jeux).
+   Les autres modules ajoutent leurs boutons dans #title .menu : on les range dans le panneau Réglages au fur et à mesure. */
+(function(){
+  var T=document.getElementById('title'), M=T.querySelector('.menu'), R=document.getElementById('t-reg');
+  var G=function(g){return R.querySelector('[data-g="'+g+'"]');};
+  var reg=document.createElement('button'); reg.className='btn'; reg.id='btn-reg'; reg.type='button'; reg.textContent='Menu · Réglages';
+  reg.onclick=function(){R.classList.remove('hidden');T.classList.add('reg-open');};
+  document.getElementById('t-reg-x').onclick=function(){R.classList.add('hidden');T.classList.remove('reg-open');};
+  G('jouer').addEventListener('click',function(e){ if(e.target.closest('button')) { R.classList.add('hidden'); T.classList.remove('reg-open'); } });
+  var MAIN=['btn-continue','btn-new','btn-reg','btn-mondes'];
+  var PLACE={'btn-hub':'jouer','btn-import-t':'jouer','btn-fs':'affichage','btn-q':'affichage','btn-q-real':'affichage','q-note':'affichage','btn-credits':'apropos'};
+  var ORDER=['btn-hub','btn-import-t','btn-fs','btn-q','q-note','btn-q-real','btn-credits'];
+  function lab(id,txt,sub){var b=document.getElementById(id); if(!b) return; var h=txt+(sub?'<small>'+sub+'</small>':''); if(b.innerHTML!==h) b.innerHTML=h;}
+  function cls(e,c,on){ if(e && e.classList.contains(c)!==on) e.classList.toggle(c,on); }
+  var busy=false;
+  function tidy(){
+    if(busy) return; busy=true;
+    try{
+      T.querySelectorAll('button').forEach(function(b){ if(!b.id && /^Importer une sauvegarde/i.test(b.textContent)) b.id='btn-import-t'; });
+      if(!document.getElementById('btn-reg')) M.appendChild(reg);
+      cls(document.getElementById('btn-story'),'t-off',true);
+      // ordre du menu : les 4 boutons ; tout autre bouton va dans le panneau
+      var want=MAIN.filter(function(id){return document.getElementById(id);}), cur=Array.prototype.slice.call(M.children).filter(function(e){return MAIN.indexOf(e.id)>=0;}).map(function(e){return e.id;});
+      if(cur.join()!==want.join()) want.forEach(function(id){M.appendChild(document.getElementById(id));});
+      Array.prototype.slice.call(M.children).forEach(function(e){ if(MAIN.indexOf(e.id)<0 && e.id!=='btn-story'){ if(!PLACE[e.id]) PLACE[e.id]='jouer'; } });
+      var ids=ORDER.concat(Object.keys(PLACE).filter(function(k){return ORDER.indexOf(k)<0;}));
+      ['jouer','affichage','apropos'].forEach(function(g){ var c=G(g), want=ids.filter(function(id){return PLACE[id]===g && document.getElementById(id);});
+        var cur=Array.prototype.map.call(c.children,function(e){return e.id;}); if(cur.join()!==want.join()) want.forEach(function(id){c.appendChild(document.getElementById(id));}); });
+      var b=document.getElementById('btn-continue'), cont=b&&!b.classList.contains('hidden');
+      lab('btn-continue','Continuer l’histoire','avec Kaito');
+      cls(b,'primary',true); cls(document.getElementById('btn-new'),'primary',!cont);
+      lab('btn-mondes','Mini-jeux','Mondes L.A.');
+      lab('btn-hub','Menu principal','chapitres, défis, monde libre');
+    } finally { busy=false; }
+  }
+  var mo=new MutationObserver(function(){ if(!busy) Promise.resolve().then(tidy); });
+  mo.observe(T,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  tidy();
+})();
+</script>
 
 <div id="editor" class="screen hidden">
   <div class="sheet">
     <h2>Ton personnage</h2>
-    <div class="sub">Choisis qui revient à Lausanne, son camp (héros ou vilain), puis son allure</div>
+    <div class="sub">Kaito revient à Lausanne : choisis son camp (héros ou vilain), puis son allure</div>
     <div id="ed-rows"></div>
     <div class="row"><button class="btn primary" id="btn-edgo" type="button">Arriver à Lausanne</button></div>
   </div>
