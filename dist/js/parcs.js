@@ -185,7 +185,7 @@ export function buildParks(T, scene, W, { terrainH, solidAt, addFoot, grassMat }
     add(swingF, x - 2.5, z - 2);
     for (const sx of [-1, 1]) { const seat = new T.Mesh(seatG, vc); const by = H(x - 2.5, z - 2) + 2.5; seat.position.set(x - 2.5 + sx, by, z - 2); seat.castShadow = true; root.add(seat);
       const sw = { seat, ph: rnd(n * 7 + sx) * 6, amp: .35 + rnd(n + sx * 3) * .25, kid: null, x: x - 2.5 + sx, z: z - 2, by };
-      if (sx < 0 || n % 2 === 0) { try { const look = kidLooks[(n * 2 + (sx > 0 ? 1 : 0)) % kidLooks.length]; const h = makeHuman({ ...DEFAULT_LOOK, beard: 0, watch: false, ...look, build: 0, face: false }); h.g.scale.setScalar(.62); root.add(h.g); sw.kid = h; } catch (e) { } }
+      if (sx < 0 || n % 2 === 0) { try { const look = kidLooks[(n * 2 + (sx > 0 ? 1 : 0)) % kidLooks.length]; const h = makeHuman({ ...DEFAULT_LOOK, beard: 0, watch: false, ...look, build: 0, face: false }); h.g.scale.setScalar(.62); root.add(h.g); sw.kid = h; seatKid(sw, 0); animate(h, 'sit', 1); } catch (e) { } }
       PARKS57.swings.push(sw); }
     add(slide, x + 3, z - 2, Math.PI);
     add(saw, x + 2.5, z + 3, Math.PI / 2);
@@ -202,13 +202,21 @@ export function buildParks(T, scene, W, { terrainH, solidAt, addFoot, grassMat }
   return { parks: list.length, playgrounds, trees: trees.length + broad.length, benches: benches.length };
 }
 
+// 14 déc. : l'enfant est posé sur la planche et suit exactement sa rotation (même pivot, même angle que s.seat).
+// Planche : dessus à 1,995 m sous la barre. Pose 'sit' : bassin à 0,48 m de l'origine (fesses ~0,40), × échelle 0,62.
+const KID_SEAT_Y = -1.995 - .40 * .62, KID_SEAT_Z = -.05;
+function seatKid(s, a) {
+  const c = Math.cos(a), sn = Math.sin(a), g = s.kid.g;
+  g.position.set(s.x, s.by + KID_SEAT_Y * c - KID_SEAT_Z * sn, s.z + KID_SEAT_Y * sn + KID_SEAT_Z * c);
+  g.rotation.set(a, 0, 0);
+}
 // balançoires et enfants : animés seulement quand on est à moins de 90 m
 export function parksTick(dt, pl) {
   if (!PARKS57.root || !pl) return;
   for (const s of PARKS57.swings) {
     if (Math.hypot(s.x - pl.x, s.z - pl.z) > 90) continue;
     s.ph += dt * 1.9; const a = Math.sin(s.ph) * s.amp; s.seat.rotation.x = a;
-    if (s.kid) { const g = s.kid.g; g.position.set(s.x, s.by - Math.cos(a) * 1.95 - .52, s.z + Math.sin(a) * 1.95); g.rotation.set(a, 0, 0); animate(s.kid, 'sit', dt); }
+    if (s.kid) { seatKid(s, a); animate(s.kid, 'sit', dt); }
   }
   for (const k of PARKS57.kids) if (Math.hypot(k.h.g.position.x - pl.x, k.h.g.position.z - pl.z) < 90) animate(k.h, k.st, dt);
 }
